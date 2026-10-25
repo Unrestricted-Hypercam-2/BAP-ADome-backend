@@ -4,7 +4,7 @@ import time
 
 
 broker = '' # hub device name
-port = 1883
+port = 1883 # you may need to alter your firewall settings to allow this port to connect
 topic = 'test' # global topic, real implementation should change this on a case-by-case basis
 #client_id = f'python-mqtt-{random.randint(0, 1000)}'
 #username = ''
