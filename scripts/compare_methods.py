@@ -16,12 +16,13 @@ p.add_argument("--phi0", type=float, default=45)
 p.add_argument("--n", type=float, default=20, help="beam sharpness (cos^n)")
 p.add_argument("--noise", type=float, default=0.3, help="noise in dB")
 p.add_argument("--missing", type=int, nargs="*", default=[])
-p.add_argument("--nopad", action="store_true", help="skip the -46 dB horizon ring")
+p.add_argument("--ring", choices=["default", "on", "off"], default="default",
+               help="-46 dB horizon ring: each method's own default (cubic and SH on, RBF off), or forced on/off for all")
 args = p.parse_args()
 
 positions = load_positions(args.positions)
 GT, GP = hemisphere_grid(2)
-pad = None if args.nopad else PAD_DB
+kw = {"default": {}, "on": {"pad_db": PAD_DB}, "off": {"pad_db": None}}[args.ring]  # extra arguments for every method
 
 
 # Fake measurement -> (theta, phi, dB) of the readings that arrived
@@ -34,7 +35,7 @@ def measure(n):
 th, ph, vals = measure(args.n)
 truth = beam_db(GT, GP, args.theta0, args.phi0, args.n)
 panels = {"True pattern": truth}
-panels.update({name: f(th, ph, vals, GT, GP, pad_db=pad) for name, f in METHODS.items()})
+panels.update({name: f(th, ph, vals, GT, GP, **kw) for name, f in METHODS.items()})
 
 fig = plt.figure(figsize=(5 * len(panels), 5))
 for i, (name, z) in enumerate(panels.items(), start=1):
@@ -48,16 +49,16 @@ for i, (name, z) in enumerate(panels.items(), start=1):
     err = "" if i == 1 else f"  RMS {rms_error_db(z, truth, GT):.2f} dB"
     ax.set_title(name + err)
 fig.colorbar(mesh, ax=fig.axes, label="dB", shrink=0.7)
-fig.suptitle(f"Beam at theta={args.theta0}, phi={args.phi0}, n={args.n}, {len(th)} points, horizon pad: {pad}")
+fig.suptitle(f"Beam at theta={args.theta0}, phi={args.phi0}, n={args.n}, {len(th)} points, horizon ring: {args.ring}")
 
 names = list(METHODS)
-print(f"RMS error in dB, noise {args.noise} dB, missing {args.missing}, horizon pad {pad}")
+print(f"RMS error in dB, noise {args.noise} dB, missing {args.missing}, horizon ring {args.ring}")
 print(f"{'n':>4} | " + " ".join(f"{m:>10}" for m in names) + " | " + " ".join(f"{m:>10}" for m in names))
 print(f"{'':>4} | {'theta <= 60 (covered)':^{11 * len(names)}} | {'theta <= 90 (whole dome)':^{11 * len(names)}}")
 for n in (5, 20, 60):
     th2, ph2, v2 = measure(n)
     t = beam_db(GT, GP, args.theta0, args.phi0, n)
-    ests = [f(th2, ph2, v2, GT, GP, pad_db=pad) for f in METHODS.values()]
+    ests = [f(th2, ph2, v2, GT, GP, **kw) for f in METHODS.values()]
     cols = [rms_error_db(e, t, GT, theta_max=m) for m in (60, 90) for e in ests]
     print(f"{n:>4} | " + " ".join(f"{c:10.2f}" for c in cols[:len(names)]) + " | " + " ".join(f"{c:10.2f}" for c in cols[len(names):]))
 plt.show()

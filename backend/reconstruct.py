@@ -45,7 +45,7 @@ def cubic_old(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB):
 
 
 # Thin-plate-spline RBF on the unit sphere (xyz space), no rotation trick needed
-def rbf(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, smoothing=0.0):
+def rbf(theta, phi, values, q_theta, q_phi, pad_db=None, smoothing=0.0):  # ring off by default: RBF extrapolates smoothly without it
     theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
     pts = np.column_stack(sph2cart(theta, phi))
     qts = np.column_stack(sph2cart(np.ravel(q_theta), np.ravel(q_phi)))
@@ -67,7 +67,7 @@ def _sh_basis(theta, phi, L):
 
 # Regularised least-squares spherical-harmonic fit, done in dB clipped at `floor`.
 # Fitting linear power instead gives tiny absolute errors that are huge in dB, see README.
-def sh_fit(theta, phi, values, q_theta, q_phi, L=6, reg=1e-3, pad_db=PAD_DB, floor=-40):
+def sh_fit(theta, phi, values, q_theta, q_phi, L=6, reg=1e-3, pad_db=PAD_DB, floor=-40):  # ring on by default: without it the fit runs away near the horizon
     theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
     y = np.maximum(values, floor) - floor  # shift so the l=0 term carries the floor level
     A, deg = _sh_basis(theta, phi, L)
