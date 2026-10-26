@@ -1,0 +1,66 @@
+import pytest
+
+from backend.storage import Storage
+
+POSITIONS = {1: (58.55, 272.87), 2: (42.15, 323.5), 26: (0.0, 324.0)}
+ACTIVE = {1, 26}
+
+
+def reading(pogo_id, node_id, a1=2000, a2=1900):
+    return {"pogo_ID": pogo_id, "node_ID": node_id, "antenna_1_avg": a1, "antenna_2_avg": a2,
+            "antenna_1_max_dev": 3, "antenna_2_max_dev": 4}
+
+
+@pytest.fixture
+def store(tmp_path):
+    return Storage(tmp_path / "dome.sqlite")
+
+
+# A stored frame comes back exactly as Tytus' code handed it over
+def test_frame_round_trip(store):
+    session = store.new_session(POSITIONS, ACTIVE, note="test run")
+    data = {1: reading(1, 10), 26: reading(26, 11, a1=4000)}
+    store.add_frame(session, frame_id=7, measurement_data=data)
+    assert store.load_frame(session, 7) == data
+
+
+# The same frame number in two sessions stays separate
+def test_sessions_do_not_mix(store):
+    a = store.new_session(POSITIONS, ACTIVE)
+    b = store.new_session(POSITIONS, ACTIVE)
+    store.add_frame(a, 1, {1: reading(1, 10)})
+    store.add_frame(b, 1, {26: reading(26, 11)})
+    assert set(store.load_frame(a, 1)) == {1}
+    assert set(store.load_frame(b, 1)) == {26}
+
+
+# Positions and active set come back as they were, even if the live table changed afterwards
+def test_session_snapshot_is_frozen(store):
+    positions = dict(POSITIONS)
+    active = set(ACTIVE)
+    session = store.new_session(positions, active, note="before edits")
+    positions[1] = (0.0, 0.0)  # someone edits the table later
+    active.add(2)
+    stored_positions, stored_active, note = store.load_session(session)
+    assert stored_positions == POSITIONS
+    assert stored_active == ACTIVE
+    assert note == "before edits"
+
+
+# Going through storage and back gives the same reconstruction as processing directly
+def test_reprocessing_matches_direct(store):
+    from backend.fake import fake_measurement, total_power_db
+    from backend.positions import load_positions, locate
+    from backend.reconstruct import hemisphere_grid, rbf
+    positions = load_positions("config/slots_old36.csv")
+    data = fake_measurement(positions, 30, 45, missing=[3, 17])
+    session = store.new_session(positions, set(positions), note="e2e")
+    store.add_frame(session, 1, data)
+
+    def pattern(d, pos):
+        located, _ = locate(d, pos)
+        gt, gp = hemisphere_grid(10)
+        return rbf([r["theta_deg"] for r in located], [r["phi_deg"] for r in located], total_power_db(located), gt, gp)
+
+    stored_positions, _, _ = store.load_session(session)
+    assert pattern(store.load_frame(session, 1), stored_positions) == pytest.approx(pattern(data, positions))
