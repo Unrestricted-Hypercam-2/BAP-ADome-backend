@@ -5,11 +5,11 @@ import time
 from paho.mqtt import client as mqtt_client
 
 
-broker = '' # hub device name
-port = 1883 # you may need to alter your firewall settings to allow this port to connect
-# global_topic = 'test' # global topic, real implementation should change this on a case-by-case basis
+broker = ''  # hub device name
+port = 1883  # you may need to alter your firewall settings to allow this port to connect
+# global_topic = 'test'  # global topic, real implementation should change this on a case-by-case basis
 client_id = f'python-mqtt-{random.randint(0, 1000)}'
-ID = "10" # simple ID for testing
+ID = 10  # simple ID for testing
 #username = ''
 #password = ''
 
@@ -30,12 +30,12 @@ def connect_mqtt() -> mqtt_client:
     return client
 
 
-def publish(client):
+def publish(client, timestamp):
     msg_count = 1
     while True:
-        topic = 'ADome_readout'
+        topic = str(ID)
         Val = random.randint(0, 9)
-        msg = f"ID:{ID}, Val:{Val}"
+        msg = f"Timestamp:{timestamp}, Val:{Val}"
         result = client.publish(topic, msg)
         # result: [0, 1]
         status = result[0]
@@ -53,10 +53,11 @@ def publish(client):
 
 def subscribe(client: mqtt_client):
     def on_message(client, userdata, msg):
-        print(f"Received `{msg.payload.decode()}` from `{msg.topic}` topic")
-        publish(client)
+        timestamp = msg.payload.decode()
+        print(f"Received `{timestamp}` from `{msg.topic}` topic")
+        publish(client, timestamp)
 
-    client.subscribe('test')
+    client.subscribe('prepare_measurement')
     client.on_message = on_message
 
 
