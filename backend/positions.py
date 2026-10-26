@@ -1,0 +1,29 @@
+import csv
+
+
+# Read the position table (pogo_id, theta_deg, phi_deg) into {pogo_id: (theta, phi)}
+def load_positions(path):
+    positions = {}
+    with open(path, newline="") as f:
+        for line, row in enumerate(csv.DictReader(f), start=2):  # start=2: line 1 is the header
+            pogo_id = int(row["pogo_id"])
+            theta = float(row["theta_deg"])
+            phi = float(row["phi_deg"]) % 360  # e.g. -36 -> 324, same direction
+            if pogo_id in positions:  # same pogo ID twice means the table is wrong
+                raise ValueError(f"{path}:{line}: pogo_id {pogo_id} appears twice")
+            if not 0 <= theta <= 180:  # negative theta is ambiguous, so reject it
+                raise ValueError(f"{path}:{line}: theta out of range ({theta})")
+            positions[pogo_id] = (theta, phi)
+    return positions
+
+
+# Add theta/phi to every reading; pogo IDs without a known position are returned separately
+def locate(measurement_data, positions):
+    located, unknown = [], []
+    for pogo_id, reading in measurement_data.items():
+        if pogo_id not in positions:
+            unknown.append(pogo_id)  # report it instead of silently dropping it
+            continue
+        theta, phi = positions[pogo_id]
+        located.append({**reading, "theta_deg": theta, "phi_deg": phi})  # copy reading + add angles
+    return located, unknown
