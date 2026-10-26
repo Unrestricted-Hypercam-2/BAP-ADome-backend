@@ -17,6 +17,14 @@ def load_positions(path):
     return positions
 
 
+# Split one frame by the active set: slots with data, active slots that stayed silent, data from non-active slots
+def check_frame(measurement_data, active):
+    received = sorted(p for p in measurement_data if p in active)
+    missing = sorted(p for p in active if p not in measurement_data)
+    unexpected = sorted(p for p in measurement_data if p not in active)
+    return received, missing, unexpected
+
+
 # Add theta/phi to every reading; pogo IDs without a known position are returned separately
 def locate(measurement_data, positions):
     located, unknown = [], []

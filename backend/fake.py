@@ -33,12 +33,12 @@ def total_power_db(located):
 
 
 # Build measurement_data in Tytus' format: {pogo_id: {"pogo_ID", "node_ID", "antenna_1_avg", ...}}
-def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0):
+def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None):
     rng = np.random.default_rng(seed)
     pol_db = 10 * np.log10([POL_SPLIT, 1 - POL_SPLIT])
     data = {}
     for node_id, (pogo_id, (theta, phi)) in enumerate(positions.items(), start=1):
-        if pogo_id in missing:
+        if pogo_id in missing or (active is not None and pogo_id not in active):  # silent node, or absorber slot
             continue
         gain = beam_db(theta, phi, theta0, phi0, n)
         dbm = peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2)  # one value per antenna

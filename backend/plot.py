@@ -5,20 +5,24 @@ from backend.geom import sph2cart
 
 
 # Scatter plot of the measured points: polar view (left) and 3D hemisphere (right).
-# Positions in the table without data are drawn as grey crosses.
-def plot_points(located, positions, values_db, unknown=(), title="Measured pattern"):
+# Active slots without data are grey crosses, non-active slots (absorber) small hollow dots.
+def plot_points(located, positions, values_db, unknown=(), active=None, title="Measured pattern"):
+    active = set(positions) if active is None else set(active)
     theta = np.array([r["theta_deg"] for r in located])
     phi = np.array([r["phi_deg"] for r in located])
     have = {r["pogo_ID"] for r in located}
-    miss = np.array([positions[p] for p in positions if p not in have]).reshape(-1, 2)
+    miss = np.array([positions[p] for p in active if p not in have]).reshape(-1, 2)
+    passive = np.array([positions[p] for p in positions if p not in active]).reshape(-1, 2)
 
     fig = plt.figure(figsize=(13, 6))
-    fig.suptitle(f"{title}: {len(located)} points, {len(miss)} missing, {len(unknown)} unknown pogo IDs")
+    fig.suptitle(f"{title}: {len(located)} points, {len(miss)} missing, {len(passive)} passive, "
+                 f"{len(unknown)} unknown pogo IDs")
 
     ax = fig.add_subplot(1, 2, 1, projection="polar")
     ax.set_theta_zero_location("E")  # phi = 0 to the right, like the 3D view
     sc = ax.scatter(np.radians(phi), theta, c=values_db, cmap="viridis", s=60, zorder=3)
     ax.scatter(np.radians(miss[:, 1]), miss[:, 0], marker="x", color="grey", s=50, zorder=3)
+    ax.scatter(np.radians(passive[:, 1]), passive[:, 0], facecolors="none", edgecolors="grey", s=25, zorder=3)
     for r in located:
         ax.annotate(r["pogo_ID"], (np.radians(r["phi_deg"]), r["theta_deg"]), fontsize=7,
                     xytext=(3, 3), textcoords="offset points")
@@ -31,6 +35,7 @@ def plot_points(located, positions, values_db, unknown=(), title="Measured patte
     ax.plot_wireframe(*sph2cart(tg, pg), color="lightgrey", linewidth=0.4)
     ax.scatter(*sph2cart(theta, phi), c=values_db, cmap="viridis", s=50, depthshade=False)
     ax.scatter(*sph2cart(miss[:, 0], miss[:, 1]), marker="x", color="grey", s=40)
+    ax.scatter(*sph2cart(passive[:, 0], passive[:, 1]), facecolors="none", edgecolors="grey", s=20)
     ax.set_box_aspect((1, 1, 0.5))
     ax.set_zlim(0, 1)
     ax.set_axis_off()

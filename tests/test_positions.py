@@ -1,6 +1,6 @@
 import pytest
 
-from backend.positions import load_positions, locate
+from backend.positions import check_frame, load_positions, locate
 
 
 # Fake reading in Tytus' measurement_data format
@@ -47,3 +47,13 @@ def test_phi_is_wrapped(tmp_path):
     positions = load_positions(path)
     assert positions[1][1] == pytest.approx(324)
     assert positions[2][1] == pytest.approx(40)
+
+
+# Active slots that sent nothing are missing; data from a non-active slot is unexpected
+def test_check_frame_splits_received_missing_unexpected():
+    active = {1, 2, 3}
+    data = {1: reading(1, 10), 2: reading(2, 11), 9: reading(9, 12)}  # 3 silent, 9 holds an absorber
+    received, missing, unexpected = check_frame(data, active)
+    assert received == [1, 2]
+    assert missing == [3]
+    assert unexpected == [9]

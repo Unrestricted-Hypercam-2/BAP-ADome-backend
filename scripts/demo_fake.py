@@ -1,28 +1,31 @@
 import argparse
 
 import matplotlib.pyplot as plt
-import numpy as np
 
 from backend.fake import fake_measurement, total_power_db
 from backend.plot import plot_points
-from backend.positions import load_positions, locate
+from backend.positions import check_frame, load_positions, locate
 
 # Fake a measurement on the old 36 positions and plot it, e.g.
-#   python scripts/demo_fake.py --theta0 30 --phi0 45 --missing 3 17
+#   python scripts/demo_fake.py --theta0 30 --phi0 45 --missing 3 17 --active 1 2 3 4 5 6 16 17 18 26
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="config/slots_old36.csv")
 p.add_argument("--theta0", type=float, default=0, help="beam direction")
 p.add_argument("--phi0", type=float, default=0)
 p.add_argument("--n", type=float, default=20, help="beam sharpness (cos^n)")
-p.add_argument("--missing", type=int, nargs="*", default=[], help="pogo IDs that send nothing")
+p.add_argument("--missing", type=int, nargs="*", default=[], help="active pogo IDs that send nothing")
+p.add_argument("--active", type=int, nargs="*", default=None, help="pogo IDs holding a node (default: all)")
 args = p.parse_args()
 
 positions = load_positions(args.positions)
-data = fake_measurement(positions, args.theta0, args.phi0, args.n, missing=args.missing)
+active = set(positions) if args.active is None else set(args.active)
+data = fake_measurement(positions, args.theta0, args.phi0, args.n, missing=args.missing, active=active)
 located, unknown = locate(data, positions)
+received, missing, unexpected = check_frame(data, active)
+print(f"received {len(received)}, missing {missing}, unexpected {unexpected}, unknown position {unknown}")
 
 total_db = total_power_db(located)
 total_db -= total_db.max()
 
-plot_points(located, positions, total_db, unknown, title=f"Fake beam at theta={args.theta0}, phi={args.phi0}")
+plot_points(located, positions, total_db, unknown, active, title=f"Fake beam at theta={args.theta0}, phi={args.phi0}")
 plt.show()
