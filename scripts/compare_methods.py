@@ -18,6 +18,7 @@ p.add_argument("--noise", type=float, default=0.3, help="noise in dB")
 p.add_argument("--missing", type=int, nargs="*", default=[])
 p.add_argument("--ring", choices=["default", "on", "off"], default="default",
                help="-46 dB horizon ring: each method's own default (cubic and SH on, RBF off), or forced on/off for all")
+p.add_argument("--no-plot", action="store_true", help="only print the error table")
 args = p.parse_args()
 
 positions = load_positions(args.positions)
@@ -37,19 +38,20 @@ truth = beam_db(GT, GP, args.theta0, args.phi0, args.n)
 panels = {"True pattern": truth}
 panels.update({name: f(th, ph, vals, GT, GP, **kw) for name, f in METHODS.items()})
 
-fig = plt.figure(figsize=(5 * len(panels), 5))
-for i, (name, z) in enumerate(panels.items(), start=1):
-    ax = fig.add_subplot(1, len(panels), i, projection="polar")
-    ax.set_theta_zero_location("E")  # same orientation as the 3D plots
-    mesh = ax.pcolormesh(np.radians(GP), GT, np.maximum(z, -40), vmin=-40, vmax=0, shading="auto")
-    ax.scatter(np.radians(ph), th, c="white", edgecolor="black", s=25)  # measured points
-    ax.set_rlim(0, 90)
-    ax.set_rticks([30, 60, 90])  # fewer radius labels so they don't pile up
-    ax.set_rlabel_position(200)
-    err = "" if i == 1 else f"  RMS {rms_error_db(z, truth, GT):.2f} dB"
-    ax.set_title(name + err)
-fig.colorbar(mesh, ax=fig.axes, label="dB", shrink=0.7)
-fig.suptitle(f"Beam at theta={args.theta0}, phi={args.phi0}, n={args.n}, {len(th)} points, horizon ring: {args.ring}")
+if not args.no_plot:
+    fig = plt.figure(figsize=(5 * len(panels), 5))
+    for i, (name, z) in enumerate(panels.items(), start=1):
+        ax = fig.add_subplot(1, len(panels), i, projection="polar")
+        ax.set_theta_zero_location("E")  # same orientation as the 3D plots
+        mesh = ax.pcolormesh(np.radians(GP), GT, np.maximum(z, -40), vmin=-40, vmax=0, shading="auto")
+        ax.scatter(np.radians(ph), th, c="white", edgecolor="black", s=25)  # measured points
+        ax.set_rlim(0, 90)
+        ax.set_rticks([30, 60, 90])  # fewer radius labels so they don't pile up
+        ax.set_rlabel_position(200)
+        err = "" if i == 1 else f"  RMS {rms_error_db(z, truth, GT):.2f} dB"
+        ax.set_title(name + err)
+    fig.colorbar(mesh, ax=fig.axes, label="dB", shrink=0.7)
+    fig.suptitle(f"Beam at theta={args.theta0}, phi={args.phi0}, n={args.n}, {len(th)} points, horizon ring: {args.ring}")
 
 names = list(METHODS)
 print(f"RMS error in dB, noise {args.noise} dB, missing {args.missing}, horizon ring {args.ring}")
@@ -61,4 +63,5 @@ for n in (5, 20, 60):
     ests = [f(th2, ph2, v2, GT, GP, **kw) for f in METHODS.values()]
     cols = [rms_error_db(e, t, GT, theta_max=m) for m in (60, 90) for e in ests]
     print(f"{n:>4} | " + " ".join(f"{c:10.2f}" for c in cols[:len(names)]) + " | " + " ".join(f"{c:10.2f}" for c in cols[len(names):]))
-plt.show()
+if not args.no_plot:
+    plt.show()
