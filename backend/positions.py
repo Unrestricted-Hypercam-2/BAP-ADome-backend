@@ -17,6 +17,17 @@ def load_positions(path):
     return positions
 
 
+# Read the active set (slots holding a node) from a CSV with one pogo_id per row
+def load_active(path, positions=None):
+    with open(path, newline="") as f:
+        active = {int(row["pogo_id"]) for row in csv.DictReader(f)}
+    if positions is not None:
+        unknown = sorted(active - set(positions))  # an active slot must exist in the slot table
+        if unknown:
+            raise ValueError(f"{path}: active pogo_id {unknown} not in the position table")
+    return active
+
+
 # Split one frame by the active set: slots with data, active slots that stayed silent, data from non-active slots
 def check_frame(measurement_data, active):
     received = sorted(p for p in measurement_data if p in active)

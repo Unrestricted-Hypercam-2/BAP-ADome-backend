@@ -1,6 +1,6 @@
 import pytest
 
-from backend.positions import check_frame, load_positions, locate
+from backend.positions import check_frame, load_active, load_positions, locate
 
 
 # Fake reading in Tytus' measurement_data format
@@ -57,3 +57,18 @@ def test_check_frame_splits_received_missing_unexpected():
     assert received == [1, 2]
     assert missing == [3]
     assert unexpected == [9]
+
+
+# Active set CSV: one pogo_id per row
+def test_load_active(tmp_path):
+    path = tmp_path / "active.csv"
+    path.write_text("pogo_id\n3\n1\n26\n")
+    assert load_active(path) == {1, 3, 26}
+
+
+# An active slot that is not in the slot table is a configuration mistake
+def test_load_active_rejects_unknown_slot(tmp_path):
+    path = tmp_path / "active.csv"
+    path.write_text("pogo_id\n1\n99\n")
+    with pytest.raises(ValueError, match="99"):
+        load_active(path, positions={1: (0.0, 0.0)})
