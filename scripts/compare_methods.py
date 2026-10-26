@@ -5,9 +5,9 @@ import numpy as np
 
 from backend.fake import beam_db, fake_measurement, total_power_db
 from backend.positions import load_positions, locate
-from backend.reconstruct import PAD_DB, cubic_old, hemisphere_grid, rbf, rms_error_db
+from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid, rms_error_db
 
-# Reconstruct a fake beam with the old cubic method and with RBF, plot both and print an error table, e.g.
+# Reconstruct a fake beam with every method, plot them next to the truth and print an error table, e.g.
 #   python scripts/compare_methods.py --theta0 30 --phi0 45 --n 20 --missing 3 17
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="config/slots_old36.csv")
@@ -16,7 +16,6 @@ p.add_argument("--phi0", type=float, default=45)
 p.add_argument("--n", type=float, default=20, help="beam sharpness (cos^n)")
 p.add_argument("--noise", type=float, default=0.3, help="noise in dB")
 p.add_argument("--missing", type=int, nargs="*", default=[])
-p.add_argument("--smoothing", type=float, default=0.0, help="RBF smoothing")
 p.add_argument("--nopad", action="store_true", help="skip the -46 dB horizon ring")
 args = p.parse_args()
 
@@ -34,15 +33,12 @@ def measure(n):
 
 th, ph, vals = measure(args.n)
 truth = beam_db(GT, GP, args.theta0, args.phi0, args.n)
-results = {
-    "True pattern": truth,
-    "Old cubic method": cubic_old(th, ph, vals, GT, GP, pad_db=pad),
-    "RBF (thin plate)": rbf(th, ph, vals, GT, GP, pad_db=pad, smoothing=args.smoothing),
-}
+panels = {"True pattern": truth}
+panels.update({name: f(th, ph, vals, GT, GP, pad_db=pad) for name, f in METHODS.items()})
 
-fig = plt.figure(figsize=(15, 5))
-for i, (name, z) in enumerate(results.items(), start=1):
-    ax = fig.add_subplot(1, 3, i, projection="polar")
+fig = plt.figure(figsize=(5 * len(panels), 5))
+for i, (name, z) in enumerate(panels.items(), start=1):
+    ax = fig.add_subplot(1, len(panels), i, projection="polar")
     ax.set_theta_zero_location("E")  # same orientation as the 3D plots
     mesh = ax.pcolormesh(np.radians(GP), GT, np.maximum(z, -40), vmin=-40, vmax=0, shading="auto")
     ax.scatter(np.radians(ph), th, c="white", edgecolor="black", s=25)  # measured points
@@ -54,14 +50,14 @@ for i, (name, z) in enumerate(results.items(), start=1):
 fig.colorbar(mesh, ax=fig.axes, label="dB", shrink=0.7)
 fig.suptitle(f"Beam at theta={args.theta0}, phi={args.phi0}, n={args.n}, {len(th)} points, horizon pad: {pad}")
 
-print(f"RMS error in dB, noise {args.noise} dB, missing {args.missing}")
-print(f"{'':>8} | {'theta<=60 (covered)':^27} | {'theta<=90 (whole dome)':^27}")
-print(f"{'n':>8} | {'cubic':>8} {'rbf':>8} {'':>8} | {'cubic':>8} {'rbf':>8}")
+names = list(METHODS)
+print(f"RMS error in dB, noise {args.noise} dB, missing {args.missing}, horizon pad {pad}")
+print(f"{'n':>4} | " + " ".join(f"{m:>10}" for m in names) + " | " + " ".join(f"{m:>10}" for m in names))
+print(f"{'':>4} | {'theta <= 60 (covered)':^{11 * len(names)}} | {'theta <= 90 (whole dome)':^{11 * len(names)}}")
 for n in (5, 20, 60):
     th2, ph2, v2 = measure(n)
     t = beam_db(GT, GP, args.theta0, args.phi0, n)
-    c = cubic_old(th2, ph2, v2, GT, GP, pad_db=pad)
-    r = rbf(th2, ph2, v2, GT, GP, pad_db=pad, smoothing=args.smoothing)
-    row = [rms_error_db(x, t, GT, theta_max=m) for m in (60, 90) for x in (c, r)]
-    print(f"{n:>8} | {row[0]:8.2f} {row[1]:8.2f} {'':>8} | {row[2]:8.2f} {row[3]:8.2f}")
+    ests = [f(th2, ph2, v2, GT, GP, pad_db=pad) for f in METHODS.values()]
+    cols = [rms_error_db(e, t, GT, theta_max=m) for m in (60, 90) for e in ests]
+    print(f"{n:>4} | " + " ".join(f"{c:10.2f}" for c in cols[:len(names)]) + " | " + " ".join(f"{c:10.2f}" for c in cols[len(names):]))
 plt.show()
