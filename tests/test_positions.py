@@ -1,3 +1,4 @@
+# Tests for the slot table, active set and frame check.
 import pytest
 
 from backend.positions import check_frame, load_active, load_positions, locate

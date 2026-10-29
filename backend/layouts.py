@@ -1,3 +1,4 @@
+# Synthetic slot layouts for the node-count sweeps: a 200-slot candidate grid and uniform / beam-centred subsets of it.
 import numpy as np
 
 from backend.geom import angular_distance

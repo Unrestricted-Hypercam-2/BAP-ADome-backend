@@ -1,3 +1,4 @@
+# Show the slot positions of a position CSV on a 3D hemisphere, labelled with pogo ID.
 import csv
 import sys
 

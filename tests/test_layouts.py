@@ -1,3 +1,4 @@
+# Tests for the synthetic layouts: spread, size and that the dense part sits around the beam.
 import numpy as np
 import pytest
 

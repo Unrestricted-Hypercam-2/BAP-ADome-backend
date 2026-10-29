@@ -1,3 +1,5 @@
+# Fake a measurement on the old 36 positions and plot it, e.g.
+#   python scripts/demo_fake.py --theta0 30 --phi0 45 --missing 3 17 --active-file config/active_example.csv
 import argparse
 
 import matplotlib.pyplot as plt
@@ -6,8 +8,6 @@ from backend.fake import fake_measurement, total_power_db
 from backend.plot import plot_points
 from backend.positions import check_frame, load_active, load_positions, locate
 
-# Fake a measurement on the old 36 positions and plot it, e.g.
-#   python scripts/demo_fake.py --theta0 30 --phi0 45 --missing 3 17 --active-file config/active_example.csv
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="config/slots_old36.csv")
 p.add_argument("--theta0", type=float, default=0, help="beam direction")

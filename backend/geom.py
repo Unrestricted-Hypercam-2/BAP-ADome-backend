@@ -1,3 +1,4 @@
+# Sphere geometry helpers: dome angles <-> unit vectors and the angle between two directions.
 import numpy as np
 
 

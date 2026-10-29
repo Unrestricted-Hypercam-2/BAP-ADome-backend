@@ -1,3 +1,4 @@
+# Node-to-position mapping: slot table from CSV, active slot set, and sorting a frame into received / missing / unexpected.
 import csv
 
 

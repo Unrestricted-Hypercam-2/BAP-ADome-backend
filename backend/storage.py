@@ -1,3 +1,4 @@
+# SQLite storage: one slot snapshot per session, raw readings per frame, and reload for reprocessing.
 import json
 import sqlite3
 import time

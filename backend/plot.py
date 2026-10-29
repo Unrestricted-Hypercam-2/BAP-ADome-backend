@@ -1,3 +1,4 @@
+# Plot of the raw measured points on the dome (polar and 3D), with missing and absorber slots marked.
 import matplotlib.pyplot as plt
 import numpy as np
 

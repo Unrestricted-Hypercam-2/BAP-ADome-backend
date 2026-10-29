@@ -1,3 +1,4 @@
+# Tests for the SQLite storage: session snapshot, frames, reload.
 import pytest
 
 from backend.storage import Storage
