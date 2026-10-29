@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
+from backend.plot import plot_dome
 from backend.positions import load_positions, locate
 from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid, peak_error, rms_error_db, rms_error_lin
 
@@ -60,24 +61,14 @@ top, bottom = [], []  # axes per row, one colorbar each
 for i, (name, z) in enumerate([("True pattern", truth)] + list(ests.items())):
     ax = fig.add_subplot(2, cols, i + 1, projection="polar")
     top.append(ax)
-    ax.set_theta_zero_location("E")  # same orientation as the 3D plots
-    mesh = ax.pcolormesh(np.radians(GP), GT, np.maximum(z, -40), vmin=-40, vmax=0, shading="auto")
-    ax.scatter(np.radians(ph), th, c="white", edgecolor="black", s=25)  # measured points
-    ax.set_rlim(0, 90)
-    ax.set_rticks([30, 60, 90])  # fewer radius labels so they don't pile up
-    ax.set_rlabel_position(200)
-    ax.set_title(name if i == 0 else f"{name}  RMS {rms_error_db(z, truth, GT):.2f} dB")
+    mesh = plot_dome(ax, GT, GP, np.maximum(z, -40), points=(th, ph),
+                     title=name if i == 0 else f"{name}  RMS {rms_error_db(z, truth, GT):.2f} dB")
     if i == 0:
         continue
     ax = fig.add_subplot(2, cols, cols + i + 1, projection="polar")
     bottom.append(ax)
-    ax.set_theta_zero_location("E")
-    err = ax.pcolormesh(np.radians(GP), GT, 10 ** (z / 10) - 10 ** (truth / 10), vmin=-0.3, vmax=0.3, cmap="RdBu_r", shading="auto")
-    ax.scatter(np.radians(ph), th, c="white", edgecolor="black", s=25)
-    ax.set_rlim(0, 90)
-    ax.set_rticks([30, 60, 90])
-    ax.set_rlabel_position(200)
-    ax.set_title(f"linear error  RMS {rms_error_lin(z, truth, GT):.4f}")
+    err = plot_dome(ax, GT, GP, 10 ** (z / 10) - 10 ** (truth / 10), points=(th, ph),
+                    title=f"linear error  RMS {rms_error_lin(z, truth, GT):.4f}", vmin=-0.3, vmax=0.3, cmap="RdBu_r")
 fig.colorbar(mesh, ax=top, label="dB", shrink=0.8)
 fig.colorbar(err, ax=bottom, label="estimate - truth (peak = 1)", shrink=0.8)
 fig.suptitle(f"{args.pattern} pattern at theta={args.theta0}, phi={args.phi0}, {len(th)} points, horizon ring: {args.ring}")

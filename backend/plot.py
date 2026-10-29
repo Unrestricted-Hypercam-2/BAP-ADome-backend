@@ -5,6 +5,21 @@ import numpy as np
 from backend.geom import sph2cart
 
 
+# Pattern (or any grid) on the dome as a polar heatmap into a given axis, measured points as white dots; returns the mesh
+def plot_dome(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw):
+    mesh_kw = {"vmin": -40, "vmax": 0, "shading": "auto", **mesh_kw}
+    ax.set_theta_zero_location("E")  # phi = 0 to the right, like the 3D view
+    mesh = ax.pcolormesh(np.radians(grid_phi), grid_theta, values, **mesh_kw)
+    if points is not None:
+        ax.scatter(np.radians(points[1]), points[0], c="white", edgecolor="black", s=25)
+    ax.set_rlim(0, 90)  # radius = theta, so the centre is the top of the dome
+    ax.set_rticks([30, 60, 90])
+    ax.set_rlabel_position(200)
+    if title:
+        ax.set_title(title)
+    return mesh
+
+
 # Scatter plot of the measured points: polar view (left) and 3D hemisphere (right).
 # Active slots without data are grey crosses, non-active slots (absorber) small hollow dots.
 def plot_points(located, positions, values_db, unknown=(), active=None, title="Measured pattern"):
