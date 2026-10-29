@@ -1,7 +1,8 @@
+# Tests for the fake beams, the detector model round trip and the fake measurement format.
 import numpy as np
 import pytest
 
-from backend.fake import beam_db, counts_to_dbm, dbm_to_counts, fake_measurement
+from backend.fake import airy_db, beam_db, counts_to_dbm, dbm_to_counts, fake_measurement
 from backend.geom import angular_distance
 
 
@@ -31,3 +32,22 @@ def test_fake_measurement_format():
                             "antenna_1_max_dev", "antenna_2_max_dev"}
     assert all(isinstance(v, int) for v in data[1].values())
     assert data[1]["antenna_1_avg"] > data[2]["antenna_1_avg"]  # pogo 1 is on boresight
+
+
+# Airy pattern: 0 dB at the pointing direction, first sidelobe at -17.6 dB minus the cos(gamma) obliquity loss,
+# a null in between, floor behind the beam
+def test_airy_shape():
+    ka = 10
+    assert airy_db(30, 45, theta0=30, phi0=45, ka=ka) == pytest.approx(0, abs=1e-6)
+    null = 30 + np.degrees(np.arcsin(3.8317 / ka))      # first zero of J1
+    sidelobe = 30 + np.degrees(np.arcsin(5.1356 / ka))  # first maximum of 2J1(x)/x after the null, 30.9 deg off
+    assert airy_db(null, 45, theta0=30, phi0=45, ka=ka) < -50
+    assert airy_db(sidelobe, 45, theta0=30, phi0=45, ka=ka) == pytest.approx(-17.57 - 0.67, abs=0.05)  # 10 log10 cos(30.9) = -0.67
+    assert airy_db(90, 225, theta0=30, phi0=45, ka=ka) == -60
+
+
+# fake_measurement can sample any pattern function instead of the cos^n beam
+def test_fake_measurement_custom_pattern():
+    positions = {1: (0.0, 0.0), 2: (40.0, 90.0)}
+    data = fake_measurement(positions, pattern=lambda t, p: np.where(np.asarray(t) > 20, 0.0, -20.0))
+    assert data[2]["antenna_1_avg"] > data[1]["antenna_1_avg"]  # pogo 2 sees the 0 dB region
