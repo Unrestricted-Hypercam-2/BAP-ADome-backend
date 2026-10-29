@@ -29,10 +29,23 @@ class Storage:
 
     # Store one frame's measurement_data as received; the reading dicts are kept whole as JSON
     def add_frame(self, session, frame_id, measurement_data):
+        if frame_id in self.list_frames(session):  # refuse rather than overwrite measured data
+            raise ValueError(f"session {session} already has frame {frame_id}")
         now = time.time()
         self.db.executemany("INSERT INTO readings VALUES (?, ?, ?, ?, ?)",
                             [(session, frame_id, p, now, json.dumps(r)) for p, r in measurement_data.items()])
         self.db.commit()
+
+    # All sessions, oldest first, with how many frames each holds
+    def list_sessions(self):
+        rows = self.db.execute("SELECT id, started, note, (SELECT COUNT(DISTINCT frame) FROM readings WHERE session = id)"
+                               " FROM sessions ORDER BY id")
+        return [{"id": i, "started": t, "note": n, "frames": f} for i, t, n, f in rows]
+
+    # Frame numbers stored in a session, in order
+    def list_frames(self, session):
+        rows = self.db.execute("SELECT DISTINCT frame FROM readings WHERE session = ? ORDER BY frame", (session,))
+        return [f for (f,) in rows]
 
     # Positions, active set and note as they were when the session started
     def load_session(self, session):

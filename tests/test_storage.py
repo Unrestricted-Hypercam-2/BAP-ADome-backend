@@ -65,3 +65,26 @@ def test_reprocessing_matches_direct(store):
 
     stored_positions, _, _ = store.load_session(session)
     assert pattern(store.load_frame(session, 1), stored_positions) == pytest.approx(pattern(data, positions))
+
+
+# Storing a frame number twice in one session is refused with a clear message, and the first copy stays
+def test_duplicate_frame_refused(store):
+    session = store.new_session(POSITIONS, ACTIVE)
+    store.add_frame(session, 3, {1: reading(1, 10)})
+    with pytest.raises(ValueError, match="frame 3"):
+        store.add_frame(session, 3, {26: reading(26, 11)})
+    assert set(store.load_frame(session, 3)) == {1}
+
+
+# Sessions and their frames can be listed without knowing the numbers
+def test_list_sessions_and_frames(store):
+    a = store.new_session(POSITIONS, ACTIVE, note="first")
+    b = store.new_session(POSITIONS, ACTIVE, note="second")
+    store.add_frame(b, 5, {1: reading(1, 10)})
+    store.add_frame(b, 2, {1: reading(1, 10)})
+    sessions = store.list_sessions()
+    assert [s["id"] for s in sessions] == [a, b]
+    assert [s["note"] for s in sessions] == ["first", "second"]
+    assert [s["frames"] for s in sessions] == [0, 2]
+    assert store.list_frames(b) == [2, 5]
+    assert store.list_frames(a) == []
