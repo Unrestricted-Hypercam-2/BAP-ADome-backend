@@ -1,12 +1,13 @@
+# Tests for the reconstruction methods and error metrics on the old 36 slots.
 import numpy as np
 import pytest
 
 from backend.fake import beam_db, fake_measurement, total_power_db
 from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, cubic_old, hemisphere_grid, rbf, rms_error_db, sh_fit
+from backend.reconstruct import METHODS, cubic_old, gp, hemisphere_grid, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, stripy_cubic
 
 ALL = list(METHODS.values())
-INTERPOLATORS = [cubic_old, rbf]  # pass exactly through the samples; the SH fit is a smoothed least-squares fit
+INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6), (stripy_cubic, 0.02)]  # reproduce the samples (stripy: float32, 0.01 dB fuzz at hull nodes); SH and GP smooth
 
 
 # 36 old dome positions as arrays
@@ -21,15 +22,15 @@ def dome():
 def test_constant_field(dome, method):
     gt, gp = hemisphere_grid(10)
     out = method(dome[0], dome[1], np.full(36, -12.0), gt, gp, pad_db=None)
-    assert out == pytest.approx(-12.0, abs=1e-6)
+    assert out == pytest.approx(-12.0, abs=1e-5)
 
 
 # Interpolators reproduce the measured values at the sample points
-@pytest.mark.parametrize("method", INTERPOLATORS)
-def test_exact_at_samples(dome, method):
+@pytest.mark.parametrize("method, tol", INTERPOLATORS)
+def test_exact_at_samples(dome, method, tol):
     values = np.random.default_rng(1).uniform(-30, 0, 36)
     out = method(dome[0], dome[1], values, dome[0], dome[1], pad_db=None)
-    assert out == pytest.approx(values, abs=1e-6)
+    assert out == pytest.approx(values, abs=tol)
 
 
 # A pattern that is a degree-2 harmonic in dB is recovered exactly by an L=2 fit
@@ -66,3 +67,31 @@ def test_rms_error():
     a = np.full(gt.shape, -10.0)
     assert rms_error_db(a, a, gt) == 0
     assert rms_error_db(a + 3, a, gt) == pytest.approx(3)
+
+
+# Linear error: identical patterns give 0; +3 dB on a -10 dB field is 0.1 * (10^0.3 - 1) = 0.0995 of peak power
+def test_rms_error_lin():
+    gt, _ = hemisphere_grid(10)
+    a = np.full(gt.shape, -10.0)
+    assert rms_error_lin(a, a, gt) == 0
+    assert rms_error_lin(a + 3, a, gt) == pytest.approx(0.0995, abs=1e-3)
+
+
+# Peak error: a beam reconstructed 4 degrees off and 1 dB low reports exactly that
+def test_peak_error():
+    gt, gp = hemisphere_grid(2)
+    truth = beam_db(gt, gp, 30, 44, 20)  # phi on the 2-degree grid so the sampled peak is exactly 0 dB
+    est = beam_db(gt, gp, 34, 44, 20) - 1
+    angle, level = peak_error(est, truth, gt, gp)
+    assert angle == pytest.approx(4, abs=1e-6)
+    assert level == pytest.approx(-1, abs=1e-6)
+
+
+# GP uncertainty: small at a measured point, larger in a gap, and the mean comes back with the same shape
+def test_gp_uncertainty(dome):
+    values = beam_db(dome[0], dome[1], 30, 45, 20)
+    q_theta = np.array([[dome[0][0], 80.0]])  # a sample point and an empty spot near the horizon
+    q_phi = np.array([[dome[1][0], 100.0]])
+    mean, std = gp(dome[0], dome[1], values, q_theta, q_phi, return_std=True)
+    assert mean.shape == std.shape == (1, 2)
+    assert std[0, 0] < std[0, 1]

@@ -1,8 +1,13 @@
+# Pattern reconstruction from the sampled points: five interpolation methods (old MATLAB cubic, Stripy cubic, RBF, GP,
+# spherical-harmonic fit) that all share the same call signature, plus the error metrics used to compare them.
 import numpy as np
+import stripy
 from scipy.interpolate import RBFInterpolator, griddata
+from scipy.linalg import cho_factor, cho_solve
+from scipy.spatial.distance import cdist
 from scipy.special import sph_harm_y
 
-from backend.geom import sph2cart
+from backend.geom import angular_distance, sph2cart
 
 PAD_DB = -46  # level the old MATLAB code assumed on the horizon
 
@@ -20,6 +25,8 @@ def _with_horizon_pad(theta, phi, values, pad_db):
     if pad_db is None:
         return theta, phi, values
     ring = np.arange(0, 360, 5.0)
+    gap = angular_distance(90.0, ring[:, None], theta[None, :], phi[None, :]).min(axis=1) >= 3  # only where no slot is
+    ring = ring[gap]
     return (np.concatenate([theta, np.full(ring.size, 90.0)]),
             np.concatenate([phi, ring]),
             np.concatenate([values, np.full(ring.size, pad_db)]))
@@ -77,7 +84,37 @@ def sh_fit(theta, phi, values, q_theta, q_phi, L=6, reg=1e-3, pad_db=PAD_DB, flo
     return (Aq @ coef + floor).reshape(np.shape(q_theta))
 
 
-METHODS = {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit}
+# Renka's C1 cubic on a Delaunay triangulation of the sphere itself (Stripy), so no rotation trick is needed
+def stripy_cubic(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, grad_max_db_per_deg=1.0):  # ring on by default: outside the data hull Stripy extrapolates wildly
+    theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
+    pts = np.column_stack(sph2cart(theta, phi))
+    k = 2 + np.argmax(np.abs(np.cross(pts[0], pts[1]) @ pts[2:].T))  # stripy refuses if its first 3 points share a great circle
+    order = np.arange(len(pts)); order[[2, k]] = order[[k, 2]]
+    tri = stripy.sTriangulation(np.radians(phi[order]), np.radians(90 - theta[order]), permute=False)  # stripy wants lon, lat
+    g = np.asarray(tri.gradient_xyz(values[order]))
+    g *= np.minimum(1, grad_max_db_per_deg * 57.3 / np.maximum(np.linalg.norm(g, axis=0), 1e-9))  # shortcut: Renka's slope estimate makes the cubic swing by hundreds of dB on sliver triangles (dense ring next to few slots); capped, revisit if sharp beams need steeper slopes
+    out, _ = tri.interpolate_cubic(np.radians(np.ravel(q_phi)), np.radians(90 - np.ravel(q_theta)), values[order], grad=g)
+    return out.astype(float).reshape(np.shape(q_theta))
+
+
+# Gaussian process (kriging): squared-exponential kernel on chord distance, `length` in chord units (1 ~ 60 degrees),
+# `noise` in dB. Like RBF but treats the samples as noisy, and can also return how uncertain it is at each point.
+def gp(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, length=0.7, noise=0.3, return_std=False):  # ring on: without it the GP invents peaks beyond the last slot ring; length from a sweep
+    theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
+    pts = np.column_stack(sph2cart(theta, phi))
+    qts = np.column_stack(sph2cart(np.ravel(q_theta), np.ravel(q_phi)))
+    mean, amp = values.mean(), values.std() + 1e-9  # the GP models the deviation from a flat field
+    kern = lambda a, b: amp**2 * np.exp(-cdist(a, b, "sqeuclidean") / (2 * length**2))
+    chol = cho_factor(kern(pts, pts) + noise**2 * np.eye(len(pts)))
+    ks = kern(qts, pts)
+    out = (ks @ cho_solve(chol, values - mean) + mean).reshape(np.shape(q_theta))
+    if not return_std:
+        return out
+    var = amp**2 - np.sum(ks * cho_solve(chol, ks.T).T, axis=1)
+    return out, np.sqrt(np.maximum(var, 0)).reshape(np.shape(q_theta))
+
+
+METHODS = {"Old cubic": cubic_old, "Stripy cubic": stripy_cubic, "RBF": rbf, "GP": gp, "SH fit": sh_fit}
 
 
 # Area-weighted RMS error in dB over theta <= theta_max, both patterns clipped to the plot floor
@@ -85,3 +122,18 @@ def rms_error_db(estimate, truth, theta, floor=-40, theta_max=90):
     w = np.sin(np.radians(theta)) * (theta <= theta_max)  # grid cells shrink towards the top
     d = np.maximum(estimate, floor) - np.maximum(truth, floor)
     return float(np.sqrt(np.sum(w * d**2) / np.sum(w)))
+
+
+# Same, but in linear power with the peak at 1: a 1 dB miss on the main lobe outweighs 10 dB in a null
+def rms_error_lin(estimate, truth, theta, theta_max=90):
+    w = np.sin(np.radians(theta)) * (theta <= theta_max)
+    d = 10 ** (np.asarray(estimate) / 10) - 10 ** (np.asarray(truth) / 10)
+    return float(np.sqrt(np.sum(w * d**2) / np.sum(w)))
+
+
+# How far (degrees) and how much (dB) the reconstructed peak is off from the true one
+def peak_error(estimate, truth, theta, phi):
+    i, j = np.unravel_index(np.argmax(estimate), np.shape(estimate))
+    k, l = np.unravel_index(np.argmax(truth), np.shape(truth))
+    angle = angular_distance(theta[i, j], phi[i, j], theta[k, l], phi[k, l])
+    return float(angle), float(estimate[i, j] - truth[k, l])
