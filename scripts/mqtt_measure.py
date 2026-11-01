@@ -8,8 +8,6 @@ import threading
 # TODO: automatic broker detection, network based instead of hostname based
 server = ''  # specify the hub device name
 msg_timeout = 5  # how long to wait on replies from nodes upon sending a measurement request
-dataset = dict()  # dict that should contain all measurements on export
-messages_received_event = threading.Event()  # interrupt flag necessary to end the subscribe loop early if all data is received
 
 
 def connect_mqtt(broker, port, client_id):
@@ -49,9 +47,8 @@ def publish(client, topic, sample_time_ms, timestamp):
 			break
 
 
-def subscribe(client: mqtt_client, topic, reference_time, expected_IDs):
+def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset, messages_received_event):
 	def on_message(client, userdata, msg):
-		global dataset
 		data = msg.payload.decode()
 		topic = int(msg.topic)  # retrieve the specific node's pogo_ID
 		print(f"Received '{data}' from pogo ID '{topic}'")
@@ -70,7 +67,6 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs):
 			# print(dataset)
 		if set(dataset) == expected_IDs:  # disconnect once all expected nodes have been received
 			messages_received_event.set()
-			client.loop_stop()
 
 	client.subscribe(topic)
 	client.on_message = on_message
@@ -90,10 +86,13 @@ def run():
 	# define a timestamp for the sent message, serving as an ID for the measurement instance
 	timestamp = time.time()
 
+	dataset = dict()  # one result dict per measurement, so a later run can never return an earlier run's readings
+	messages_received_event = threading.Event()  # set by on_message once every expected node has answered
+
 	# subscribe to topics that fit any of the provided pogo_IDs
-	# process the output into the global 'dataset' dict
+	# process the output into this run's 'dataset' dict
 	# the format of dataset is determined in on_message()
-	subscribe(client, topics, timestamp, pogo_IDs)
+	subscribe(client, topics, timestamp, pogo_IDs, dataset, messages_received_event)
 
 	# publish the prepare measurement signal, using the timestamp as the identifier of the specific measurement
 	publish(client, 'prepare_measurement', 10, timestamp)
@@ -104,6 +103,8 @@ def run():
 
 	# stop waiting on the measurement data if not all responses have arrived past a certain time
 	messages_received_event.wait(timeout=msg_timeout)
+	client.disconnect()  # also on timeout, so nothing leaks or writes into dataset after return; disconnect first so the loop thread exits at once instead of after paho's 1 s tick
+	client.loop_stop()
 
 	# once done, output to a file for verification, testing only, actual output is in the dataset variable
 	# print("exporting test file!")
