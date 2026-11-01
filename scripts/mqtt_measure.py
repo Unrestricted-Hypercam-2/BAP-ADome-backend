@@ -72,16 +72,13 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 	client.on_message = on_message
 
 
-def run():
-	# hardcoded set of dummy node IDs, should get read from a file for a real implementation
-	fake_set_of_IDs = {10, 11}
-	# set of pogo_IDs from which a readout is expected
-	pogo_IDs = fake_set_of_IDs
+def run(pogo_IDs, broker=server):
+	# pogo_IDs: set of pogo IDs from which a readout is expected (the active set)
 	# arrange the pogo IDs into a list of (pogo ID, quality of service) tuples to fit the structure required for client.subscribe
 	topics = [(str(pogo_ID), 1) for pogo_ID in pogo_IDs]
 
 	# prepare a client for paho-mqtt
-	client = connect_mqtt(server, 1883, f'ADome_hub-{random.randint(0, 1000)}')
+	client = connect_mqtt(broker, 1883, f'ADome_hub-{random.randint(0, 1000)}')
 
 	# define a timestamp for the sent message, serving as an ID for the measurement instance
 	timestamp = time.time()
@@ -118,7 +115,7 @@ def run():
 
 
 if __name__ == '__main__':
-	result = run()
+	result = run({10, 11})  # dummy IDs, mqtt_autoreply answers as node 10
 	print(result)
 
 
