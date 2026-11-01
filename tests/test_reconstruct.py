@@ -4,7 +4,7 @@ import pytest
 
 from backend.fake import beam_db, fake_measurement, total_power_db
 from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, cubic_old, gp, hemisphere_grid, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, stripy_cubic
+from backend.reconstruct import METHODS, cubic_old, hemisphere_grid, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, stripy_cubic
 
 ALL = list(METHODS.values())
 INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6), (stripy_cubic, 0.02)]  # reproduce the samples (stripy: float32, 0.01 dB fuzz at hull nodes); SH and GP smooth
@@ -87,11 +87,35 @@ def test_peak_error():
     assert level == pytest.approx(-1, abs=1e-6)
 
 
-# GP uncertainty: small at a measured point, larger in a gap, and the mean comes back with the same shape
-def test_gp_uncertainty(dome):
-    values = beam_db(dome[0], dome[1], 30, 45, 20)
-    q_theta = np.array([[dome[0][0], 80.0]])  # a sample point and an empty spot near the horizon
-    q_phi = np.array([[dome[1][0], 100.0]])
-    mean, std = gp(dome[0], dome[1], values, q_theta, q_phi, return_std=True)
-    assert mean.shape == std.shape == (1, 2)
-    assert std[0, 0] < std[0, 1]
+# Leave-one-out: a flat field is predicted exactly from the other points, a smooth -20..-10 dB pattern within 1.5 dB RMS (old cubic: nearest-neighbour fallback on hull nodes)
+@pytest.mark.parametrize("method", ALL)
+def test_loo_misses(dome, method):
+    from backend.reconstruct import loo_misses
+    flat = loo_misses(method, dome[0], dome[1], np.full(36, -12.0), pad_db=None)
+    assert flat.shape == (36,)
+    assert flat == pytest.approx(0.0, abs=1e-5)
+    smooth = loo_misses(method, dome[0], dome[1], -20 + 10 * np.cos(np.radians(dome[0])) ** 2, pad_db=None)
+    assert np.sqrt(np.mean(smooth**2)) < 1.5
+
+
+# Half-power beamwidth: cos^20 drops 3 dB at acos(0.5^(1/20)) = 15.0 degrees from the axis, so HPBW = 30
+def test_beamwidth_deg():
+    from backend.reconstruct import beamwidth_deg
+    gt, gp = hemisphere_grid(1)
+    assert beamwidth_deg(beam_db(gt, gp, 0, 0, 20), gt, gp) == pytest.approx(30, abs=1.5)
+    assert beamwidth_deg(beam_db(gt, gp, 40, 90, 20), gt, gp) == pytest.approx(30, abs=1.5)  # same beam, tilted
+
+
+# Sidelobe error: identical patterns give 0. cos^20 is 20 dB down at acos(10^-0.1) = 37.4 degrees, so a bump centred
+# 40 degrees out sits outside the main lobe; truth's highest level out there is the -20..-22 dB boundary cell (2 degree
+# grid, 1.15 dB/deg slope), so a -15 dB bump reads about +6 dB, and raising it by 5 dB raises the error by exactly 5
+def test_sidelobe_error():
+    from backend.reconstruct import sidelobe_error
+    gt, gp = hemisphere_grid(2)
+    truth = beam_db(gt, gp, 0, 0, 20)
+    assert sidelobe_error(truth, truth, gt, gp) == 0
+    bump15 = np.maximum(truth, beam_db(gt, gp, 40, 0, 60) - 15)  # invented lobe outside the main lobe
+    bump10 = np.maximum(truth, beam_db(gt, gp, 40, 0, 60) - 10)
+    assert sidelobe_error(bump15, truth, gt, gp) == pytest.approx(6, abs=1.5)
+    assert sidelobe_error(bump10, truth, gt, gp) - sidelobe_error(bump15, truth, gt, gp) == pytest.approx(5, abs=1e-6)
+    assert np.isnan(sidelobe_error(truth, np.full(gt.shape, -10.0), gt, gp))  # flat truth has no main lobe edge

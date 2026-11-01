@@ -1,15 +1,17 @@
 # Reconstruct a fake pattern with every method on the same measurement, show the patterns (dB), the error
-# maps (linear, peak = 1) and a cut through the peak, and print an error table, e.g.
+# maps (linear, peak = 1) and a cut through the peak, and print an error table with the fit time per method, e.g.
 #   python scripts/compare_methods.py --pattern airy --theta0 30 --phi0 45 --missing 3 17
 import argparse
+from time import perf_counter
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from backend.evaluate import METRICS, case_errors
 from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
-from backend.plot import plot_dome
+from backend.plot import METHOD_STYLE, plot_dome
 from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid, peak_error, rms_error_db, rms_error_lin
+from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid, rms_error_db, rms_error_lin
 
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="config/slots_old36.csv")
@@ -39,17 +41,18 @@ th = np.array([r["theta_deg"] for r in located])
 ph = np.array([r["phi_deg"] for r in located])
 vals = total_power_db(located)
 truth = pattern(GT, GP)
-ests = {name: f(th, ph, vals, GT, GP, **kw) for name, f in METHODS.items()}
+ests, errs, ms = {}, {}, {}
+for name, f in METHODS.items():
+    t0 = perf_counter(); f(th, ph, vals, GT, GP, **kw); ms[name] = (perf_counter() - t0) * 1e3  # one frame on the 2 degree grid
+    ests[name], errs[name] = case_errors(f, th, ph, vals, truth, GT, GP, **kw)
 
 print(f"{args.pattern} pattern at theta={args.theta0}, phi={args.phi0}, noise {args.noise} dB, missing {args.missing}, horizon ring {args.ring}")
-print("RMS dB: clipped at -40 dB.  RMS lin / max lin: linear power, peak = 1.  <=60: where the dome has points, <=90: whole dome")
-print(f"{'method':>10} | {'RMS dB <=60':>11} {'RMS dB <=90':>11} | {'RMS lin <=60':>12} {'RMS lin <=90':>12} {'max lin':>8} | {'peak off':>8} {'peak dB':>8}")
-for name, est in ests.items():
-    angle, level = peak_error(est, truth, GT, GP)
-    lin_err = np.abs(10 ** (est / 10) - 10 ** (truth / 10))
-    print(f"{name:>10} | {rms_error_db(est, truth, GT, theta_max=60):11.2f} {rms_error_db(est, truth, GT):11.2f}"
-          f" | {rms_error_lin(est, truth, GT, theta_max=60):12.4f} {rms_error_lin(est, truth, GT):12.4f} {lin_err.max():8.3f}"
-          f" | {angle:7.1f}° {level:+8.2f}")
+print("RMS dB: clipped at -40 dB.  RMS lin: linear power, peak = 1.  <=60: where the dome has points, <=90: whole dome")
+print("HPBW err: half-power beamwidth, estimate - truth.  sidelobe: highest level outside the true main lobe, estimate - truth.")
+print("LOO: RMS of leave-one-out misses at the sample points, needs no truth.  ms: fit time for one frame")
+print(f"{'method':>12} | " + " ".join(f"{m:>12}" for m in METRICS) + f" | {'ms':>6}")
+for name in METHODS:
+    print(f"{name:>12} | " + " ".join(f"{errs[name][m]:12.3f}" for m in METRICS) + f" | {ms[name]:6.1f}")
 
 if args.no_plot:
     raise SystemExit
@@ -79,7 +82,7 @@ q_theta, q_phi = np.abs(t_cut), np.where(t_cut >= 0, args.phi0, args.phi0 + 180)
 fig2, ax = plt.subplots(figsize=(9, 4.5))
 ax.plot(t_cut, pattern(q_theta, q_phi), "k", lw=2, label="True pattern")
 for name, f in METHODS.items():
-    ax.plot(t_cut, f(th, ph, vals, q_theta, q_phi, **kw), label=name)
+    ax.plot(t_cut, f(th, ph, vals, q_theta, q_phi, **kw), color=METHOD_STYLE[name][0], label=name)
 near = np.abs(((ph - args.phi0 + 90) % 180) - 90) < 10  # measured points within 10 degrees of the cut plane
 side = np.where(np.abs(((ph - args.phi0 + 180) % 360) - 180) < 90, 1, -1)
 ax.scatter(side[near] * th[near], vals[near], c="white", edgecolor="black", s=40, zorder=5, label="measured (near cut)")

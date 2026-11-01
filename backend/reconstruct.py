@@ -1,10 +1,8 @@
-# Pattern reconstruction from the sampled points: five interpolation methods (old MATLAB cubic, Stripy cubic, RBF, GP,
+# Pattern reconstruction from the sampled points: four interpolation methods (old MATLAB cubic, Stripy cubic, RBF,
 # spherical-harmonic fit) that all share the same call signature, plus the error metrics used to compare them.
 import numpy as np
 import stripy
 from scipy.interpolate import RBFInterpolator, griddata
-from scipy.linalg import cho_factor, cho_solve
-from scipy.spatial.distance import cdist
 from scipy.special import sph_harm_y
 
 from backend.geom import angular_distance, sph2cart
@@ -97,24 +95,7 @@ def stripy_cubic(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, grad_max_db_
     return out.astype(float).reshape(np.shape(q_theta))
 
 
-# Gaussian process (kriging): squared-exponential kernel on chord distance, `length` in chord units (1 ~ 60 degrees),
-# `noise` in dB. Like RBF but treats the samples as noisy, and can also return how uncertain it is at each point.
-def gp(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, length=0.7, noise=0.3, return_std=False):  # ring on: without it the GP invents peaks beyond the last slot ring; length from a sweep
-    theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
-    pts = np.column_stack(sph2cart(theta, phi))
-    qts = np.column_stack(sph2cart(np.ravel(q_theta), np.ravel(q_phi)))
-    mean, amp = values.mean(), values.std() + 1e-9  # the GP models the deviation from a flat field
-    kern = lambda a, b: amp**2 * np.exp(-cdist(a, b, "sqeuclidean") / (2 * length**2))
-    chol = cho_factor(kern(pts, pts) + noise**2 * np.eye(len(pts)))
-    ks = kern(qts, pts)
-    out = (ks @ cho_solve(chol, values - mean) + mean).reshape(np.shape(q_theta))
-    if not return_std:
-        return out
-    var = amp**2 - np.sum(ks * cho_solve(chol, ks.T).T, axis=1)
-    return out, np.sqrt(np.maximum(var, 0)).reshape(np.shape(q_theta))
-
-
-METHODS = {"Old cubic": cubic_old, "Stripy cubic": stripy_cubic, "RBF": rbf, "GP": gp, "SH fit": sh_fit}
+METHODS = {"Old cubic": cubic_old, "Stripy cubic": stripy_cubic, "RBF": rbf, "SH fit": sh_fit}
 
 
 # Area-weighted RMS error in dB over theta <= theta_max, both patterns clipped to the plot floor
@@ -137,3 +118,42 @@ def peak_error(estimate, truth, theta, phi):
     k, l = np.unravel_index(np.argmax(truth), np.shape(truth))
     angle = angular_distance(theta[i, j], phi[i, j], theta[k, l], phi[k, l])
     return float(angle), float(estimate[i, j] - truth[k, l])
+
+
+# Leave-one-out misses: each sample predicted from all the others, estimate minus measured in dB, both clipped at
+# `floor` like rms_error_db. Needs no true pattern, so it also scores real frames
+def loo_misses(method, theta, phi, values, floor=-40, **kw):
+    theta, phi, values = (np.asarray(a, dtype=float) for a in (theta, phi, values))
+    out = np.empty(values.size)
+    for i in range(values.size):
+        keep = np.arange(values.size) != i
+        est = np.ravel(method(theta[keep], phi[keep], values[keep], theta[i:i + 1], phi[i:i + 1], **kw))[0]
+        out[i] = max(est, floor) - max(values[i], floor)
+    return out
+
+
+# Solid angle (sr) of every cell of a regular (theta, phi) grid
+def _cell_area(theta, phi):
+    dt, dp = np.radians(theta[1, 0] - theta[0, 0]), np.radians(phi[0, 1] - phi[0, 0])
+    area = np.sin(np.radians(theta)) * dt * dp
+    if np.isclose(phi[0, -1] - phi[0, 0], 360):
+        area[:, -1] = 0  # the phi = 360 column repeats phi = 0
+    return area
+
+
+# Equivalent half-power beamwidth in degrees: the solid angle within `drop_db` of the peak, expressed as a cone
+def beamwidth_deg(z, theta, phi, drop_db=3):
+    cap = np.sum(_cell_area(theta, phi) * (z >= z.max() - drop_db))
+    return float(2 * np.degrees(np.arccos(1 - cap / (2 * np.pi))))
+
+
+# Sidelobe error in dB: highest level outside the true main lobe, estimate minus truth. The main lobe reaches to the
+# nearest grid cell that is `rel_db` below the true peak; nan when the truth never drops that far
+def sidelobe_error(estimate, truth, theta, phi, rel_db=-20, floor=-40):
+    k, l = np.unravel_index(np.argmax(truth), np.shape(truth))
+    below = truth < truth[k, l] + rel_db
+    if not below.any():
+        return float("nan")
+    dist = angular_distance(theta, phi, theta[k, l], phi[k, l])
+    outside = dist >= dist[below].min()
+    return float(np.maximum(estimate[outside], floor).max() - np.maximum(truth[outside], floor).max())

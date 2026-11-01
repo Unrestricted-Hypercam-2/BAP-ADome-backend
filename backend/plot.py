@@ -4,6 +4,10 @@ import numpy as np
 
 from backend.geom import sph2cart
 
+# One colour and marker per method, the same in every chart (colour-blind-safe set, order matches METHODS)
+METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "Stripy cubic": ("#eb6834", "s"), "RBF": ("#1baf7a", "^"),
+                "SH fit": ("#eda100", "D")}
+
 
 # Pattern (or any grid) on the dome as a polar heatmap into a given axis, measured points as white dots; returns the mesh
 def plot_dome(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw):
