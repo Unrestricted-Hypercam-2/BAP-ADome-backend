@@ -70,8 +70,8 @@ def start_measurement(client, topic):
 def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset, messages_received_event):
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
-		topic = int(msg.topic)  # retrieve the specific node's pogo_ID
-		print(f"Received '{data}' from pogo ID '{topic}'")
+		topic = int(msg.topic)  # retrieve the specific node's location_ID
+		print(f"Received '{data}' from node with location ID '{topic}'")
 
 		# split the data into useful values, see the names in the 'dataset' dict for info on what these are.
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
@@ -93,8 +93,8 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 
 
 def run(location_IDs, broker=server):
-	# pogo_IDs: set of pogo IDs from which a readout is expected (the active set)
-	# arrange the pogo IDs into a list of (location ID, quality of service) tuples to fit the structure required for client.subscribe
+	# location_IDs: set of locaiton IDs from which a readout is expected (the active set)
+	# arrange the location IDs into a list of (location ID, quality of service) tuples to fit the structure required for client.subscribe
 	topics = [(str(location_ID), 1) for location_ID in location_IDs]
 
 	# prepare a client for paho-mqtt
@@ -107,7 +107,7 @@ def run(location_IDs, broker=server):
 	messages_received_event = threading.Event()  # set by on_message once every expected node has answered
 
 	# subscribe to topics that fit any of the provided pogo_IDs
-	# process the output into the global 'dataset' dict
+	# process the output into the 'dataset' dict
 	# the format of dataset is determined in subscribe()
 	subscribe(client, topics, timestamp, location_IDs, dataset, messages_received_event)
 
@@ -123,7 +123,8 @@ def run(location_IDs, broker=server):
 	# stop waiting on the measurement data if not all responses have arrived past a certain time
 	messages_received_event.wait(timeout=msg_timeout)
 
-	# also disconnect on timeout, so nothing leaks or writes into dataset after return; disconnect first so the loop thread exits at once instead of after paho's 1 s tick
+	# disconnect on timeout, so nothing leaks or writes into dataset after return;
+	# disconnect first so the loop thread exits at once instead of after paho's 1 s tick
 	client.disconnect()
 	client.loop_stop()
 
