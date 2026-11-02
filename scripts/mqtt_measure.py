@@ -56,10 +56,10 @@ def start_measurement(client, topic):
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent 1 to topic '{topic}'")
+			print(f"Sent 1 to topic 'start-{topic}'")
 			break
 		else:
-			print(f"Failed to send message to topic '{topic}'")
+			print(f"Failed to send message to topic 'start-{topic}'")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
@@ -122,7 +122,9 @@ def run(location_IDs, broker=server):
 
 	# stop waiting on the measurement data if not all responses have arrived past a certain time
 	messages_received_event.wait(timeout=msg_timeout)
-	client.disconnect()  # also on timeout, so nothing leaks or writes into dataset after return; disconnect first so the loop thread exits at once instead of after paho's 1 s tick
+
+	# also disconnect on timeout, so nothing leaks or writes into dataset after return; disconnect first so the loop thread exits at once instead of after paho's 1 s tick
+	client.disconnect()
 	client.loop_stop()
 
 	# once done, output to a file for verification, testing only, actual output is in the dataset variable

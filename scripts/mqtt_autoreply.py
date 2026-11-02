@@ -7,9 +7,8 @@ import numpy as np
 
 
 # TODO: automatic broker detection, network based instead of hostname based
-server = ''  # specify the hub device name
-ID = 10  # simple ID for testing
-client_id = f'python-mqtt-{ID}'
+server = 'localhost'  # specify the hub device name
+# ID = 10  # simple ID for testing
 #username = ''
 #password = ''
 
@@ -22,7 +21,7 @@ def connect_mqtt(broker, port, client_id):
 			print(f"Failed to connect, return code {reason_code}")
 
 	client = mqtt_client.Client(
-		client_id=client_id,
+		client_id=f'python-mqtt-{client_id}',
 		callback_api_version=mqtt_client.CallbackAPIVersion.VERSION2,
 	)
 	# client.username_pw_set(username, password)
@@ -31,7 +30,7 @@ def connect_mqtt(broker, port, client_id):
 	return client
 
 
-def publish(client, timestamp, sample_time):
+def publish(client, timestamp, sample_time, ID):
 	msg_count = 1
 	while True:
 		topic = str(ID)
@@ -56,22 +55,22 @@ def publish(client, timestamp, sample_time):
 			break
 
 
-def subscribe(client: mqtt_client):
+def subscribe(client: mqtt_client, ID):
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
 		print(f"Received `{data}` from `{msg.topic}` topic")
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
 		timestamp = contents[0][1]
 		sample_time = int(contents[1][1])
-		publish(client, timestamp, sample_time)
+		publish(client, timestamp, sample_time, ID)
 
 	client.subscribe('prepare_measurement')
 	client.on_message = on_message
 
 
-def run():
-	client = connect_mqtt(server, 1883, client_id)
-	subscribe(client)
+def run(ID, broker=server):
+	client = connect_mqtt(broker, 1883, ID)
+	subscribe(client, ID)
 	client.loop_forever()
 
 
