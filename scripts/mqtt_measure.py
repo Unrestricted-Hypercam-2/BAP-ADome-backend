@@ -32,7 +32,7 @@ def prepare_measurement(client, sample_time_ms, timestamp):
 	msg_count = 1
 	while True:
 		msg = "T: " + str(timestamp) + ", S: " + str(sample_time_ms)
-		result = client.publish('prepare_measurement', msg)
+		result = client.publish('prepare_measurement', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
@@ -52,7 +52,7 @@ def start_measurement(client, topic):
 	msg_count = 1
 	while True:
 		msg = '1'
-		result = client.publish(f'start-{topic}', msg)
+		result = client.publish(f'start-{topic}', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
