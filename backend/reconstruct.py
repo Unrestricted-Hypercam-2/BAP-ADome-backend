@@ -1,11 +1,15 @@
 # Pattern reconstruction from the sampled points: four interpolation methods (old MATLAB cubic, Stripy cubic, RBF,
 # spherical-harmonic fit) that all share the same call signature, plus the error metrics used to compare them.
 import numpy as np
-import stripy
 from scipy.interpolate import RBFInterpolator, griddata
 from scipy.special import sph_harm_y
 
 from backend.geom import angular_distance, sph2cart
+
+try:
+    import stripy
+except ImportError:  # optional: PyPI has no working Windows wheel; only the Stripy cubic method needs it
+    stripy = None
 
 PAD_DB = -46  # level the old MATLAB code assumed on the horizon
 
@@ -84,6 +88,8 @@ def sh_fit(theta, phi, values, q_theta, q_phi, L=6, reg=1e-3, pad_db=PAD_DB, flo
 
 # Renka's C1 cubic on a Delaunay triangulation of the sphere itself (Stripy), so no rotation trick is needed
 def stripy_cubic(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, grad_max_db_per_deg=1.0):  # ring on by default: outside the data hull Stripy extrapolates wildly
+    if stripy is None:
+        raise ImportError("stripy is not installed, see README")
     theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
     pts = np.column_stack(sph2cart(theta, phi))
     k = 2 + np.argmax(np.abs(np.cross(pts[0], pts[1]) @ pts[2:].T))  # stripy refuses if its first 3 points share a great circle
@@ -95,7 +101,7 @@ def stripy_cubic(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB, grad_max_db_
     return out.astype(float).reshape(np.shape(q_theta))
 
 
-METHODS = {"Old cubic": cubic_old, "Stripy cubic": stripy_cubic, "RBF": rbf, "SH fit": sh_fit}
+METHODS = {"Old cubic": cubic_old, **({"Stripy cubic": stripy_cubic} if stripy else {}), "RBF": rbf, "SH fit": sh_fit}
 
 
 # Area-weighted RMS error in dB over theta <= theta_max, both patterns clipped to the plot floor

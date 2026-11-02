@@ -9,7 +9,7 @@ import numpy as np
 
 from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
 from backend.positions import load_positions, locate
-from backend.reconstruct import hemisphere_grid, rbf, rms_error_db, sh_fit, stripy_cubic
+from backend.reconstruct import METHODS, hemisphere_grid, rms_error_db
 
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="config/slots_old36.csv")
@@ -18,10 +18,10 @@ p.add_argument("--seeds", type=int, default=2)
 p.add_argument("--step", type=float, default=3, help="evaluation grid step in degrees")
 args = p.parse_args()
 
-GRIDS = {  # method: (function, knob -> values to try); Old cubic has no knobs
-    "RBF": (rbf, {"smoothing": [0, 0.1, 0.3, 1, 3]}),
-    "SH fit": (sh_fit, {"L": [4, 5, 6, 7, 8], "reg": [1e-4, 1e-3, 1e-2, 1e-1]}),
-    "Stripy cubic": (stripy_cubic, {"grad_max_db_per_deg": [0.5, 1, 2, 5]}),
+GRIDS = {  # method name: knob -> values to try; Old cubic has no knobs
+    "RBF": {"smoothing": [0, 0.1, 0.3, 1, 3]},
+    "SH fit": {"L": [4, 5, 6, 7, 8], "reg": [1e-4, 1e-3, 1e-2, 1e-1]},
+    "Stripy cubic": {"grad_max_db_per_deg": [0.5, 1, 2, 5]},
 }
 positions = load_positions(args.positions)
 GT, GP = hemisphere_grid(args.step)
@@ -38,7 +38,10 @@ for shape in SHAPES:
             cases.append(([r["theta_deg"] for r in located], [r["phi_deg"] for r in located], total_power_db(located), shape(GT, GP, t0, p0)))
 print(f"{len(cases)} held-out cases ({len(SHAPES)} shapes x {len(directions)} directions x {args.seeds} seeds), score = mean RMS dB over theta <= 60")
 
-for name, (f, grid) in GRIDS.items():
+for name, grid in GRIDS.items():
+    if name not in METHODS:  # stripy not installed
+        continue
+    f = METHODS[name]
     scores = []
     for combo in itertools.product(*grid.values()):
         kw = dict(zip(grid, combo))

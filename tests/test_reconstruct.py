@@ -7,7 +7,7 @@ from backend.positions import load_positions, locate
 from backend.reconstruct import METHODS, cubic_old, hemisphere_grid, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, stripy_cubic
 
 ALL = list(METHODS.values())
-INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6), (stripy_cubic, 0.02)]  # reproduce the samples (stripy: float32, 0.01 dB fuzz at hull nodes); SH and GP smooth
+INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6)] + [(stripy_cubic, 0.02)] * (stripy_cubic in ALL)  # reproduce the samples (stripy: float32, 0.01 dB fuzz at hull nodes; absent when not installed); SH smooths
 
 
 # 36 old dome positions as arrays
