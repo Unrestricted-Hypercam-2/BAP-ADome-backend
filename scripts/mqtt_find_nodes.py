@@ -1,4 +1,4 @@
-# basic measurement request and read functionality for the ADome hub
+# basic node locating functionality for the ADome hub
 
 from paho.mqtt import client as mqtt_client
 import random
