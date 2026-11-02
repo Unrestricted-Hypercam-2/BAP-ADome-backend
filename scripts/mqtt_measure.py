@@ -6,7 +6,7 @@ import time
 import threading
 
 # TODO: automatic broker detection, network based instead of hostname based
-server = ''  # specify the hub device name
+server = 'localhost'  # specify the hub device name, 'localhost' should always work here unless an external device is being used as the broker
 msg_timeout = 5  # how long to wait on replies from nodes upon sending a measurement request
 
 
@@ -27,16 +27,36 @@ def connect_mqtt(broker, port, client_id):
 	return client
 
 
-def publish(client, topic, sample_time_ms, timestamp):
-	# Prototype start signal, sends a message with the relevant topic to get all nodes to activate
+def prepare_measurement(client, sample_time_ms, timestamp):
+	# Prototype start signal, sends a message with the relevant topic to prime all nodes to activate
 	msg_count = 1
 	while True:
 		msg = "T: " + str(timestamp) + ", S: " + str(sample_time_ms)
-		result = client.publish(topic, msg)
+		result = client.publish('prepare_measurement', msg)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent '{timestamp}' to topic '{topic}'")
+			print(f"Sent '{timestamp}' to topic 'prepare_measurement'")
+			break
+		else:
+			print(f"Failed to send message to topic 'prepare_measurement'")
+		msg_count += 1
+		if msg_count > 5:
+			# break the loop after some time
+			print("Failed to send message to topic too many times!")
+			break
+
+
+def start_measurement(client, topic):
+	# Prototype start signal, sends a message with the relevant topic to get all nodes to activate
+	msg_count = 1
+	while True:
+		msg = '1'
+		result = client.publish(f'start-{topic}', msg)
+		# result: [0, 1]
+		status = result[0]
+		if status == 0:
+			print(f"Sent 1 to topic '{topic}'")
 			break
 		else:
 			print(f"Failed to send message to topic '{topic}'")
@@ -55,7 +75,7 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 
 		# split the data into useful values, see the names in the 'dataset' dict for info on what these are.
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
-		if float(contents[0][1]) == reference_time:  # only add data to dataset if it shares the timestamp with the related prepare_measurement signal
+		if int(contents[0][1]) == reference_time:  # only add data to dataset if it shares the timestamp with the related prepare_measurement signal
 			dataset[topic] = {
 				"pogo_ID": topic,
 				"node_ID": int(contents[1][1]),
@@ -72,30 +92,32 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 	client.on_message = on_message
 
 
-def run(pogo_IDs, broker=server):
+def run(location_IDs, broker=server):
 	# pogo_IDs: set of pogo IDs from which a readout is expected (the active set)
-	# arrange the pogo IDs into a list of (pogo ID, quality of service) tuples to fit the structure required for client.subscribe
-	topics = [(str(pogo_ID), 1) for pogo_ID in pogo_IDs]
+	# arrange the pogo IDs into a list of (location ID, quality of service) tuples to fit the structure required for client.subscribe
+	topics = [(str(location_ID), 1) for location_ID in location_IDs]
 
 	# prepare a client for paho-mqtt
 	client = connect_mqtt(broker, 1883, f'ADome_hub-{random.randint(0, 1000)}')
 
 	# define a timestamp for the sent message, serving as an ID for the measurement instance
-	timestamp = time.time()
+	timestamp = time.time_ns()
 
 	dataset = dict()  # one result dict per measurement, so a later run can never return an earlier run's readings
 	messages_received_event = threading.Event()  # set by on_message once every expected node has answered
 
 	# subscribe to topics that fit any of the provided pogo_IDs
-	# process the output into this run's 'dataset' dict
-	# the format of dataset is determined in on_message()
-	subscribe(client, topics, timestamp, pogo_IDs, dataset, messages_received_event)
+	# process the output into the global 'dataset' dict
+	# the format of dataset is determined in subscribe()
+	subscribe(client, topics, timestamp, location_IDs, dataset, messages_received_event)
 
 	# publish the prepare measurement signal, using the timestamp as the identifier of the specific measurement
-	publish(client, 'prepare_measurement', 10, timestamp)
+	prepare_measurement(client, 10, timestamp)
 
-	# TODO: publish the start measurement signal to the master panel, currently using simulated nodes that don't use it
-
+	# publish the start measurement signal to a single node, which will serve as the master node
+	# which node is selected to act as the master is unimportant, as all nodes should be able to fill this role
+	# in case you need a specific node to work as master, change 'topics[0]' to '([node identifier], 1)'
+	start_measurement(client, topics[0][0])
 	client.loop_start()
 
 	# stop waiting on the measurement data if not all responses have arrived past a certain time
