@@ -35,7 +35,7 @@ method, and the two guards (no nodes found, nodes disappearing mid-session).
 | `scripts/live.py` | removed, `hub.py live` replaces it |
 | `backend/plot.py` | `draw_frame` and `save_frame` added, the drawing code that used to be inside `live.py`; nothing else touched |
 | `tests/test_hub.py` | new, three tests: `sessions` and `reprocess` run as a real subprocess on a temporary database, and the empty-frame guard. 56 tests in total |
-| `README.md` | was empty, now has the install steps (venv, requirements, optional stripy extra) and where to find the scripts |
+| `README.md` | install steps (venv, requirements, optional stripy extra) and where to find the scripts |
 | `docs/handover_2026-11-02.md` | removed, it was notes for one meeting; what still matters is in the README and here |
 | `docs/Note on 05-Nov-2026.md` | this file |
 | `.gitignore` | `out/` added, the PNG folder |
