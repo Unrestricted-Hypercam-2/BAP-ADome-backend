@@ -9,7 +9,7 @@ import numpy as np
 
 from backend.evaluate import METRICS, case_errors
 from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
-from backend.plot import METHOD_STYLE, plot_dome
+from backend.plot import plot_cut, plot_dome
 from backend.positions import load_positions, locate
 from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid, rms_error_db, rms_error_lin
 
@@ -76,20 +76,8 @@ fig.colorbar(mesh, ax=top, label="dB", shrink=0.8)
 fig.colorbar(err, ax=bottom, label="estimate - truth (peak = 1)", shrink=0.8)
 fig.suptitle(f"{args.pattern} pattern at theta={args.theta0}, phi={args.phi0}, {len(th)} points, horizon ring: {args.ring}")
 
-# Cut through the peak along phi0: negative theta is the phi0 + 180 side
-t_cut = np.arange(-90, 90.001, 1.0)
-q_theta, q_phi = np.abs(t_cut), np.where(t_cut >= 0, args.phi0, args.phi0 + 180) % 360
+# Cut through the peak along phi0
 fig2, ax = plt.subplots(figsize=(9, 4.5))
-ax.plot(t_cut, pattern(q_theta, q_phi), "k", lw=2, label="True pattern")
-for name, f in METHODS.items():
-    ax.plot(t_cut, f(th, ph, vals, q_theta, q_phi, **kw), color=METHOD_STYLE[name][0], label=name)
-near = np.abs(((ph - args.phi0 + 90) % 180) - 90) < 10  # measured points within 10 degrees of the cut plane
-side = np.where(np.abs(((ph - args.phi0 + 180) % 360) - 180) < 90, 1, -1)
-ax.scatter(side[near] * th[near], vals[near], c="white", edgecolor="black", s=40, zorder=5, label="measured (near cut)")
-ax.set_ylim(-45, 5)
-ax.set_xlabel(f"theta along phi = {args.phi0} (negative: phi = {args.phi0 + 180})")
-ax.set_ylabel("dB")
+plot_cut(ax, {name: (lambda qt, qp, f=f: f(th, ph, vals, qt, qp, **kw)) for name, f in METHODS.items()}, th, ph, vals, args.phi0, truth=pattern)
 ax.set_title("Cut through the peak")
-ax.grid(alpha=0.3)
-ax.legend()
 plt.show()

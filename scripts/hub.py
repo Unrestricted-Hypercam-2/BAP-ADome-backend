@@ -6,6 +6,7 @@
 #   python scripts/hub.py sessions
 #   python scripts/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
 #   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, stripy_cubic
+#   python scripts/hub.py reprocess --session 1 --frame <frame id> --cut            # also a cut through the peak, second PNG
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
 import csv
@@ -19,12 +20,13 @@ import mqtt_find_nodes
 import mqtt_measure
 from backend.calibration import equal_expected, offsets_from_frame
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
-from backend.plot import draw_frame, save_frame
+from backend.plot import draw_frame, plot_cut, save_frame
 from backend.positions import load_active, load_positions
 from backend.reconstruct import METHODS
 from backend.storage import Storage
 
 BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, stripy_cubic
+LABEL = {f.__name__: name for name, f in METHODS.items()}  # back to the display name, for the chart colours
 
 
 # The active set: the CSV if given, otherwise whoever answers a ping on the network
@@ -157,6 +159,22 @@ def cmd_reprocess(args):
     path = args.out / f"session{args.session}_frame{args.frame}_{args.method}.png"
     save_frame(out, path, f"session {args.session} frame {args.frame} ({args.method})", show=args.show)
     print(path)
+    if args.cut and out["pattern"] is not None:
+        i, j = np.unravel_index(np.argmax(out["pattern"]), out["pattern"].shape)
+        theta0, phi0 = out["theta"][i, j], out["phi"][i, j]
+        print(f"peak at theta {theta0:.0f}, phi {phi0:.0f}, {out['pattern'][i, j]:.1f} dB")
+        th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
+        fig, ax = plt.subplots(figsize=(9, 4.5))
+        plot_cut(ax, {LABEL[args.method]: lambda qt, qp: BY_NAME[args.method](th, ph, v, qt, qp)}, th, ph, v, phi0)
+        ax.set_title(f"session {args.session} frame {args.frame}: cut through the peak")
+        cut_path = path.with_name(path.stem + "_cut.png")
+        fig.savefig(cut_path, dpi=110)
+        if args.show:
+            plt.show()
+        plt.close(fig)
+        print(cut_path)
+    elif args.cut:
+        print("no pattern (fewer than 4 nodes), no cut")
 
 
 common = argparse.ArgumentParser(add_help=False)  # flags every verb takes, given after the verb
@@ -184,6 +202,7 @@ s = sub.add_parser("reprocess", parents=[common], help="reconstruct a stored fra
 s.add_argument("--session", type=int, required=True)
 s.add_argument("--frame", type=int, required=True)
 s.add_argument("--method", choices=sorted(BY_NAME), default="rbf")
+s.add_argument("--cut", action="store_true", help="also draw a cut through the reconstructed peak")
 s.set_defaults(func=cmd_reprocess)
 args = p.parse_args()
 if args.command == "calibrate" and bool(args.expected) == args.equal:

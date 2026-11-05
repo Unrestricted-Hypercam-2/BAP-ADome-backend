@@ -77,3 +77,19 @@ def test_average_frames(positions):
     assert err_mean.mean() < err_one.mean() / 2
     assert 0.2 < np.median(list(spread.values())) < 0.8  # std of the summed power with 0.5 dB noise per antenna
     assert mean[3]["antenna_1_avg"] == pytest.approx(np.mean([f[3]["antenna_1_avg"] for f in frames[1:]]))
+
+
+# Cut through the peak: the RBF curve along phi = 45 peaks at theta +30 for a beam pointing at (30, 45),
+# and the measured points near that plane are drawn
+def test_plot_cut(positions):
+    import matplotlib.pyplot as plt
+    from backend.plot import plot_cut
+    from backend.reconstruct import rbf
+    out = reconstruct_frame(fake_measurement(positions, 30, 45, 20, noise_db=0), positions, set(positions))
+    th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
+    fig, ax = plt.subplots()
+    plot_cut(ax, {"RBF": lambda qt, qp: rbf(th, ph, v, qt, qp)}, th, ph, v, phi0=45)
+    x, y = ax.lines[0].get_xdata(), ax.lines[0].get_ydata()
+    assert abs(x[np.argmax(y)] - 30) <= 3
+    assert len(ax.collections[0].get_offsets()) >= 3  # some nodes lie within 10 degrees of the cut plane
+    plt.close(fig)

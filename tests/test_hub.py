@@ -34,9 +34,10 @@ def run(*argv):
 def test_sessions_and_reprocess(db, tmp_path):
     listing = run("sessions", "--db", str(db))
     assert "session 1" in listing and "frames 2" in listing and "frame 8  35 nodes" in listing
-    out = run("reprocess", "--session", "1", "--frame", "8", "--method", "sh_fit", "--db", str(db), "--out", str(tmp_path / "png"))
-    assert "missing [3]" in out
+    out = run("reprocess", "--session", "1", "--frame", "8", "--method", "sh_fit", "--cut", "--db", str(db), "--out", str(tmp_path / "png"))
+    assert "missing [3]" in out and "peak at theta" in out
     assert (tmp_path / "png" / "session1_frame8_sh_fit.png").exists()
+    assert (tmp_path / "png" / "session1_frame8_sh_fit_cut.png").exists()
 
 
 # A frame nobody answered is refused, not stored

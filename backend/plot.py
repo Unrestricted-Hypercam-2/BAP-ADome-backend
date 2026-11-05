@@ -77,3 +77,23 @@ def save_frame(out, path, title, show=False):
     if show:
         plt.show()
     plt.close(fig)
+
+
+# Cut through the dome along the plane phi0 / phi0 + 180 (negative theta is the phi0 + 180 side) for one or more
+# reconstructions, each a callable (q_theta, q_phi) -> dB; measured points within 10 degrees of the plane as dots
+def plot_cut(ax, curves, point_theta, point_phi, values_db, phi0, truth=None):
+    t_cut = np.arange(-90, 90.001, 1.0)
+    q_theta, q_phi = np.abs(t_cut), np.where(t_cut >= 0, phi0, phi0 + 180) % 360
+    if truth is not None:
+        ax.plot(t_cut, truth(q_theta, q_phi), "k", lw=2, label="True pattern")
+    for name, f in curves.items():
+        ax.plot(t_cut, f(q_theta, q_phi), color=METHOD_STYLE.get(name, (None,))[0], label=name)
+    th, ph, v = (np.asarray(a) for a in (point_theta, point_phi, values_db))
+    near = np.abs(((ph - phi0 + 90) % 180) - 90) < 10
+    side = np.where(np.abs(((ph - phi0 + 180) % 360) - 180) < 90, 1, -1)
+    ax.scatter(side[near] * th[near], v[near], c="white", edgecolor="black", s=40, zorder=5, label="measured (near cut)")
+    ax.set_ylim(-45, 5)
+    ax.set_xlabel(f"theta along phi = {phi0:g} (negative: phi = {(phi0 + 180) % 360:g})")
+    ax.set_ylabel("dB")
+    ax.grid(alpha=0.3)
+    ax.legend()
