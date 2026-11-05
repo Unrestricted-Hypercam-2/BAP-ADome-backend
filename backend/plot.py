@@ -60,3 +60,20 @@ def plot_points(located, positions, values_db, unknown=(), active=None, title="M
     ax.set_zlim(0, 1)
     ax.set_axis_off()
     return fig
+
+
+# One processed frame (process_frame output) into a polar axis; under 4 nodes there is no pattern, so points only
+def draw_frame(ax, out, title):
+    ax.clear()
+    pattern = out["pattern"] if out["pattern"] is not None else np.full(out["theta"].shape, np.nan)
+    return plot_dome(ax, out["theta"], out["phi"], np.maximum(pattern, -40), points=(out["point_theta"], out["point_phi"]), title=title)
+
+
+# Same, but to a PNG file; `show` also opens the window and waits until it is closed
+def save_frame(out, path, title, show=False):
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    fig.colorbar(draw_frame(ax, out, title), ax=ax, label="dB")
+    fig.savefig(path, dpi=110)
+    if show:
+        plt.show()
+    plt.close(fig)
