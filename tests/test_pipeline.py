@@ -60,3 +60,20 @@ def test_plot_dome(positions):
     mesh = plot_dome(ax, out["theta"], out["phi"], out["pattern"], points=(out["point_theta"], out["point_phi"]))
     assert mesh is not None
     plt.close("all")
+
+
+# Mean of 8 noisy frames: closer to the noise-free frame than any single one, spread per node about the noise,
+# a node that skipped one frame is averaged over the other seven
+def test_average_frames(positions):
+    from backend.fake import total_power_db
+    from backend.pipeline import average_frames
+    frames = [fake_measurement(positions, 30, 45, 20, noise_db=0.5, seed=s, missing=[3] if s == 0 else []) for s in range(8)]
+    clean = fake_measurement(positions, 30, 45, 20, noise_db=0)
+    mean, spread = average_frames(frames)
+    assert set(mean) == set(clean) and set(spread) == set(clean)
+    truth = total_power_db([clean[p] for p in clean])
+    err_mean = np.abs(total_power_db([mean[p] for p in clean]) - truth)
+    err_one = np.abs(total_power_db([frames[1][p] for p in clean]) - truth)
+    assert err_mean.mean() < err_one.mean() / 2
+    assert 0.2 < np.median(list(spread.values())) < 0.8  # std of the summed power with 0.5 dB noise per antenna
+    assert mean[3]["antenna_1_avg"] == pytest.approx(np.mean([f[3]["antenna_1_avg"] for f in frames[1:]]))

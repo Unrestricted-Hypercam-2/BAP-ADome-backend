@@ -33,3 +33,17 @@ def reconstruct_frame(measurement_data, positions, active, method=rbf, offsets=N
     return {"pattern": pattern, "theta": grid_theta, "phi": grid_phi,
             "point_theta": theta, "point_phi": phi, "values_db": values,
             "received": received, "missing": missing, "unexpected": unexpected, "unknown": unknown}
+
+
+# Mean of several frames of one measurement: averaged counts per node over the frames it answered (the log detector is
+# linear in dB, so this is a dB average), plus the spread per node as the std of its summed power in dB
+def average_frames(frames):
+    by_node = {}
+    for frame in frames:
+        for pogo_id, reading in frame.items():
+            by_node.setdefault(pogo_id, []).append(reading)
+    mean, spread = {}, {}
+    for pogo_id, readings in by_node.items():
+        mean[pogo_id] = {**readings[0], **{k: float(np.mean([r[k] for r in readings])) for k in ("antenna_1_avg", "antenna_2_avg")}}
+        spread[pogo_id] = float(np.std(total_power_db(readings))) if len(readings) > 1 else 0.0
+    return mean, spread

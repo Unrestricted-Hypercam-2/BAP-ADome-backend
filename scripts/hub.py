@@ -13,11 +13,12 @@ import time
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 import mqtt_find_nodes
 import mqtt_measure
 from backend.calibration import equal_expected, offsets_from_frame
-from backend.pipeline import process_frame, reprocess_frame
+from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
 from backend.plot import draw_frame, save_frame
 from backend.positions import load_active, load_positions
 from backend.reconstruct import METHODS
@@ -71,12 +72,23 @@ def cmd_measure(args):
     active = active_set(args, positions)
     storage = Storage(args.db)
     session = open_session(args, storage, positions, active)
-    data, frame_id = mqtt_measure.run(active, broker=args.broker)
-    out = handle_frame(data, frame_id, positions, active, storage, session)
-    if out is not None:
-        path = args.out / f"session{session}_frame{frame_id}.png"
-        save_frame(out, path, f"session {session} frame {frame_id}", show=args.show)
-        print(path)
+    frames, ids = [], []
+    for _ in range(args.average):
+        data, frame_id = mqtt_measure.run(active, broker=args.broker)
+        out = handle_frame(data, frame_id, positions, active, storage, session)
+        if out is not None:
+            frames.append(data); ids.append(frame_id)
+    if not frames:
+        return
+    title, path = f"session {session} frame {ids[0]}", args.out / f"session{session}_frame{ids[0]}.png"
+    if len(frames) > 1:  # every raw frame is stored above; the mean is reconstructed, not stored, it can be recomputed
+        mean, spread = average_frames(frames)
+        out = reconstruct_frame(mean, positions, active, offsets=storage.load_offsets(session))
+        worst = max(spread, key=spread.get)
+        print(f"mean of {len(frames)} frames: spread per node median {np.median(list(spread.values())):.2f} dB, worst pogo {worst} {spread[worst]:.2f} dB")
+        title, path = f"session {session} mean of {len(frames)} frames", args.out / f"session{session}_mean{len(frames)}_frame{ids[0]}.png"
+    save_frame(out, path, title, show=args.show)
+    print(path)
 
 
 def cmd_calibrate(args):
@@ -164,6 +176,7 @@ for name, func, text in (("measure", cmd_measure, "one frame: store, reconstruct
     s.add_argument("--session", type=int, help="add to this session instead of starting a new one")
     s.add_argument("--note", default="", help="free text stored with a new session")
     s.set_defaults(func=func)
+sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames, store all, reconstruct the mean")
 s.add_argument("--expected", help="CSV with pogo_id, expected_db: what each node should read with this source")
 s.add_argument("--equal", action="store_true", help="first check only: expect every node to read the frame's mean")
 sub.add_parser("sessions", parents=[common], help="list sessions in the database").set_defaults(func=cmd_sessions)
