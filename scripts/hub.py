@@ -4,7 +4,8 @@
 #   python scripts/hub.py measure --active config/active_example.csv --show
 #   python scripts/hub.py live
 #   python scripts/hub.py sessions
-#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # ids: hub.py sessions
+#   python scripts/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
+#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, stripy_cubic
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
 import time
