@@ -8,8 +8,8 @@ The group wanted to operate the hub from the terminal, so there is one script wi
 python scripts/hub.py find-nodes                      # ping the network, print which nodes answer
 python scripts/hub.py measure --show                  # one frame: store, reconstruct, PNG in out/, window with --show
 python scripts/hub.py live                            # same in a loop until Ctrl-C, one window that redraws
-python scripts/hub.py sessions                        # what is in the database
-python scripts/hub.py reprocess --session 1 --frame <id> --method sh_fit
+python scripts/hub.py sessions                        # sessions in the database, with their frame ids
+python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit
 python scripts/hub.py measure -h                      # all flags: --broker --positions --active --db --out --show
 ```
 

@@ -32,7 +32,8 @@ def run(*argv):
 
 # sessions lists the session with its frame count; reprocess writes a PNG and reports the missing node
 def test_sessions_and_reprocess(db, tmp_path):
-    assert "session 1" in run("sessions", "--db", str(db)) and "frames 2" in run("sessions", "--db", str(db))
+    listing = run("sessions", "--db", str(db))
+    assert "session 1" in listing and "frames 2" in listing and "frame 8  35 nodes" in listing
     out = run("reprocess", "--session", "1", "--frame", "8", "--method", "sh_fit", "--db", str(db), "--out", str(tmp_path / "png"))
     assert "missing [3]" in out
     assert (tmp_path / "png" / "session1_frame8_sh_fit.png").exists()

@@ -4,7 +4,7 @@
 #   python scripts/hub.py measure --active config/active_example.csv --show
 #   python scripts/hub.py live
 #   python scripts/hub.py sessions
-#   python scripts/hub.py reprocess --session 1 --frame 1793530213100000000 --method sh_fit
+#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # ids: hub.py sessions
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
 import time
@@ -95,9 +95,12 @@ def cmd_live(args):
 
 
 def cmd_sessions(args):
-    for s in Storage(args.db).list_sessions():
+    storage = Storage(args.db)
+    for s in storage.list_sessions():
         started = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(s["started"]))
         print(f"session {s['id']}  started {started}  frames {s['frames']}  {s['note']}")
+        for f in storage.list_frames(s["id"]):
+            print(f"    frame {f}  {len(storage.load_frame(s['id'], f))} nodes")
 
 
 def cmd_reprocess(args):
