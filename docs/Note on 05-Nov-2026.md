@@ -49,19 +49,25 @@ node on the summed power for now; per-channel offsets need a reference with know
 per node (median and worst) as a repeatability number. The mean itself is not stored, it can always be recomputed
 from the raw frames. Averaging is done on the detector counts, which is a dB average for a log detector.
 
+## Cut through a stored frame
+
+`reprocess --cut` finds the reconstructed peak, prints its direction and level, and draws the pattern along the plane
+through it, from -90 to +90 degrees, with the measured nodes within 10 degrees of that plane as dots. Second PNG next
+to the dome. Same function as the cut figure of `compare_methods`, so fake and real data are drawn the same way.
+
 ## Changed compared to the previous version on main
 
 | Where | What |
 |---|---|
 | `scripts/hub.py` | new: `active_set`, `handle_frame`, `open_session`, and one `cmd_*` function per verb (`find-nodes`, `measure`, `live`, `sessions`, `reprocess`) |
-| `backend/plot.py` | new: `draw_frame(ax, out, title)` draws one processed frame into a polar axis; `save_frame(out, path, title, show)` writes it to a PNG |
+| `backend/plot.py` | new: `draw_frame(ax, out, title)` draws one processed frame into a polar axis; `save_frame(out, path, title, show)` writes it to a PNG; `plot_cut(ax, curves, ...)` moved here from `compare_methods.py` |
 | `scripts/live.py` | removed, its loop is now `cmd_live` in `hub.py` |
 | `backend/calibration.py` | new: `offsets_from_frame(frame, expected_db)` and `equal_expected(frame)` |
 | `backend/storage.py` | new table `offsets`; `set_offsets`, `load_offsets`, `latest_offsets` |
 | `backend/pipeline.py` | `reconstruct_frame(..., offsets=None)` subtracts them; `process_frame` and `reprocess_frame` pass the session's offsets |
 | `backend/pipeline.py` | new: `average_frames(frames)` returns the mean frame and the spread per node |
 | `backend/fake.py` | `fake_measurement(..., node_offsets=None)` injects per-node gain errors for the tests |
-| `scripts/hub.py` | `cmd_calibrate`; `open_session` copies the newest offsets into a new session; `cmd_measure` takes `--average N` |
+| `scripts/hub.py` | `cmd_calibrate`; `open_session` copies the newest offsets into a new session; `cmd_measure` takes `--average N`; `cmd_reprocess` takes `--cut` |
 | `tests/test_hub.py` | new: `sessions` and `reprocess` run as a subprocess on a temporary database, and `handle_frame` with an empty frame |
 | `tests/test_calibration.py` | new: offsets recovered from injected errors, storage round trip, pipeline applies the session's offsets |
 
