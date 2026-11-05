@@ -19,8 +19,9 @@ How it behaves:
   but have no slot in the position table are ignored with a warning. No nodes at all: it stops before measuring.
 - A frame that nobody answered is printed as "no node answered, nothing stored" and is not written to the database.
 - `measure` and `live` start a new session unless you pass `--session N` to add to an existing one.
-- Every drawn frame is saved as `out/session<S>_frame<id>.png`, so it also works on a hub without a screen.
-  `--show` additionally opens the plot.
+- `measure` and `reprocess` save their frame as `out/session<S>_frame<id>.png`, so they also work on a hub without
+  a screen. `live` overwrites one `out/session<S>_live.png` instead of leaving a file per frame; the frames themselves
+  are in the database and can be redrawn with `reprocess`. `--show` additionally opens the plot.
 - Each verb is a thin call into things that already existed: `mqtt_find_nodes.run`, `mqtt_measure.run`,
   `process_frame`, `reprocess_frame`, `Storage`. Nothing in those changed.
 

@@ -89,7 +89,7 @@ def cmd_live(args):
             continue
         mesh = draw_frame(ax, out, f"session {session} frame {frame_id}")
         bar = bar or fig.colorbar(mesh, ax=ax, label="dB")
-        fig.savefig(args.out / f"session{session}_frame{frame_id}.png", dpi=110)
+        fig.savefig(args.out / f"session{session}_live.png", dpi=110)  # one file per session, overwritten: frames are in the database
         if args.show:
             plt.pause(0.1)
 
