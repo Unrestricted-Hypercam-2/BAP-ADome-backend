@@ -29,19 +29,15 @@ method, and the two guards (no nodes found, nodes disappearing mid-session).
 
 ## Changed compared to the previous version on main
 
-| File | Change |
+| Where | What |
 |---|---|
-| `scripts/hub.py` | new, the command line described above |
-| `scripts/live.py` | removed, `hub.py live` replaces it |
-| `backend/plot.py` | `draw_frame` and `save_frame` added, the drawing code that used to be inside `live.py`; nothing else touched |
-| `tests/test_hub.py` | new, three tests: `sessions` and `reprocess` run as a real subprocess on a temporary database, and the empty-frame guard. 56 tests in total |
-| `README.md` | install steps (venv, requirements, optional stripy extra) and where to find the scripts |
-| `docs/handover_2026-11-02.md` | removed, it was notes for one meeting; what still matters is in the README and here |
-| `docs/Note on 05-Nov-2026.md` | this file |
-| `.gitignore` | `out/` added, the PNG folder |
+| `scripts/hub.py` | new: `active_set`, `handle_frame`, `open_session`, and one `cmd_*` function per verb (`find-nodes`, `measure`, `live`, `sessions`, `reprocess`) |
+| `backend/plot.py` | new: `draw_frame(ax, out, title)` draws one processed frame into a polar axis; `save_frame(out, path, title, show)` writes it to a PNG |
+| `scripts/live.py` | removed, its loop is now `cmd_live` in `hub.py` |
+| `tests/test_hub.py` | new: `sessions` and `reprocess` run as a subprocess on a temporary database, and `handle_frame` with an empty frame |
 
-Not changed: `mqtt_measure.py`, `mqtt_find_nodes.py`, `mqtt_autoreply.py`, the pipeline, storage, positions and
-the reconstruction methods. The command line only calls them.
+Not changed: `mqtt_measure.run`, `mqtt_find_nodes.run`, `process_frame`, `reprocess_frame`, `Storage`, and the
+reconstruction methods. The command line only calls them.
 
 ## Testing with the fake node
 
