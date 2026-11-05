@@ -37,7 +37,7 @@ method, and the two guards (no nodes found, nodes disappearing mid-session).
 | `tests/test_hub.py` | new, three tests: `sessions` and `reprocess` run as a real subprocess on a temporary database, and the empty-frame guard. 56 tests in total |
 | `README.md` | was empty, now has the install steps (venv, requirements, optional stripy extra) and where to find the scripts |
 | `docs/handover_2026-11-02.md` | removed, it was notes for one meeting; what still matters is in the README and here |
-| `docs/changes_2026-11-05.md` | this file |
+| `docs/Note on 05-Nov-2026.md` | this file |
 | `.gitignore` | `out/` added, the PNG folder |
 
 Not changed: `mqtt_measure.py`, `mqtt_find_nodes.py`, `mqtt_autoreply.py`, the pipeline, storage, positions and
