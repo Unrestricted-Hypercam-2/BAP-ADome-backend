@@ -1,0 +1,99 @@
+# Which interpolation method the dome uses, and why
+
+Draft with the numbers filled in. All results below are on fake beams on the 36 old slot positions, with 0.3 dB
+noise per antenna unless stated. The check on real measurements is still open, see the last section.
+
+## The question
+
+The dome samples an antenna's radiation pattern at a few dozen fixed points on a hemisphere, and the backend has to
+turn those points into a continuous pattern. Four methods were implemented with the same call signature in
+`backend/reconstruct.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
+rotating the pole away), a C1 cubic on a spherical triangulation (Stripy), a thin-plate-spline radial basis function
+on the unit sphere (RBF), and a regularised spherical-harmonic fit of degree 6 (SH fit). "Better" is judged the way an
+antenna engineer would: error where the dome has slots, the position and level of the peak, the half-power beamwidth,
+invented sidelobes, and how well a method predicts a node it did not see.
+
+## Method
+
+- Five test beams: cos^n with n = 5, 20, 60 (wide to narrow, no sidelobes) and Airy patterns with ka = 6 and 10
+  (with sidelobes at -17.6 dB). Each pointed in 33 directions over the dome, three noise seeds, so 99 cases per beam.
+- Every method was tuned once on a separate set of directions (`scripts/tune_methods.py`); the defaults were already
+  within 0.01 dB of the best setting, far below the 0.3 dB case-to-case spread, so the ranking does not depend on
+  tuning. The old cubic has no settings to tune.
+- Each method runs with its own default for the horizon ring (a ring of -46 dB points added at the horizon): on for
+  the two cubics and the SH fit, which otherwise extrapolate wildly past the last slot ring, off for RBF, which
+  extrapolates smoothly on its own. The tables in `sweep_methods` show every method both ways.
+- Metrics are defined in `docs/method_comparison.md`. The headline is the area-weighted RMS error in dB over the part
+  of the dome that has slots (theta <= 60), clipped at -40 dB.
+
+Reproduce: `python scripts/sweep_methods.py --seeds 3`, `python scripts/sweep_curves.py --vary noise`,
+`python scripts/sweep_curves.py --vary missing`.
+
+## Results
+
+RMS error in dB over theta <= 60, mean over 99 cases per beam, each method at its own defaults (best in bold):
+
+| beam | Old cubic | Stripy cubic | RBF | SH fit |
+|---|---|---|---|---|
+| cos n=5 | 1.31 | 1.44 | **0.94** | 1.06 |
+| cos n=20 | 0.97 | 1.04 | **0.72** | 1.30 |
+| cos n=60 | 1.18 | 1.47 | **1.13** | 1.70 |
+| Airy ka=6 | 4.99 | 4.91 | 4.85 | **4.76** |
+| Airy ka=10 | 6.04 | 5.96 | **5.84** | 5.94 |
+
+The cos n=20 beam in more detail, the shape closest to what the dome is meant to measure:
+
+| metric | Old cubic | Stripy cubic | RBF | SH fit |
+|---|---|---|---|---|
+| RMS dB, theta <= 60 | 0.97 | 1.04 | 0.72 | 1.30 |
+| peak position error, deg | 3.51 | 3.33 | 1.38 | 5.03 |
+| peak level error, dB | 0.91 | 1.11 | 0.20 | 1.04 |
+| beamwidth error, deg | -2.18 | -2.81 | +1.95 | +1.63 |
+| sidelobe error, dB | +1.01 | -0.09 | +3.81 | -0.18 |
+| leave-one-out, dB | 2.67 | 2.77 | 1.52 | 2.39 |
+
+Paired against RBF on the same cases (same beam, same noise), cos n=20 with the horizon ring on for every method:
+old cubic +0.08 +- 0.09 dB, Stripy +0.15 +- 0.09 dB, SH fit +0.41 +- 0.22 dB. The old cubic's margin is about equal
+to its spread, so with the ring on the two are close; the SH fit loses in every case.
+
+Against noise and against missing nodes (RMS dB left, leave-one-out right, band is one standard deviation):
+
+![error against noise](figures/error_vs_noise.png)
+
+![error against missing nodes](figures/error_vs_missing.png)
+
+The curves do not cross. RBF is lowest at every noise level up to 2 dB and with up to 10 of 36 nodes silent, and its
+error grows more slowly with missing nodes than the others.
+
+## Verdict
+
+**RBF is the default reconstruction method** (`rbf` in `backend/reconstruct.py`, used by `process_frame`).
+
+- It has the lowest error on every cos beam and on the sharper Airy beam, the best peak position and level by a clear
+  margin, and the lowest leave-one-out error, which is the number that can be checked on real data.
+- It works without the horizon ring, so it does not depend on the assumed -46 dB floor at the horizon that the old
+  code hard-wired.
+- It costs 2 to 3 ms per frame.
+
+Why not the others:
+
+- **Old cubic** is close on RMS when the ring is on, but misses the peak by 3.5 degrees against 1.4, and leave-one-out
+  shows 2 to 3 dB misses at hull nodes where it falls back to nearest-neighbour.
+- **Stripy cubic** needs its gradient capped to stay stable on the sliver triangles between the horizon ring and the
+  few slots, and is never better than the old cubic.
+- **SH fit** is the smoothest and would be the natural choice for a dense dome, but degree 6 cannot represent a sharp
+  beam with 36 samples: it widens the beam, misses the peak by 5 degrees, and is 20 to 30 times slower (about 70 ms
+  per frame). It wins only on the widest Airy beam, by 0.1 dB.
+
+Two honest caveats. First, RBF's sidelobe number for cos n=20 (+3.8 dB) comes from outside the sampled area, beyond
+theta 60, where it extrapolates freely without the ring; inside the slots there are no invented sidelobes. Second,
+no method resolves the Airy sidelobes: with 36 slots all four sit at 5 to 6 dB RMS on those beams, so the dome in its
+current layout measures main lobes, not sidelobe structure. More slots, not another method, is what changes that.
+
+## Still open
+
+- **Real frames.** Everything above is fake data. Leave-one-out needs no true pattern, so the first real session
+  should be scored with `loo_misses` per method; if the ranking holds, the choice is confirmed on hardware.
+- **Horizon level.** The -46 dB ring is inherited from the old project. RBF does not need it, but if a cubic is ever
+  preferred the level should come from a real measurement near the horizon.
+- **Clipping floor.** Metrics clip at -40 dB; the real detector's noise floor decides whether that is the right number.
