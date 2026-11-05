@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS slots (session INTEGER, pogo_id INTEGER, theta REAL, 
                                   PRIMARY KEY (session, pogo_id));
 CREATE TABLE IF NOT EXISTS readings (session INTEGER, frame INTEGER, pogo_id INTEGER, received REAL, payload TEXT,
                                      PRIMARY KEY (session, frame, pogo_id));
+CREATE TABLE IF NOT EXISTS offsets (session INTEGER, pogo_id INTEGER, offset_db REAL, PRIMARY KEY (session, pogo_id));
 """
 
 
@@ -62,3 +63,17 @@ class Storage:
         rows = self.db.execute("SELECT pogo_id, payload FROM readings WHERE session = ? AND frame = ?",
                                (session, frame_id))
         return {p: json.loads(payload) for p, payload in rows}
+
+    # Calibration offsets (dB per pogo_id) of a session; replaces any earlier set for that session
+    def set_offsets(self, session, offsets):
+        self.db.execute("DELETE FROM offsets WHERE session = ?", (session,))
+        self.db.executemany("INSERT INTO offsets VALUES (?, ?, ?)", [(session, p, float(o)) for p, o in offsets.items()])
+        self.db.commit()
+
+    def load_offsets(self, session):
+        return {p: o for p, o in self.db.execute("SELECT pogo_id, offset_db FROM offsets WHERE session = ?", (session,))}
+
+    # (session, offsets) of the newest session that has offsets, (None, {}) if none has
+    def latest_offsets(self):
+        row = self.db.execute("SELECT MAX(session) FROM offsets").fetchone()
+        return (row[0], self.load_offsets(row[0])) if row[0] is not None else (None, {})

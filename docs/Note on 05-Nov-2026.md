@@ -29,6 +29,20 @@ How it behaves:
 Tested end to end against mosquitto with 8 fake nodes: all five verbs, adding to a session, reprocessing with another
 method, and the two guards (no nodes found, nodes disappearing mid-session).
 
+## Per-node calibration
+
+One frame with a known source gives an offset per node, stored with the session and taken off every later frame of
+that session before reconstruction. How the expected levels are obtained is a lab choice, the code only needs the numbers:
+
+```bash
+python scripts/hub.py calibrate --expected ref.csv     # CSV with pogo_id, expected_db: a reference antenna's level at each node
+python scripts/hub.py calibrate --equal                # first check only: every node is expected to read the frame's mean
+```
+
+A new session inherits the newest offsets, so calibrating is needed when the hardware changes, not every day.
+`reprocess` uses the offsets stored with the frame's own session, so old results stay reproducible. One offset per
+node on the summed power for now; per-channel offsets need a reference with known polarisation.
+
 ## Changed compared to the previous version on main
 
 | Where | What |
@@ -36,10 +50,15 @@ method, and the two guards (no nodes found, nodes disappearing mid-session).
 | `scripts/hub.py` | new: `active_set`, `handle_frame`, `open_session`, and one `cmd_*` function per verb (`find-nodes`, `measure`, `live`, `sessions`, `reprocess`) |
 | `backend/plot.py` | new: `draw_frame(ax, out, title)` draws one processed frame into a polar axis; `save_frame(out, path, title, show)` writes it to a PNG |
 | `scripts/live.py` | removed, its loop is now `cmd_live` in `hub.py` |
+| `backend/calibration.py` | new: `offsets_from_frame(frame, expected_db)` and `equal_expected(frame)` |
+| `backend/storage.py` | new table `offsets`; `set_offsets`, `load_offsets`, `latest_offsets` |
+| `backend/pipeline.py` | `reconstruct_frame(..., offsets=None)` subtracts them; `process_frame` and `reprocess_frame` pass the session's offsets |
+| `backend/fake.py` | `fake_measurement(..., node_offsets=None)` injects per-node gain errors for the tests |
+| `scripts/hub.py` | `cmd_calibrate`; `open_session` copies the newest offsets into a new session |
 | `tests/test_hub.py` | new: `sessions` and `reprocess` run as a subprocess on a temporary database, and `handle_frame` with an empty frame |
+| `tests/test_calibration.py` | new: offsets recovered from injected errors, storage round trip, pipeline applies the session's offsets |
 
-Not changed: `mqtt_measure.run`, `mqtt_find_nodes.run`, `process_frame`, `reprocess_frame`, `Storage`, and the
-reconstruction methods. The command line only calls them.
+Not changed: `mqtt_measure.run`, `mqtt_find_nodes.run`, the reconstruction methods and the metrics.
 
 ## Testing with the fake node
 

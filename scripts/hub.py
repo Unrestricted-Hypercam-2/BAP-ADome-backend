@@ -8,6 +8,7 @@
 #   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, stripy_cubic
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
+import csv
 import time
 from pathlib import Path
 
@@ -15,6 +16,7 @@ import matplotlib.pyplot as plt
 
 import mqtt_find_nodes
 import mqtt_measure
+from backend.calibration import equal_expected, offsets_from_frame
 from backend.pipeline import process_frame, reprocess_frame
 from backend.plot import draw_frame, save_frame
 from backend.positions import load_active, load_positions
@@ -47,11 +49,15 @@ def handle_frame(data, frame_id, positions, active, storage, session):
     return out
 
 
+# Reuse --session, or start one; a new session inherits the newest calibration offsets so calibrating is not a daily chore
 def open_session(args, storage, positions, active):
     if args.session:
         return args.session
     session = storage.new_session(positions, active, args.note)
-    print(f"new session {session} in {args.db}, {len(active)} active slots")
+    source, offsets = storage.latest_offsets()
+    if offsets:
+        storage.set_offsets(session, offsets)
+    print(f"new session {session} in {args.db}, {len(active)} active slots" + (f", offsets copied from session {source}" if offsets else ", no calibration"))
     return session
 
 
@@ -71,6 +77,30 @@ def cmd_measure(args):
         path = args.out / f"session{session}_frame{frame_id}.png"
         save_frame(out, path, f"session {session} frame {frame_id}", show=args.show)
         print(path)
+
+
+def cmd_calibrate(args):
+    positions = load_positions(args.positions)
+    active = active_set(args, positions)
+    storage = Storage(args.db)
+    session = open_session(args, storage, positions, active)
+    data, frame_id = mqtt_measure.run(active, broker=args.broker)
+    if not data:
+        raise SystemExit(f"frame {frame_id}: no node answered, nothing calibrated")
+    storage.add_frame(session, frame_id, data)  # the calibration frame is raw data too
+    if args.expected:
+        with open(args.expected, newline="") as f:
+            expected = {int(r["pogo_id"]): float(r["expected_db"]) for r in csv.DictReader(f)}
+    else:
+        expected = equal_expected(data)
+    offsets = offsets_from_frame(data, expected)
+    storage.set_offsets(session, offsets)
+    print(f"session {session}: offsets from frame {frame_id}, {len(offsets)} nodes" + ("" if args.expected else " (equal illumination assumed)"))
+    for p in sorted(offsets):
+        print(f"    pogo {p:>3}  {offsets[p]:+6.2f} dB")
+    silent = sorted(set(expected) - set(offsets))
+    if silent:
+        print(f"    no reading from {silent}, their offsets are unchanged")
 
 
 def cmd_live(args):
@@ -128,11 +158,14 @@ p = argparse.ArgumentParser(description="Hub command line; flags go after the ve
 sub = p.add_subparsers(dest="command", required=True)
 sub.add_parser("find-nodes", parents=[common], help="ping the network, print which nodes answer").set_defaults(func=cmd_find_nodes)
 for name, func, text in (("measure", cmd_measure, "one frame: store, reconstruct, save a PNG"),
-                         ("live", cmd_live, "measure in a loop until Ctrl-C")):
+                         ("live", cmd_live, "measure in a loop until Ctrl-C"),
+                         ("calibrate", cmd_calibrate, "one frame with a known source: store an offset per node for the session")):
     s = sub.add_parser(name, parents=[common], help=text)
     s.add_argument("--session", type=int, help="add to this session instead of starting a new one")
     s.add_argument("--note", default="", help="free text stored with a new session")
     s.set_defaults(func=func)
+s.add_argument("--expected", help="CSV with pogo_id, expected_db: what each node should read with this source")
+s.add_argument("--equal", action="store_true", help="first check only: expect every node to read the frame's mean")
 sub.add_parser("sessions", parents=[common], help="list sessions in the database").set_defaults(func=cmd_sessions)
 s = sub.add_parser("reprocess", parents=[common], help="reconstruct a stored frame again, e.g. with another method")
 s.add_argument("--session", type=int, required=True)
@@ -140,5 +173,7 @@ s.add_argument("--frame", type=int, required=True)
 s.add_argument("--method", choices=sorted(BY_NAME), default="rbf")
 s.set_defaults(func=cmd_reprocess)
 args = p.parse_args()
+if args.command == "calibrate" and bool(args.expected) == args.equal:
+    p.error("calibrate needs exactly one of --expected or --equal")
 args.out.mkdir(parents=True, exist_ok=True)
 args.func(args)

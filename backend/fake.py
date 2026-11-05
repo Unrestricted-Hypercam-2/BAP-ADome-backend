@@ -46,7 +46,8 @@ def total_power_db(located):
 
 
 # Build measurement_data in Tytus' format: {pogo_id: {"pogo_ID", "node_ID", "antenna_1_avg", ...}}
-def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None):
+def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None,
+                     node_offsets=None):  # node_offsets: {pogo_id: dB} gain error of that node's detector, what calibration must remove
     rng = np.random.default_rng(seed)
     if pattern is None:
         pattern = lambda t, p: beam_db(t, p, theta0, phi0, n)  # default: cos^n beam; any (theta, phi) -> dB works
@@ -56,7 +57,7 @@ def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3
         if pogo_id in missing or (active is not None and pogo_id not in active):  # silent node, or absorber slot
             continue
         gain = pattern(theta, phi)
-        dbm = peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2)  # one value per antenna
+        dbm = peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2) + (node_offsets or {}).get(pogo_id, 0)  # one value per antenna
         counts = np.rint(dbm_to_counts(dbm)).astype(int)
         max_dev = int(round(3 * noise_db * V_PER_DB / VREF * ADC_MAX))
         data[pogo_id] = {
