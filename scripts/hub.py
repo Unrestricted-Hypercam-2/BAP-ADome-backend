@@ -99,8 +99,9 @@ def cmd_sessions(args):
     for s in storage.list_sessions():
         started = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(s["started"]))
         print(f"session {s['id']}  started {started}  frames {s['frames']}  {s['note']}")
-        for f in storage.list_frames(s["id"]):
-            print(f"    frame {f}  {len(storage.load_frame(s['id'], f))} nodes")
+        ids = storage.list_frames(s["id"])
+        for f in ids if len(ids) <= 8 else ids[:4] + [None] + ids[-4:]:  # long live sessions: first and last four
+            print(f"    frame {f}  {len(storage.load_frame(s['id'], f))} nodes" if f else f"    ... {len(ids) - 8} more")
 
 
 def cmd_reprocess(args):
