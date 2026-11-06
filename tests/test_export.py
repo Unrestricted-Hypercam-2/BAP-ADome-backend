@@ -1,0 +1,42 @@
+# Tests for session export: CSV rows and .mat arrays carry the converted power with the session's offsets applied.
+import csv
+
+import numpy as np
+import pytest
+from scipy.io import loadmat
+
+from backend.export import export_csv, export_mat
+from backend.fake import fake_measurement, total_power_db
+from backend.positions import load_positions
+from backend.storage import Storage
+
+
+@pytest.fixture
+def store(tmp_path):
+    pos = load_positions("config/slots_old36.csv")
+    s = Storage(tmp_path / "t.db")
+    session = s.new_session(pos, set(pos), "export test")
+    s.add_frame(session, 1, fake_measurement(pos, 30, 45, 20, noise_db=0))
+    s.add_frame(session, 2, fake_measurement(pos, 30, 45, 20, noise_db=0, missing=[3]))
+    s.set_offsets(session, {5: 2.0})
+    return s, session, pos
+
+
+# CSV: 36 + 35 rows, node 5's power is 2 dB below its raw conversion because of the offset
+def test_export_csv(store, tmp_path):
+    s, session, pos = store
+    assert export_csv(s, session, tmp_path / "s.csv") == 71
+    rows = list(csv.DictReader(open(tmp_path / "s.csv")))
+    r5 = next(r for r in rows if r["frame"] == "1" and r["pogo_id"] == "5")
+    raw = total_power_db([s.load_frame(session, 1)[5]])[0]
+    assert float(r5["power_db"]) == pytest.approx(raw - 2.0, abs=1e-6)
+    assert float(r5["theta_deg"]) == pos[5][0]
+
+
+# .mat: frames x nodes arrays with NaN for the silent node, readable by scipy (and MATLAB)
+def test_export_mat(store, tmp_path):
+    s, session, _ = store
+    export_mat(s, session, tmp_path / "s.mat")
+    m = loadmat(tmp_path / "s.mat", squeeze_me=True)
+    assert m["power_db"].shape == (2, 36) and list(m["frame_id"]) == [1, 2]
+    assert np.isnan(m["power_db"][1, list(m["pogo_id"]).index(3)]) and not np.isnan(m["power_db"][0]).any()

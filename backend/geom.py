@@ -14,3 +14,11 @@ def angular_distance(theta1, phi1, theta2, phi2):
     x2, y2, z2 = sph2cart(theta2, phi2)
     dot = np.clip(x1 * x2 + y1 * y2 + z1 * z2, -1, 1)  # clip: rounding can push it just past 1
     return np.degrees(np.arccos(dot))
+
+
+# x, y, z (any length) back to dome angles in degrees: theta from the top, phi azimuth in [0, 360)
+def cart2sph(x, y, z):
+    r = np.sqrt(x * x + y * y + z * z)
+    theta = np.degrees(np.arccos(np.clip(z / r, -1, 1)))
+    phi = np.degrees(np.arctan2(y, x)) % 360
+    return theta, phi

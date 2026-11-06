@@ -10,6 +10,7 @@
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
 import csv
+import json
 import time
 from pathlib import Path
 
@@ -19,11 +20,19 @@ import numpy as np
 import mqtt_find_nodes
 import mqtt_measure
 from backend.calibration import equal_expected, offsets_from_frame
+from backend.export import export_csv, export_mat
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
 from backend.plot import draw_frame, plot_cut, save_frame
 from backend.positions import load_active, load_positions
 from backend.reconstruct import METHODS
 from backend.storage import Storage
+
+LIVE_HTML = """<!doctype html><meta charset="utf-8"><title>Antenna dome live</title>
+<body style="font-family:sans-serif;margin:16px;background:#fafafa"><h2>Antenna dome live</h2>
+<p id="s">waiting for the first frame</p><img id="i" src="PNG" style="max-width:100%">
+<script>setInterval(async()=>{const t=Date.now();document.getElementById("i").src="PNG?"+t;
+try{const j=await (await fetch("status.json?"+t)).json();
+document.getElementById("s").textContent=`session ${j.session}, frame ${j.frame} at ${j.time}: ${j.received}/${j.active} nodes, missing ${JSON.stringify(j.missing)}`}catch(e){}},2000)</script>"""
 
 BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, stripy_cubic
 LABEL = {f.__name__: name for name, f in METHODS.items()}  # back to the display name, for the chart colours
@@ -122,7 +131,9 @@ def cmd_live(args):
     active = active_set(args, positions)
     storage = Storage(args.db)
     session = open_session(args, storage, positions, active)
-    print("Ctrl-C to stop")
+    png = args.out / f"session{session}_live.png"  # one file per session, overwritten: the frames are in the database
+    (args.out / "live.html").write_text(LIVE_HTML.replace("PNG", png.name))
+    print(f"Ctrl-C to stop; browser view: python -m http.server -d {args.out} 8000, then http://<hub>:8000/live.html")
     if args.show:
         plt.ion()
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
@@ -130,13 +141,25 @@ def cmd_live(args):
     while True:
         data, frame_id = mqtt_measure.run(active, broker=args.broker)
         out = handle_frame(data, frame_id, positions, active, storage, session)
+        status = {"session": session, "frame": frame_id, "time": time.strftime("%H:%M:%S"), "active": len(active),
+                  "received": len(out["received"]) if out else 0, "missing": out["missing"] if out else sorted(active)}
+        (args.out / "status.json").write_text(json.dumps(status))
         if out is None:
             continue
         mesh = draw_frame(ax, out, f"session {session} frame {frame_id}")
         bar = bar or fig.colorbar(mesh, ax=ax, label="dB")
-        fig.savefig(args.out / f"session{session}_live.png", dpi=110)  # one file per session, overwritten: frames are in the database
+        fig.savefig(png, dpi=110)
         if args.show:
             plt.pause(0.1)
+
+
+def cmd_export(args):
+    storage = Storage(args.db)
+    if args.session not in [s["id"] for s in storage.list_sessions()]:
+        raise SystemExit(f"no session {args.session} in {args.db}")
+    path = args.out / f"session{args.session}.{args.format}"
+    n = (export_csv if args.format == "csv" else export_mat)(storage, args.session, path, args.frame)
+    print(f"{n} readings -> {path}")
 
 
 def cmd_sessions(args):
@@ -198,6 +221,11 @@ sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N
 s.add_argument("--expected", help="CSV with pogo_id, expected_db: what each node should read with this source")
 s.add_argument("--equal", action="store_true", help="first check only: expect every node to read the frame's mean")
 sub.add_parser("sessions", parents=[common], help="list sessions in the database").set_defaults(func=cmd_sessions)
+s = sub.add_parser("export", parents=[common], help="write a session's frames as CSV or .mat into --out, offsets applied")
+s.add_argument("--session", type=int, required=True)
+s.add_argument("--frame", type=int, nargs="*", help="only these frames; default all")
+s.add_argument("--format", choices=["csv", "mat"], default="csv")
+s.set_defaults(func=cmd_export)
 s = sub.add_parser("reprocess", parents=[common], help="reconstruct a stored frame again, e.g. with another method")
 s.add_argument("--session", type=int, required=True)
 s.add_argument("--frame", type=int, required=True)

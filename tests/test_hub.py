@@ -55,3 +55,13 @@ def test_empty_frame_not_stored(tmp_path):
     session = store.new_session(pos, set(pos))
     assert hub.handle_frame({}, 123, pos, set(pos), store, session) is None
     assert store.list_frames(session) == []
+
+
+# export writes the CSV and the .mat of a session into --out, and refuses an unknown session
+def test_export(db, tmp_path):
+    out = run("export", "--session", "1", "--db", str(db), "--out", str(tmp_path / "x"))
+    assert "71 readings" in out and (tmp_path / "x" / "session1.csv").exists()
+    run("export", "--session", "1", "--format", "mat", "--frame", "8", "--db", str(db), "--out", str(tmp_path / "x"))
+    assert (tmp_path / "x" / "session1.mat").exists()
+    r = subprocess.run([sys.executable, *HUB, "export", "--session", "9", "--db", str(db)], capture_output=True, text=True)
+    assert r.returncode != 0 and "no session 9" in r.stderr

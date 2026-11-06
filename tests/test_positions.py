@@ -73,3 +73,14 @@ def test_load_active_rejects_unknown_slot(tmp_path):
     path.write_text("pogo_id\n1\n99\n")
     with pytest.raises(ValueError, match="99"):
         load_active(path, positions={1: (0.0, 0.0)})
+
+
+# A reading that carries x, y, z places itself, even for an id the slot table does not know; the table is the fallback
+def test_locate_prefers_reported_position():
+    from backend.positions import locate
+    positions = {1: (58.55, 272.87)}
+    up = {"pogo_ID": 99, "antenna_1_avg": 1, "antenna_2_avg": 1, "x": 0.0, "y": 0.0, "z": 0.3}
+    tilted = {"pogo_ID": 1, "antenna_1_avg": 1, "antenna_2_avg": 1, "x": 0.5, "y": 0.5, "z": 0.7071}
+    located, unknown = locate({99: up, 1: tilted, 7: {"pogo_ID": 7, "antenna_1_avg": 1, "antenna_2_avg": 1}}, positions)
+    assert unknown == [7]
+    assert located[0]["theta_deg"] == 0 and located[1]["theta_deg"] == pytest.approx(45, abs=0.01) and located[1]["phi_deg"] == pytest.approx(45)
