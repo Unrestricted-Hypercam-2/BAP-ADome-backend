@@ -70,13 +70,14 @@ def start_measurement(client, topic):
 def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset, messages_received_event):
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
-		topic = int(msg.topic)  # retrieve the specific node's location_ID
-		print(f"Received '{data}' from node with location ID '{topic}'")
+		print(f"Received '{data}' from node with location ID '{msg.topic}'")
 
 		# split the data into useful values, see the names in the 'dataset' dict for info on what these are.
-		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
-		if int(contents[0][1]) == reference_time:  # only add data to dataset if it shares the timestamp with the related prepare_measurement signal
-			dataset[topic] = {
+		# a malformed reply is reported and dropped; an exception here would kill paho's network thread and the whole frame
+		try:
+			topic = int(msg.topic)  # retrieve the specific node's location_ID
+			contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
+			reading = {
 				"pogo_ID": topic,
 				"node_ID": int(contents[1][1]),
 				"antenna_1_avg": float(contents[2][1]),
@@ -84,7 +85,12 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 				"antenna_1_max_dev": float(contents[4][1]),
 				"antenna_2_max_dev": float(contents[5][1])
 			}
-			# print(dataset)
+			stamp = int(contents[0][1])
+		except (ValueError, IndexError) as e:
+			print(f"Ignored malformed reply on '{msg.topic}': {e}")
+			return
+		if stamp == reference_time:  # only add data to dataset if it shares the timestamp with the related prepare_measurement signal
+			dataset[topic] = reading
 		if set(dataset) == expected_IDs:  # disconnect once all expected nodes have been received
 			messages_received_event.set()
 

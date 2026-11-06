@@ -1,14 +1,22 @@
-# Code meant to simulate a simplified Antenna Dome Node response
-
+# Fake Antenna Dome node(s) for testing without hardware: answers the find_nodes ping with its location ID and a
+# prepare_measurement request with counts taken from a beam pattern at its own slot position, so the hub shows a
+# real-looking dome. One process can run many nodes, e.g.
+#   python scripts/mqtt_autoreply.py 1 2 3 4 5 6 16 17 18 19 20 21 22 26 --beam 30 45 20
+# Run from the repo root (it uses backend.fake and the slot table). mqtt_autoreply.run(ID) still works for one node.
+import argparse
 import random
+import threading
 import time
-from paho.mqtt import client as mqtt_client
-import numpy as np
 
+from paho.mqtt import client as mqtt_client
+
+from backend.fake import beam_db, fake_measurement
+from backend.positions import load_positions
 
 # TODO: automatic broker detection, network based instead of hostname based
 server = 'localhost'  # specify the hub device name
-# ID = 10  # simple ID for testing
+POSITIONS = load_positions("config/slots_old36.csv")
+BEAM = (30.0, 45.0, 20.0)  # theta0, phi0, n of the cos^n beam every fake node measures; --beam overrides
 #username = ''
 #password = ''
 
@@ -30,17 +38,22 @@ def connect_mqtt(broker, port, client_id):
 	return client
 
 
+# The reply of node ID: ADC counts of the two antennas for the beam at this node's slot, with 0.3 dB noise;
+# a node without a slot in the table reads the floor
+def message(ID, timestamp):
+	pattern = lambda t, p: beam_db(t, p, *BEAM)
+	r = fake_measurement(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
+	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_max_dev"], r["antenna_2_max_dev"]) if r else (0, 0, 0, 0)
+	return f"timestamp:{timestamp}, node_ID:{ID+1000}, antenna_1_avg:{a1}, antenna_2_avg:{a2}, antenna_1_max_dev:{d1}, antenna_2_max_dev:{d2}"
+
+
 def publish(client, timestamp, sample_time, ID):
 	msg_count = 1
 	while True:
 		topic = str(ID)
-		val1 = np.average([random.randint(0, 9) for sample in range(sample_time)])
-		val2 = np.average([random.randint(0, 9) for sample in range(sample_time)])
-		val3 = random.random() * 10
-		val4 = random.random() * 10
-		msg = f"timestamp:{timestamp}, node_ID:{ID+1000}, antenna_1_avg:{val1}, antenna_2_avg:{val2}, antenna_1_max_dev:{val3}, antenna_2_max_dev:{val4}"
+		msg = message(ID, timestamp)
 		time.sleep(sample_time*0.001)  # simulating sampling time
-		result = client.publish(topic, msg)
+		result = client.publish(topic, msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
@@ -59,12 +72,15 @@ def subscribe(client: mqtt_client, ID):
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
 		print(f"Received `{data}` from `{msg.topic}` topic")
+		if msg.topic == 'find_nodes':  # the hub asks who is there: answer with the location ID
+			client.publish('active_location_IDs', str(ID), qos=1)
+			return
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
 		timestamp = contents[0][1]
 		sample_time = int(contents[1][1])
 		publish(client, timestamp, sample_time, ID)
 
-	client.subscribe('prepare_measurement')
+	client.subscribe([('prepare_measurement', 1), ('find_nodes', 1)])
 	client.on_message = on_message
 
 
@@ -75,4 +91,15 @@ def run(ID, broker=server):
 
 
 if __name__ == '__main__':
-	run()
+	p = argparse.ArgumentParser()
+	p.add_argument("ids", type=int, nargs="+", help="location IDs of the fake nodes, one thread each")
+	p.add_argument("--broker", default=server)
+	p.add_argument("--beam", type=float, nargs=3, metavar=("THETA0", "PHI0", "N"), help="cos^n beam the nodes see")
+	args = p.parse_args()
+	if args.beam:
+		BEAM = tuple(args.beam)
+	for ID in args.ids:
+		threading.Thread(target=run, args=(ID, args.broker), daemon=True).start()
+	print(f"{len(args.ids)} fake nodes up, beam theta0 {BEAM[0]:g} phi0 {BEAM[1]:g} n {BEAM[2]:g}; Ctrl-C to stop")
+	while True:
+		time.sleep(1)

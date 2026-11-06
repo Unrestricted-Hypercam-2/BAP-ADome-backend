@@ -29,6 +29,26 @@ in `docs/interpolation_choice.md`.
 reference antenna with that beam should produce, in the format `hub.py calibrate --expected` reads. Pick n or ka and
 the peak from the reference antenna's datasheet or simulation.
 
+## Demo that looks alive, and two hub fixes
+
+The fake node (`scripts/mqtt_autoreply.py`) now answers the `find_nodes` ping and replies with ADC counts taken from
+a cos^n beam at its own slot position, so the dome shows a real-looking pattern. One process runs many nodes:
+
+```bash
+python scripts/mqtt_autoreply.py 1 2 3 4 5 6 16 17 --beam 30 45 20      # or all 36
+python scripts/hub.py measure                                          # no --active needed any more
+```
+
+Two fixes in the hub scripts: `find_nodes` stored the replies as text, so the hub never matched them with the slot
+table and `measure` without `--active` always found nothing; ids are ints now. And a malformed node reply used to
+raise inside paho's network thread and silently end the frame; it is now logged and dropped.
+
+## Interface page
+
+`docs/interface.md` is the contract between hub, nodes and backend: names, topics, payloads, QoS, the sequence of a
+frame, what the backend receives, what is agreed but not built (xyz from the panel), and the open questions for
+subgroup 2. Change it first, then the code.
+
 ## Changed compared to the previous version on main
 
 | Where | What |
@@ -36,6 +56,11 @@ the peak from the reference antenna's datasheet or simulation.
 | `scripts/import_mat.py` | new: `frame_from_mat(path)` turns a `.mat` into the hub's frame dict; the script stores one session per file |
 | `data/old_dome/` | new: the two `.mat` files and a README |
 | `tests/test_import_mat.py` | new: round trip of one sensor's dBm values, and the script as a subprocess |
+| `scripts/mqtt_autoreply.py` | `message(ID, timestamp)` builds the reply from `fake_measurement`; `subscribe` also answers `find_nodes`; `__main__` starts one thread per id, `--beam` |
+| `scripts/mqtt_find_nodes.py` | `subscribe.on_message` stores ids as `int`, ignores non-numeric replies |
+| `scripts/mqtt_measure.py` | `subscribe.on_message` drops a malformed reply instead of raising |
+| `tests/test_mqtt.py` | new: the three handlers with a stub client, no broker needed |
+| `docs/interface.md` | new |
 | `scripts/expected_levels.py` | new: per-slot expected level from a cos^n or Airy beam, for `calibrate --expected` |
 | `tests/test_expected_levels.py` | new: the slot on the beam axis reads the peak, others less, one of n/ka required |
 | `docs/interpolation_choice.md` | real-data section added, "still open" updated |

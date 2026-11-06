@@ -53,8 +53,12 @@ def subscribe(client: mqtt_client, topic, nodes, messages_received_event, expect
 		topic = msg.topic
 		print(f"Received node location ID '{data}' from '{topic}'")
 
-		# add received ID to nodes set
-		nodes.add(data)
+		# add received ID to nodes set; ids are ints like the slot table, anything else is ignored
+		try:
+			nodes.add(int(data))
+		except ValueError:
+			print(f"Ignored '{data}' on '{topic}': not a location ID")
+			return
 
 		if nodes == expected_IDs and expected_IDs is not None:  # disconnect once all expected nodes have been received
 			messages_received_event.set()
