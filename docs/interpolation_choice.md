@@ -112,6 +112,24 @@ these transmit powers, so the -40 dB clip in the metrics is reasonable.
 
 Reproduce: `python scripts/import_mat.py data/old_dome/*.mat`, then `hub.py reprocess --session N --frame 1 --cut`.
 
+## Smoothing: tried and rejected
+
+RBF runs with smoothing 0, so the surface passes through every measured value. Leave-one-out against smoothing on
+the two real frames and two fake ones (`rbf(..., smoothing=s)`):
+
+| LOO RMS dB | s=0 | s=0.3 | s=1 | s=3 | s=10 |
+|---|---|---|---|---|---|
+| BBox array (real) | **3.64** | 3.88 | 4.25 | 4.49 | 4.67 |
+| WR28 waveguide (real) | 2.09 | **1.78** | 1.79 | 1.97 | 2.22 |
+| fake cos n=20, 0.3 dB noise | **1.47** | 1.57 | 2.02 | 2.90 | 3.71 |
+| fake cos n=20, 2 dB noise | 2.27 | **1.92** | 2.27 | 3.08 | 3.87 |
+
+Noisy or broad data prefers a little smoothing at the nodes, clean or sharp data prefers none. Letting each frame
+choose its smoothing by leave-one-out was then tested against the true pattern on the fake sweeps: equal to plain
+RBF up to 1 dB noise and slightly worse above it (1.03 against 0.97 dB at 1.5 dB noise, 1.21 against 1.13 at 2 dB).
+Lower leave-one-out at the nodes did not mean a better pattern, because smoothing flattens the peak. Smoothing 0
+stays the default; the gain on the waveguide frame is within what detector spread explains.
+
 ## Still open
 
 - **Calibrated real frames.** The leave-one-out numbers above include detector spread. After per-node calibration
