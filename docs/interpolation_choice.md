@@ -1,7 +1,7 @@
 # Which interpolation method the dome uses, and why
 
-Draft with the numbers filled in. All results below are on fake beams on the 36 old slot positions, with 0.3 dB
-noise per antenna unless stated. The check on real measurements is still open, see the last section.
+Draft with the numbers filled in. The sweeps are on fake beams on the 36 old slot positions, with 0.3 dB noise per
+antenna unless stated; the check on two real frames from the old dome is in the section before last.
 
 ## The question
 
@@ -90,10 +90,31 @@ theta 60, where it extrapolates freely without the ring; inside the slots there 
 no method resolves the Airy sidelobes: with 36 slots all four sit at 5 to 6 dB RMS on those beams, so the dome in its
 current layout measures main lobes, not sidelobe structure. More slots, not another method, is what changes that.
 
+## Check on real data
+
+Two real frames from the previous dome arrived on 6 November (`data/old_dome/`, same 36 slots, no per-node
+calibration): a WR28 open waveguide with a broad beam and a BBox phased array with a sharper one. Leave-one-out RMS in
+dB per method, computed with `loo_misses` on the measured values:
+
+| method | WR28 waveguide | BBox array |
+|---|---|---|
+| Old cubic | 2.78 | 3.87 |
+| Stripy cubic | 2.55 | 3.47 |
+| RBF | **2.09** | 3.64 |
+| SH fit | 2.63 | 4.40 |
+
+RBF is best on the waveguide, Stripy slightly ahead on the array, the SH fit last on both. The differences between
+methods are smaller than on fake data, and every method has single-node misses of 5 to 10 dB on both frames. That is
+the real lesson of these frames: the node-to-node spread of the old detectors is larger than the difference between
+any two methods, which is why per-node calibration matters more than the choice of interpolation. Nothing in the
+ranking argues against RBF as the default. The old chain bottomed out at -40.6 dBm and no node sat on the floor at
+these transmit powers, so the -40 dB clip in the metrics is reasonable.
+
+Reproduce: `python scripts/import_mat.py data/old_dome/*.mat`, then `hub.py reprocess --session N --frame 1 --cut`.
+
 ## Still open
 
-- **Real frames.** Everything above is fake data. Leave-one-out needs no true pattern, so the first real session
-  should be scored with `loo_misses` per method; if the ranking holds, the choice is confirmed on hardware.
+- **Calibrated real frames.** The leave-one-out numbers above include detector spread. After per-node calibration
+  on the new dome the same check should be repeated; the method differences will then be visible.
 - **Horizon level.** The -46 dB ring is inherited from the old project. RBF does not need it, but if a cubic is ever
   preferred the level should come from a real measurement near the horizon.
-- **Clipping floor.** Metrics clip at -40 dB; the real detector's noise floor decides whether that is the right number.
