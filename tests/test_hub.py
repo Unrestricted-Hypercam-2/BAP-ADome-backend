@@ -1,4 +1,5 @@
 # Tests for the hub command line: the verbs that need no broker, run as a real subprocess, plus the empty-frame guard.
+import csv
 import subprocess
 import sys
 
@@ -55,3 +56,13 @@ def test_empty_frame_not_stored(tmp_path):
     session = store.new_session(pos, set(pos))
     assert hub.handle_frame({}, 123, pos, set(pos), store, session) is None
     assert store.list_frames(session) == []
+
+
+# The node sweep runs end to end on a tiny setting and writes the CSV and the figure the advisor and the thesis use
+def test_sweep_nodes(tmp_path):
+    r = subprocess.run([sys.executable, "experiments/sweep_nodes.py", "--types", "horn", "--nodes", "15", "30", "--seeds", "1", "--step", "6", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    rows = list(csv.DictReader(open(tmp_path / "nodes_sweep.csv")))
+    assert len(rows) == 2 * 4 * 2 and (tmp_path / "nodes_horn.png").exists()
+    rbf30 = {int(x["calibrated"]): float(x["rms_mean"]) for x in rows if x["method"] == "RBF" and x["nodes"] == "30"}
+    assert rbf30[1] < rbf30[0]  # calibration removes the 2 dB node errors
