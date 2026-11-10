@@ -48,12 +48,38 @@ def array_db(theta, phi, theta0=0, phi0=0, nx=8, ny=8, spacing=0.5):
     return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
 
 
+# Direction (theta, phi) expressed in the frame of an antenna whose boresight points at (theta0, phi0): the local
+# angle from boresight and the local azimuth, by rotating the direction vectors with the boresight back to the zenith
+def _local_angles(theta, phi, theta0, phi0):
+    t, p, t0, p0 = (np.radians(np.asarray(a, dtype=float)) for a in (theta, phi, theta0, phi0))
+    x, y, z = np.sin(t) * np.cos(p), np.sin(t) * np.sin(p), np.cos(t)
+    ax, ay = -np.sin(p0), np.cos(p0)  # rotation axis in the horizontal plane, perpendicular to the boresight azimuth
+    c, s_ = np.cos(-t0), np.sin(-t0)  # Rodrigues rotation by -theta0 about that axis brings the boresight to z
+    dot = ax * x + ay * y
+    xr = x * c + (ay * z) * s_ + ax * dot * (1 - c)
+    yr = y * c + (-ax * z) * s_ + ay * dot * (1 - c)
+    zr = z * c + (ax * y - ay * x) * s_
+    return np.degrees(np.arccos(np.clip(zr, -1, 1))), np.degrees(np.arctan2(yr, xr))
+
+
+# Rectangular microstrip patch (dominant mode, Balanis): two radiating slots of width w a length l apart, in
+# wavelengths, with the cos phi / cos theta sin phi polarisation factors; about 80 x 90 degrees wide. Not a cos^n shape
+def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
+    t, p = _local_angles(theta, phi, theta0, phi0)
+    t, p = np.radians(t), np.radians(p)
+    z = np.pi * w * np.sin(t) * np.sin(p)
+    slot = np.where(np.abs(z) < 1e-9, 1.0, np.sin(np.where(np.abs(z) < 1e-9, 1.0, z)) / np.where(np.abs(z) < 1e-9, 1.0, z))
+    pair = np.cos(np.pi * l * np.sin(t) * np.cos(p))
+    lin = (np.cos(p) ** 2 + (np.cos(t) * np.sin(p)) ** 2) * (slot * pair) ** 2 * (np.cos(t) > 0)
+    return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
+
+
 # The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
-# a dipole doughnut (axis horizontal at phi0), a wide patch-like beam, a horn-like beam, a square array with
+# a dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam, a square array with
 # sidelobes, and a fan beam from an 8 x 2 array like the old-dome BBox
 ANTENNAS = {
     "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
-    "patch": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 5),
+    "patch": lambda t, p, t0, p0: patch_db(t, p, t0, p0),
     "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
     "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),
     "fan": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 2),
@@ -71,11 +97,11 @@ def draw_node_errors(positions, node_db=2.0, channel_db=0.5, seed=0):
 
 # Build measurement_data in Tytus' format: {pogo_id: {"pogo_ID", "node_ID", "antenna_1_avg", ...}}
 def synthetic_frame(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None,
-                     node_offsets=None, channel_offsets=None):  # {pogo_id: dB} per node, {pogo_id: (dB, dB)} per channel, see draw_node_errors
+                     node_offsets=None, channel_offsets=None, pol_split=POL_SPLIT):  # {pogo_id: dB} per node, {pogo_id: (dB, dB)} per channel, see draw_node_errors
     rng = np.random.default_rng(seed)
     if pattern is None:
         pattern = lambda t, p: beam_db(t, p, theta0, phi0, n)  # default: cos^n beam; any (theta, phi) -> dB works
-    pol_db = 10 * np.log10([POL_SPLIT, 1 - POL_SPLIT])
+    pol_db = 10 * np.log10([pol_split, 1 - pol_split])  # how the power splits over the node's two antennas
     data = {}
     for node_id, (pogo_id, (theta, phi)) in enumerate(positions.items(), start=1):
         if pogo_id in missing or (active is not None and pogo_id not in active):  # silent node, or absorber slot

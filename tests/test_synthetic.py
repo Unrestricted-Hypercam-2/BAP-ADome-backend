@@ -145,3 +145,24 @@ def test_antenna_types():
     for name, f in ANTENNAS.items():
         z = f(gt, gp, 20, 45)
         assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name
+
+
+# Microstrip patch: 0 dB at its boresight wherever it points, 60 to 100 degrees wide, nothing behind it
+def test_patch_db():
+    from dome.synthetic import patch_db
+    from dome.metrics import beamwidth_deg, hemisphere_grid
+    gt, gp = hemisphere_grid(1)
+    for t0, p0 in ((0, 0), (30, 120)):
+        z = patch_db(gt, gp, t0, p0)
+        i, j = np.unravel_index(np.argmax(z), z.shape)
+        assert z.max() == pytest.approx(0, abs=1e-6) and angular_distance(gt[i, j], gp[i, j], t0, p0) < 1.5
+    assert 60 < beamwidth_deg(patch_db(gt, gp, 0, 0), gt, gp) < 100
+    assert patch_db(100, 0, 0, 0) <= -60 + 1e-9
+
+
+# The polarisation split is a parameter: an equal split puts the same power on both channels
+def test_pol_split():
+    from dome.positions import load_positions
+    pos = load_positions("slot_tables/slots_old36.csv")
+    f = synthetic_frame(pos, 30, 45, 20, noise_db=0, pol_split=0.5)
+    assert f[5]["antenna_1_avg"] == f[5]["antenna_2_avg"]
