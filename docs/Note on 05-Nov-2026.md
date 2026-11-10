@@ -1,17 +1,17 @@
 # What changed on 5 November
 
-## The hub has a command line now: `scripts/hub.py`
+## The hub has a command line now: `hub/hub.py`
 
 The group wanted to operate the hub from the terminal, so there is one script with five verbs. Flags go after the verb.
 
 ```bash
-python scripts/hub.py find-nodes                      # ping the network, print which nodes answer
-python scripts/hub.py measure --show                  # one frame: store, reconstruct, PNG in out/, window with --show
-python scripts/hub.py live                            # same in a loop until Ctrl-C, one window that redraws
-python scripts/hub.py sessions                        # sessions in the database, with their frame ids
-python scripts/hub.py reprocess --session 1 --frame <frame id>                    # redraw a stored frame, default method rbf
-python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit    # or cubic_old, stripy_cubic
-python scripts/hub.py measure -h                      # all flags: --broker --positions --active --db --out --show
+python hub/hub.py find-nodes                      # ping the network, print which nodes answer
+python hub/hub.py measure --show                  # one frame: store, reconstruct, PNG in out/, window with --show
+python hub/hub.py live                            # same in a loop until Ctrl-C, one window that redraws
+python hub/hub.py sessions                        # sessions in the database, with their frame ids
+python hub/hub.py reprocess --session 1 --frame <frame id>                    # redraw a stored frame, default method rbf
+python hub/hub.py reprocess --session 1 --frame <frame id> --method sh_fit    # or cubic_old, stripy_cubic
+python hub/hub.py measure -h                      # all flags: --broker --positions --active --db --out --show
 ```
 
 How it behaves:
@@ -35,8 +35,8 @@ One frame with a known source gives an offset per node, stored with the session 
 that session before reconstruction. How the expected levels are obtained is a lab choice, the code only needs the numbers:
 
 ```bash
-python scripts/hub.py calibrate --expected ref.csv     # CSV with pogo_id, expected_db: a reference antenna's level at each node
-python scripts/hub.py calibrate --equal                # first check only: every node is expected to read the frame's mean
+python hub/hub.py calibrate --expected ref.csv     # CSV with pogo_id, expected_db: a reference antenna's level at each node
+python hub/hub.py calibrate --equal                # first check only: every node is expected to read the frame's mean
 ```
 
 A new session inherits the newest offsets, so calibrating is needed when the hardware changes, not every day.
@@ -59,15 +59,15 @@ to the dome. Same function as the cut figure of `compare_methods`, so fake and r
 
 | Where | What |
 |---|---|
-| `scripts/hub.py` | new: `active_set`, `handle_frame`, `open_session`, and one `cmd_*` function per verb (`find-nodes`, `measure`, `live`, `sessions`, `reprocess`) |
-| `backend/plot.py` | new: `draw_frame(ax, out, title)` draws one processed frame into a polar axis; `save_frame(out, path, title, show)` writes it to a PNG; `plot_cut(ax, curves, ...)` moved here from `compare_methods.py` |
-| `scripts/live.py` | removed, its loop is now `cmd_live` in `hub.py` |
-| `backend/calibration.py` | new: `offsets_from_frame(frame, expected_db)` and `equal_expected(frame)` |
-| `backend/storage.py` | new table `offsets`; `set_offsets`, `load_offsets`, `latest_offsets` |
-| `backend/pipeline.py` | `reconstruct_frame(..., offsets=None)` subtracts them; `process_frame` and `reprocess_frame` pass the session's offsets |
-| `backend/pipeline.py` | new: `average_frames(frames)` returns the mean frame and the spread per node |
-| `backend/fake.py` | `fake_measurement(..., node_offsets=None)` injects per-node gain errors for the tests |
-| `scripts/hub.py` | `cmd_calibrate`; `open_session` copies the newest offsets into a new session; `cmd_measure` takes `--average N`; `cmd_reprocess` takes `--cut` |
+| `hub/hub.py` | new: `active_set`, `handle_frame`, `open_session`, and one `cmd_*` function per verb (`find-nodes`, `measure`, `live`, `sessions`, `reprocess`) |
+| `dome/plot.py` | new: `draw_frame(ax, out, title)` draws one processed frame into a polar axis; `save_frame(out, path, title, show)` writes it to a PNG; `plot_cut(ax, curves, ...)` moved here from `compare_methods.py` |
+| `hub/live.py` | removed, its loop is now `cmd_live` in `hub.py` |
+| `dome/calibration.py` | new: `offsets_from_frame(frame, expected_db)` and `equal_expected(frame)` |
+| `dome/storage.py` | new table `offsets`; `set_offsets`, `load_offsets`, `latest_offsets` |
+| `dome/pipeline.py` | `reconstruct_frame(..., offsets=None)` subtracts them; `process_frame` and `reprocess_frame` pass the session's offsets |
+| `dome/pipeline.py` | new: `average_frames(frames)` returns the mean frame and the spread per node |
+| `dome/synthetic.py` | `synthetic_frame(..., node_offsets=None)` injects per-node gain errors for the tests |
+| `hub/hub.py` | `cmd_calibrate`; `open_session` copies the newest offsets into a new session; `cmd_measure` takes `--average N`; `cmd_reprocess` takes `--cut` |
 | `tests/test_hub.py` | new: `sessions` and `reprocess` run as a subprocess on a temporary database, and `handle_frame` with an empty frame |
 | `tests/test_calibration.py` | new: offsets recovered from injected errors, storage round trip, pipeline applies the session's offsets |
 
@@ -76,6 +76,6 @@ Not changed: `mqtt_measure.run`, `mqtt_find_nodes.run`, the reconstruction metho
 ## Testing with the fake node
 
 The fake node (`mqtt_autoreply.py`) only listens to `prepare_measurement`, so it does not answer the find-nodes ping.
-With fake nodes, pass `--active config/active_example.csv`. Once the fake node also replies on `active_location_IDs`,
+With fake nodes, pass `--active slot_tables/active_example.csv`. Once the fake node also replies on `active_location_IDs`,
 `hub.py` works with no flags at all. And the dome still comes out flat purple with the fake node, because its
 random counts between 0 and 9 read as about -69 dBm; counts in the thousands would make it look alive.
