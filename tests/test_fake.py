@@ -2,8 +2,9 @@
 import numpy as np
 import pytest
 
-from backend.fake import airy_db, beam_db, counts_to_dbm, dbm_to_counts, fake_measurement
-from backend.geom import angular_distance
+from dome.detector import counts_to_dbm, dbm_to_counts
+from dome.synthetic import airy_db, beam_db, synthetic_frame
+from dome.geom import angular_distance
 
 
 def test_angular_distance():
@@ -24,9 +25,9 @@ def test_counts_round_trip():
     assert counts_to_dbm(dbm_to_counts(dbm)) == pytest.approx(dbm)
 
 
-def test_fake_measurement_format():
+def test_synthetic_frame_format():
     positions = {1: (0.0, 0.0), 2: (40.0, 90.0), 3: (60.0, 200.0)}
-    data = fake_measurement(positions, missing=[3])
+    data = synthetic_frame(positions, missing=[3])
     assert set(data) == {1, 2}  # pogo 3 is missing
     assert set(data[1]) == {"pogo_ID", "node_ID", "antenna_1_avg", "antenna_2_avg",
                             "antenna_1_max_dev", "antenna_2_max_dev"}
@@ -46,8 +47,8 @@ def test_airy_shape():
     assert airy_db(90, 225, theta0=30, phi0=45, ka=ka) == -60
 
 
-# fake_measurement can sample any pattern function instead of the cos^n beam
-def test_fake_measurement_custom_pattern():
+# synthetic_frame can sample any pattern function instead of the cos^n beam
+def test_synthetic_frame_custom_pattern():
     positions = {1: (0.0, 0.0), 2: (40.0, 90.0)}
-    data = fake_measurement(positions, pattern=lambda t, p: np.where(np.asarray(t) > 20, 0.0, -20.0))
+    data = synthetic_frame(positions, pattern=lambda t, p: np.where(np.asarray(t) > 20, 0.0, -20.0))
     assert data[2]["antenna_1_avg"] > data[1]["antenna_1_avg"]  # pogo 2 sees the 0 dB region
