@@ -1,7 +1,7 @@
 # Tests for the slot table, active set and frame check.
 import pytest
 
-from backend.positions import check_frame, load_active, load_positions, locate
+from dome.positions import check_frame, load_active, load_positions, locate
 
 
 # Fake reading in Tytus' measurement_data format
@@ -13,7 +13,7 @@ def reading(pogo_id, node_id):
 
 # The old 36-point table should load without errors
 def test_old36_file_loads():
-    positions = load_positions("config/slots_old36.csv")
+    positions = load_positions("slot_tables/slots_old36.csv")
     assert len(positions) == 36
     assert positions[26][0] == 0.0  # top of the dome
 
