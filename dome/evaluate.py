@@ -2,7 +2,7 @@
 # sweep_methods and sweep_curves report the same numbers under the same names.
 import numpy as np
 
-from backend.reconstruct import beamwidth_deg, loo_misses, peak_error, rms_error_db, rms_error_lin, sidelobe_error
+from dome.reconstruct import beamwidth_deg, loo_misses, peak_error, rms_error_db, rms_error_lin, sidelobe_error
 
 METRICS = ["RMS dB <=60", "RMS dB <=90", "RMS lin <=60", "RMS lin <=90", "peak off deg", "|peak dB|",
            "HPBW err deg", "sidelobe dB", "LOO dB"]
