@@ -1,4 +1,4 @@
-# Tests for the synthetic patterns, the synthetic frame format, the synthetic slot layouts and the detector model round trip.
+# Tests for the synthetic patterns, the frame format, the slot layouts and the detector model round trip.
 import numpy as np
 import pytest
 
