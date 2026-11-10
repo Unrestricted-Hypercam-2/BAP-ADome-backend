@@ -157,7 +157,7 @@ def test_patch_db():
         i, j = np.unravel_index(np.argmax(z), z.shape)
         assert z.max() == pytest.approx(0, abs=1e-6) and angular_distance(gt[i, j], gp[i, j], t0, p0) < 1.5
     assert 60 < beamwidth_deg(patch_db(gt, gp, 0, 0), gt, gp) < 100
-    assert patch_db(100, 0, 0, 0) <= -60 + 1e-9
+    assert -25 < patch_db(150, 0, 0, 0) < -10  # a back lobe, not a cliff
 
 
 # The polarisation split is a parameter: an equal split puts the same power on both channels

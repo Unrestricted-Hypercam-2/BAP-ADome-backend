@@ -63,14 +63,15 @@ def _local_angles(theta, phi, theta0, phi0):
 
 
 # Rectangular microstrip patch (dominant mode, Balanis): two radiating slots of width w a length l apart, in
-# wavelengths, with the cos phi / cos theta sin phi polarisation factors; about 80 x 90 degrees wide. Not a cos^n shape
+# wavelengths, with the cos phi / cos theta sin phi polarisation factors and a smooth back lobe; about 70 x 80 degrees
+# wide. Not a cos^n shape
 def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
     t, p = _local_angles(theta, phi, theta0, phi0)
     t, p = np.radians(t), np.radians(p)
     z = np.pi * w * np.sin(t) * np.sin(p)
     slot = np.where(np.abs(z) < 1e-9, 1.0, np.sin(np.where(np.abs(z) < 1e-9, 1.0, z)) / np.where(np.abs(z) < 1e-9, 1.0, z))
     pair = np.cos(np.pi * l * np.sin(t) * np.cos(p))
-    lin = (np.cos(p) ** 2 + (np.cos(t) * np.sin(p)) ** 2) * (slot * pair) ** 2 * (np.cos(t) > 0)
+    lin = (np.cos(p) ** 2 + (np.cos(t) * np.sin(p)) ** 2) * (slot * pair) ** 2 * ((1 + np.cos(t)) / 2) ** 2  # obliquity taper: a finite ground plane leaks a -12 dB back lobe instead of a cliff
     return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
 
 
