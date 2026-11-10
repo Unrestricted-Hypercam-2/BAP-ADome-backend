@@ -4,8 +4,8 @@
 
 By default, the system is set up to require a specific network, this is to simplify the implementation and prevent the nodes from broadcasting data on public networks.
 The network details are as follows:
-- `Name/SSID:`      [[to be decided]]
-- `Password:`       [[to be decided]]
+- `Name/SSID:`      ADome_net
+- `Password:`       ADome_connect
 - `Hub device IP:`  192.168.137.1
 
 It may be possible to reconfigure the nodes to broadcast on a different network, but the simplest solution is to configure a hotspot from the device acting as the hub, which can be done as follows:
@@ -36,10 +36,10 @@ By default, Windows' mobile hotspot feature is limited to just 8 connected devic
         - to create the hotspot network
     - 'nmcli con modify `Name/SSID` 802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared'     
         - to configure it into an access point and configure a shared IPv4 net
-    - 'nmcli con modify `Name/SSID` ipv4.addresses 192.168.137.1/24'        
+    - 'nmcli con modify `Name/SSID` ipv4.addresses 192.168.137.1/24,192.168.137.1'        
         - to ensure that the hub has a static IP that is the same as `Hub device IP`
     - 'nmcli con modify `Name/SSID` wifi-sec.key-mgmt wpa-psk wifi-sec.psk "`Password`"'        
         - to set the password to match `Password`
 - activate the hotspot with the 'nmcli con up `Name/SSID`' command
 
-The '/24' subnet mask means that this network can connect to 254 devices. If there are still more connections needed, it may be possible to replace it with a '/23' subnet mask for 510 connections, or even a '/22' mask for 1022. This has, however, not been fully tested at this point.
+The '/24' subnet mask means that this network can connect to 254 devices. If there are still more connections needed, it is possible to replace it with a '/23' subnet mask for 510 connections, or even a '/22' mask for 1022.
