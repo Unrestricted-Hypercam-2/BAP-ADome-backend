@@ -13,7 +13,7 @@ import numpy as np
 from dome.calibration import offsets_from_frame
 from dome.detector import total_power_db
 from dome.interpolation import cubic_old, lobe_rbf, rbf, slepian
-from dome.metrics import beamwidth_deg, hemisphere_grid, peak_error, rms_error_db
+from dome.metrics import beamwidth_deg, hemisphere_grid, peak_error, rms_error_db, rms_error_lin
 from dome.positions import locate
 from dome.plot import METHOD_STYLE
 from dome.synthetic import ANTENNAS, candidate_grid, draw_node_errors, synthetic_frame, uniform_subset
@@ -29,18 +29,19 @@ p.add_argument("--noise", type=float, default=0.3, help="noise per reading, dB")
 p.add_argument("--node-db", type=float, default=2.0, help="std of the gain error per node, dB")
 p.add_argument("--channel-db", type=float, default=0.5, help="std of the extra error per channel, dB")
 p.add_argument("--step", type=float, default=3, help="evaluation grid step, degrees")
+p.add_argument("--theta-max", type=float, default=75, help="outermost slot ring, degrees; errors are scored up to here")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 args = p.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 
 GT, GP = hemisphere_grid(args.step)
-grid = candidate_grid(200)
+grid = candidate_grid(200, args.theta_max)
 rows = []  # one per (type, nodes, method, calibrated): mean and std over directions x seeds
 for name in args.types:
     pattern = ANTENNAS[name]
     for n in args.nodes:
         positions = {k: grid[k] for k in uniform_subset(grid, n)}
-        err = {(m, cal): {"rms": [], "peak": [], "hpbw": []} for m in CANDIDATES for cal in (False, True)}
+        err = {(m, cal): {"rms": [], "level": [], "peak": [], "hpbw": []} for m in CANDIDATES for cal in (False, True)}
         for t0, p0 in DIRECTIONS:
             truth = pattern(GT, GP, t0, p0)
             expected = {k: float(pattern(t, f, t0, p0)) for k, (t, f) in positions.items()}  # true level at every node, for the calibration frame
@@ -48,7 +49,8 @@ for name in args.types:
                 node_err, chan_err = draw_node_errors(positions, args.node_db, args.channel_db, seed)
                 pat = lambda t, f: pattern(t, f, t0, p0)
                 frame = synthetic_frame(positions, noise_db=args.noise, seed=seed, pattern=pat, node_offsets=node_err, channel_offsets=chan_err)
-                cal_frame = synthetic_frame(positions, noise_db=args.noise, seed=seed + 1000, pattern=pat, node_offsets=node_err, channel_offsets=chan_err)
+                cal_frame = synthetic_frame(positions, noise_db=args.noise, seed=seed + 1000, pattern=pat, node_offsets=node_err, channel_offsets=chan_err,
+                                            pol_split=0.5)  # the calibration source is polarised differently from the antenna under test, so the channel error is only partly removed
                 offsets = offsets_from_frame(cal_frame, expected)
                 located, _ = locate(frame, positions)
                 th, ph = [r["theta_deg"] for r in located], [r["phi_deg"] for r in located]
@@ -57,7 +59,8 @@ for name in args.types:
                     for cal in (False, True):
                         vals = raw - [offsets[r["pogo_ID"]] for r in located] if cal else raw  # same conversion as the pipeline, on this grid
                         est = f(th, ph, vals, GT, GP)
-                        err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT))
+                        err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT, theta_max=args.theta_max))
+                        err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=args.theta_max)))  # error level re peak, dB
                         err[(m, cal)]["peak"].append(peak_error(est, truth, GT, GP)[0])
                         err[(m, cal)]["hpbw"].append(beamwidth_deg(est, GT, GP) - beamwidth_deg(truth, GT, GP))
         for (m, cal), e in err.items():
@@ -72,15 +75,16 @@ with open(args.out / "nodes_sweep.csv", "w", newline="") as f:
 
 # one figure per type: RMS dB and peak error against nodes, solid = calibrated, dashed = uncalibrated
 for name in args.types:
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5), layout="constrained")
+    fig, axes = plt.subplots(1, 3, figsize=(17, 4.5), layout="constrained")
     for m in CANDIDATES:
         color, marker = METHOD_STYLE[m]
         for cal, ls in ((True, "-"), (False, "--")):
             sel = sorted((r for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] == int(cal)), key=lambda r: r["nodes"])
             x = [r["nodes"] for r in sel]
             axes[0].plot(x, [r["rms_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2, label=f"{m}{'' if cal else ' (uncalibrated)'}")
-            axes[1].plot(x, [r["peak_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
-    axes[0].set_ylabel("RMS error, dB"); axes[1].set_ylabel("peak direction error, deg")
+            axes[1].plot(x, [r["level_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
+            axes[2].plot(x, [r["peak_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
+    axes[0].set_ylabel(f"RMS error in dB, theta <= {args.theta_max:g}"); axes[1].set_ylabel("error level re peak, dB"); axes[2].set_ylabel("peak direction error, deg")
     for ax in axes:
         ax.set_xlabel("nodes, evenly spread"); ax.set_xscale("log"); ax.set_xticks(args.nodes); ax.set_xticklabels(args.nodes); ax.grid(alpha=0.3)
     axes[0].axhline(1.0, color="k", lw=0.8, alpha=0.5)
