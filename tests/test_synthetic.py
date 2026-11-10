@@ -92,3 +92,56 @@ def test_nonuniform_subset_concentrates_near_target():
     near = sum(angular_distance(*positions[p], 30, 45) < 25 for p in active)
     assert near >= 18  # at least half within 25 degrees of the target
     assert any(angular_distance(*positions[p], 30, 45) > 60 for p in active)  # but the far side is not empty
+
+
+# Dipole doughnut: a null along the axis, the maximum (0 dB) perpendicular to it, the same all the way round
+def test_dipole_db():
+    from dome.synthetic import dipole_db
+    assert dipole_db(90, 0, axis_theta=90, axis_phi=0) < -50          # looking along the axis
+    assert dipole_db(0, 0, axis_theta=90, axis_phi=0) == pytest.approx(0, abs=1e-9)   # zenith is perpendicular to a horizontal axis
+    assert dipole_db(90, 90, axis_theta=90, axis_phi=0) == pytest.approx(0, abs=1e-9)
+    assert dipole_db(45, 90, axis_theta=90, axis_phi=0) == pytest.approx(0, abs=1e-9)  # whole ring perpendicular to the axis
+
+
+# Planar array: peak at the steering direction, first sidelobe of an 8-element uniform array near -13 dB,
+# and an 8 x 2 array is narrow in one plane and wide in the other
+def test_array_db():
+    from dome.synthetic import array_db
+    from dome.metrics import beamwidth_deg, hemisphere_grid
+    assert array_db(20, 60, 20, 60, 8, 8) == pytest.approx(0, abs=1e-6)
+    t = np.arange(0, 60, 0.1)
+    cut = array_db(t, 0, 0, 0, 8, 8)
+    mins = np.where((cut[1:-1] < cut[:-2]) & (cut[1:-1] < cut[2:]))[0] + 1   # first null
+    first_sidelobe = cut[mins[0]:].max()
+    assert -14.5 < first_sidelobe < -12.5
+    gt, gp = hemisphere_grid(1)
+    assert beamwidth_deg(array_db(gt, gp, 0, 0, 8, 8), gt, gp) == pytest.approx(13, abs=2)
+    fan = array_db(gt, gp, 0, 0, 8, 2)
+    narrow = np.where(fan[:, 0] >= -3)[0].max(); wide = np.where(fan[:, 90] >= -3)[0].max()  # 8 elements along phi 0: narrow there, wide across
+    assert wide > 2 * narrow
+
+
+# Node and channel errors: drawn once per node, reproducible from the seed, and a channel error shows only on that channel
+def test_node_and_channel_errors():
+    from dome.synthetic import draw_node_errors
+    from dome.positions import load_positions
+    pos = load_positions("slot_tables/slots_old36.csv")
+    node, chan = draw_node_errors(pos, node_db=2.0, channel_db=0.5, seed=1)
+    node2, chan2 = draw_node_errors(pos, node_db=2.0, channel_db=0.5, seed=1)
+    assert node == node2 and chan == chan2 and set(node) == set(pos)
+    assert 1.0 < np.std(list(node.values())) < 3.0 and 0.25 < np.std([c[0] for c in chan.values()]) < 0.75
+    clean = synthetic_frame(pos, 30, 45, 20, noise_db=0)
+    only_chan = synthetic_frame(pos, 30, 45, 20, noise_db=0, channel_offsets={5: (3.0, 0.0)})
+    assert counts_to_dbm(only_chan[5]["antenna_1_avg"]) - counts_to_dbm(clean[5]["antenna_1_avg"]) == pytest.approx(3.0, abs=0.05)
+    assert only_chan[5]["antenna_2_avg"] == clean[5]["antenna_2_avg"]
+
+
+# The five antenna types are callable with a pointing direction and peak at 0 dB
+def test_antenna_types():
+    from dome.synthetic import ANTENNAS
+    from dome.metrics import hemisphere_grid
+    gt, gp = hemisphere_grid(2)
+    assert list(ANTENNAS) == ["dipole", "patch", "horn", "array", "fan"]
+    for name, f in ANTENNAS.items():
+        z = f(gt, gp, 20, 45)
+        assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name

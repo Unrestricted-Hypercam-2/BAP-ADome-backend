@@ -27,9 +27,51 @@ def airy_db(theta, phi, theta0=0, phi0=0, ka=10):
     return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
 
 
+# Dipole doughnut: 20 log10(sin) of the angle from the dipole axis, null along the axis, 0 dB all round the
+# perpendicular plane. Default axis horizontal, so the dome sees a broad lobe at the zenith and two nulls at the horizon
+def dipole_db(theta, phi, axis_theta=90, axis_phi=0):
+    gamma = np.radians(angular_distance(theta, phi, axis_theta, axis_phi))
+    return np.maximum(20 * np.log10(np.abs(np.sin(gamma)) + 1e-12), FLOOR_DB)
+
+
+# Uniform planar array of nx by ny elements at half-wave spacing steered to (theta0, phi0), times a cos(theta) element
+# factor; first sidelobes at -13 dB. nx != ny gives a fan beam, narrow in one plane and wide in the other
+def array_db(theta, phi, theta0=0, phi0=0, nx=8, ny=8, spacing=0.5):
+    t, p, t0, p0 = (np.radians(np.asarray(a, dtype=float)) for a in (theta, phi, theta0, phi0))
+    u, v = np.sin(t) * np.cos(p) - np.sin(t0) * np.cos(p0), np.sin(t) * np.sin(p) - np.sin(t0) * np.sin(p0)
+
+    def factor(n, w):
+        psi = np.pi * spacing * w  # half the phase step between elements
+        return np.where(np.abs(np.sin(psi)) < 1e-9, 1.0, np.sin(n * psi) / (n * np.sin(np.where(np.abs(np.sin(psi)) < 1e-9, 1.0, psi))))
+
+    lin = (factor(nx, u) * factor(ny, v)) ** 2 * np.clip(np.cos(t), 0, None) / np.cos(t0)  # 0 dB at the steering direction
+    return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
+
+
+# The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
+# a dipole doughnut (axis horizontal at phi0), a wide patch-like beam, a horn-like beam, a square array with
+# sidelobes, and a fan beam from an 8 x 2 array like the old-dome BBox
+ANTENNAS = {
+    "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
+    "patch": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 5),
+    "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
+    "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),
+    "fan": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 2),
+}
+
+
+# Random detector errors for a slot table: one gain error per node (what calibration removes) and a smaller one per
+# channel (the within-node asymmetry we accept), both in dB, reproducible from the seed
+def draw_node_errors(positions, node_db=2.0, channel_db=0.5, seed=0):
+    rng = np.random.default_rng(seed)
+    node = {p: float(rng.normal(0, node_db)) for p in positions}
+    chan = {p: tuple(float(x) for x in rng.normal(0, channel_db, 2)) for p in positions}
+    return node, chan
+
+
 # Build measurement_data in Tytus' format: {pogo_id: {"pogo_ID", "node_ID", "antenna_1_avg", ...}}
 def synthetic_frame(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None,
-                     node_offsets=None):  # node_offsets: {pogo_id: dB} gain error of that node's detector, what calibration must remove
+                     node_offsets=None, channel_offsets=None):  # {pogo_id: dB} per node, {pogo_id: (dB, dB)} per channel, see draw_node_errors
     rng = np.random.default_rng(seed)
     if pattern is None:
         pattern = lambda t, p: beam_db(t, p, theta0, phi0, n)  # default: cos^n beam; any (theta, phi) -> dB works
@@ -39,7 +81,8 @@ def synthetic_frame(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3,
         if pogo_id in missing or (active is not None and pogo_id not in active):  # silent node, or absorber slot
             continue
         gain = pattern(theta, phi)
-        dbm = peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2) + (node_offsets or {}).get(pogo_id, 0)  # one value per antenna
+        dbm = (peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2) + (node_offsets or {}).get(pogo_id, 0)
+               + np.asarray((channel_offsets or {}).get(pogo_id, (0.0, 0.0))))  # one value per antenna
         counts = np.rint(dbm_to_counts(dbm)).astype(int)
         max_dev = int(round(3 * noise_db * V_PER_DB / VREF * ADC_MAX))
         data[pogo_id] = {
