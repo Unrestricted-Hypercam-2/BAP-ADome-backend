@@ -63,7 +63,7 @@ def _local_angles(theta, phi, theta0, phi0):
 
 
 # Rectangular microstrip patch (dominant mode, Balanis): two radiating slots of width w a length l apart, in
-# wavelengths, with the cos phi / cos theta sin phi polarisation factors and a smooth back lobe; about 70 x 80 degrees
+# wavelengths, with the cos phi / cos theta sin phi polarisation factors and a smooth back lobe; about 60 degrees
 # wide. Not a cos^n shape
 def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
     t, p = _local_angles(theta, phi, theta0, phi0)

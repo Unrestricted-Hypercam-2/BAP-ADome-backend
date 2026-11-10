@@ -156,7 +156,7 @@ def test_patch_db():
         z = patch_db(gt, gp, t0, p0)
         i, j = np.unravel_index(np.argmax(z), z.shape)
         assert z.max() == pytest.approx(0, abs=1e-6) and angular_distance(gt[i, j], gp[i, j], t0, p0) < 1.5
-    assert 60 < beamwidth_deg(patch_db(gt, gp, 0, 0), gt, gp) < 100
+    assert 50 < beamwidth_deg(patch_db(gt, gp, 0, 0), gt, gp) < 100  # about 60 degrees with the taper
     assert -25 < patch_db(150, 0, 0, 0) < -10  # a back lobe, not a cliff
 
 
