@@ -40,6 +40,15 @@ Caveats: the dipole's "peak direction" is meaningless (a ring maximum); the horn
 Lobe+RBF's own model, so its numbers there are a best case; the slot grid is synthetic, the real one from subgroup 1
 goes in `slot_tables/` and the sweep reruns on it.
 
+## The advisor
+
+`python hub/advise.py --beamwidth 30 --error 1` answers "how many nodes": it reads the sweep's curves, picks the two
+reference antenna types that bracket the beamwidth, interpolates their error-against-nodes curves, and reports the
+smallest node count below the target, calibrated and uncalibrated. `--aperture` in wavelengths converts to beamwidth
+with the textbook 60 / aperture rule. For a 30-degree beam at 1 dB: about 30 nodes with RBF, not reachable
+uncalibrated. For a 13-degree array: not reachable up to 200 nodes, as the study found. Rerunning the sweep on the
+real slot table updates the advice.
+
 ## Changed compared to the previous version on main
 
 | Where | What |
@@ -49,4 +58,5 @@ goes in `slot_tables/` and the sweep reruns on it.
 | `dome/detector.py` | `dbm_to_counts`, `counts_to_dbm`, `total_power_db` and the placeholder constants, out of the old `fake.py` |
 | `dome/metrics.py` | the old `reconstruct.py` without the methods; `rms_error_db` takes `above_db` for the main lobe |
 | `experiments/sweep_nodes.py` | new: the sampling study |
+| `hub/advise.py` | new: the advisor |
 | `tests/` | `test_synthetic.py` replaces `test_fake.py` and `test_layouts.py`; tests for every new function and the sweep |
