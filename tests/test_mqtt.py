@@ -4,7 +4,7 @@ import threading
 
 import pytest
 
-sys.path.insert(0, "scripts")
+sys.path.insert(0, "experiments" if "import_mat" in __file__ else "hub")
 import mqtt_autoreply
 import mqtt_find_nodes
 import mqtt_measure
