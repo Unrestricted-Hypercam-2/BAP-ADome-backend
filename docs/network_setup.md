@@ -32,7 +32,7 @@ By default, Windows' mobile hotspot feature is limited to just 8 connected devic
 - open a terminal window and run the 'ip link show' command
 - copy the name of your wireless interface (likely something along the lines of 'wlp2s0') 
 - run the following commands:
-    - 'nmcli con add type wifi ifname wireless `interface name` con-name `Name/SSID` autoconnect no ssid `Name/SSID`'       
+    - 'nmcli con add type wifi ifname `interface name` con-name `Name/SSID` autoconnect no ssid `Name/SSID`'       
         - to create the hotspot network
     - 'nmcli con modify `Name/SSID` 802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared'     
         - to configure it into an access point and configure a shared IPv4 net
@@ -42,4 +42,4 @@ By default, Windows' mobile hotspot feature is limited to just 8 connected devic
         - to set the password to match `Password`
 - activate the hotspot with the 'nmcli con up `Name/SSID`' command
 
-The '/24' subnet mask means that this network can connect to 254 devices, if there are still more connections needed, replace it with a '/23' subnet mask for 510 connections, or even a '/22' mask for 1022
+The '/24' subnet mask means that this network can connect to 254 devices. If there are still more connections needed, it may be possible to replace it with a '/23' subnet mask for 510 connections, or even a '/22' mask for 1022. This has, however, not been fully tested at this point.
