@@ -2,8 +2,8 @@
 import numpy as np
 import pytest
 
-from backend.geom import angular_distance
-from backend.layouts import candidate_grid, nonuniform_subset, uniform_subset
+from dome.geom import angular_distance
+from dome.layouts import candidate_grid, nonuniform_subset, uniform_subset
 
 
 # Smallest angle from each point to any other point
