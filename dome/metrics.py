@@ -1,4 +1,4 @@
-# Grid, error metrics and leave-one-out for the reconstruction methods, which live one per file in dome/interpolation.
+# The evaluation grid, the error metrics and leave-one-out; the methods themselves live one per file in dome/interpolation.
 import numpy as np
 
 from dome.geom import angular_distance
