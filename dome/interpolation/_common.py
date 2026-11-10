@@ -1,4 +1,4 @@
-# Shared pieces of the reconstruction methods: the horizon ring and the pole-rotation trick.
+# Shared by the interpolation methods: the horizon ring of floor-level points and the pole-rotation trick of the old code.
 import numpy as np
 
 from dome.geom import angular_distance, sph2cart
