@@ -1,14 +1,11 @@
-# Fake data for testing without hardware: test beam shapes (cos^n, Airy), a placeholder detector/ADC model
-# and a generator that produces measurement_data in the hub's format.
+# Synthetic data for testing without hardware: test beam shapes (cos^n, Airy) and a generator that produces
+# measurement frames in the hub's format from any pattern.
 import numpy as np
 from scipy.special import j1
 
-from backend.geom import angular_distance
+from dome.detector import ADC_MAX, V_PER_DB, VREF, dbm_to_counts
+from dome.geom import angular_distance
 
-# placeholder detector/ADC model until group 2 gives the real numbers
-V_PER_DB = 0.029      # LTC5596 slope
-V_AT_0DBM = 2.0
-VREF, ADC_MAX = 3.3, 4095
 FLOOR_DB = -60
 POL_SPLIT = 0.8       # fraction of the power seen by antenna 1
 
@@ -30,23 +27,8 @@ def airy_db(theta, phi, theta0=0, phi0=0, ka=10):
     return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
 
 
-def dbm_to_counts(dbm):
-    return (V_AT_0DBM + V_PER_DB * np.asarray(dbm)) / VREF * ADC_MAX
-
-
-def counts_to_dbm(counts):
-    return (np.asarray(counts) / ADC_MAX * VREF - V_AT_0DBM) / V_PER_DB
-
-
-# Add the two antenna powers in linear units, return dB per reading
-def total_power_db(located):
-    a1 = counts_to_dbm([r["antenna_1_avg"] for r in located])
-    a2 = counts_to_dbm([r["antenna_2_avg"] for r in located])
-    return 10 * np.log10(10 ** (a1 / 10) + 10 ** (a2 / 10))
-
-
 # Build measurement_data in Tytus' format: {pogo_id: {"pogo_ID", "node_ID", "antenna_1_avg", ...}}
-def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None,
+def synthetic_frame(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None,
                      node_offsets=None):  # node_offsets: {pogo_id: dB} gain error of that node's detector, what calibration must remove
     rng = np.random.default_rng(seed)
     if pattern is None:
@@ -69,3 +51,4 @@ def fake_measurement(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3
             "antenna_2_max_dev": max_dev,
         }
     return data
+
