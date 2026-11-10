@@ -1,8 +1,8 @@
 # Fake Antenna Dome node(s) for testing without hardware: answers the find_nodes ping with its location ID and a
 # prepare_measurement request with counts taken from a beam pattern at its own slot position, so the hub shows a
 # real-looking dome. One process can run many nodes, e.g.
-#   python scripts/mqtt_autoreply.py 1 2 3 4 5 6 16 17 18 19 20 21 22 26 --beam 30 45 20
-# Run from the repo root (it uses backend.fake and the slot table). mqtt_autoreply.run(ID) still works for one node.
+#   python hub/mqtt_autoreply.py 1 2 3 4 5 6 16 17 18 19 20 21 22 26 --beam 30 45 20
+# Run from the repo root (it uses dome.synthetic and the slot table). mqtt_autoreply.run(ID) still works for one node.
 import argparse
 import random
 import threading
@@ -10,12 +10,12 @@ import time
 
 from paho.mqtt import client as mqtt_client
 
-from backend.fake import beam_db, fake_measurement
-from backend.positions import load_positions
+from dome.synthetic import beam_db, synthetic_frame
+from dome.positions import load_positions
 
 # TODO: automatic broker detection, network based instead of hostname based
 server = 'localhost'  # specify the hub device name
-POSITIONS = load_positions("config/slots_old36.csv")
+POSITIONS = load_positions("slot_tables/slots_old36.csv")
 BEAM = (30.0, 45.0, 20.0)  # theta0, phi0, n of the cos^n beam every fake node measures; --beam overrides
 #username = ''
 #password = ''
@@ -42,7 +42,7 @@ def connect_mqtt(broker, port, client_id):
 # a node without a slot in the table reads the floor
 def message(ID, timestamp):
 	pattern = lambda t, p: beam_db(t, p, *BEAM)
-	r = fake_measurement(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
+	r = synthetic_frame(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
 	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_max_dev"], r["antenna_2_max_dev"]) if r else (0, 0, 0, 0)
 	return f"timestamp:{timestamp}, node_ID:{ID+1000}, antenna_1_avg:{a1}, antenna_2_avg:{a2}, antenna_1_max_dev:{d1}, antenna_2_max_dev:{d2}"
 
