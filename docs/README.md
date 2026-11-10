@@ -1,0 +1,14 @@
+# Documents
+
+| File | What it is |
+|---|---|
+| `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
+| `network_setup.md` | The hub as Wi-Fi hotspot for the nodes, Windows and Linux (Tytus) |
+| `method_comparison.md` | How the interpolation methods are compared: scripts, metrics, what each method does wrong |
+| `interpolation_choice.md` | The write-up: which method the dome uses and why, with tables and figures |
+| `literature_sampling.md` | Literature review: how many samples a sparse dome needs |
+| `literature_interpolation.md` | Literature review: interpolation methods for a sparse scalar dome |
+| `Note on 05-Nov-2026.md`, `Note on 06-Nov-2026.md` | What changed on those days, by function |
+| `figures/` | Figures the write-up uses |
+
+Start with `interface.md` if you work on the nodes, `method_comparison.md` if you work on the processing.
