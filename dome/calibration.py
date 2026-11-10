@@ -3,7 +3,7 @@
 # each node, or equal illumination as a first check) is up to the lab; this only needs the numbers.
 import numpy as np
 
-from backend.fake import total_power_db
+from dome.detector import total_power_db
 
 
 # offset = measured minus expected (dB) for every node that is in both the frame and `expected_db`
