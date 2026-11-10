@@ -66,3 +66,15 @@ def test_sweep_nodes(tmp_path):
     assert len(rows) == 2 * 4 * 2 and (tmp_path / "nodes_horn.png").exists()
     rbf30 = {int(x["calibrated"]): float(x["rms_mean"]) for x in rows if x["method"] == "RBF" and x["nodes"] == "30"}
     assert rbf30[1] < rbf30[0]  # calibration removes the 2 dB node errors
+
+
+# The advisor reads the sweep's curves: a 30-degree beam needs a few tens of nodes with RBF, a 13-degree array is out of reach
+def test_advise():
+    out = subprocess.run([sys.executable, "hub/advise.py", "--beamwidth", "30", "--error", "1"], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    n = int(out.stdout.split("about ")[1].split(" ")[0])
+    assert 15 <= n <= 60 and "uncalibrated: not reached" in out.stdout
+    out = subprocess.run([sys.executable, "hub/advise.py", "--aperture", "4.6", "--error", "1"], capture_output=True, text=True)
+    assert "not reached" in out.stdout and "narrower" in out.stdout
+    out = subprocess.run([sys.executable, "hub/advise.py", "--error", "1"], capture_output=True, text=True)
+    assert out.returncode != 0 and "exactly one" in out.stderr
