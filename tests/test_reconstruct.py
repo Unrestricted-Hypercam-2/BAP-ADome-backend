@@ -64,12 +64,16 @@ def test_fake_beam_error(method):
     assert rms_error_db(est, beam_db(gt, gp, 30, 45, 20), gt, theta_max=60) < 2.5
 
 
-# Error metric: identical patterns give 0, a constant 3 dB offset gives 3
+# Error metric: identical patterns give 0, a constant 3 dB offset gives 3; restricted to the main lobe it ignores
+# an error placed where the truth is 30 dB down
 def test_rms_error():
-    gt, _ = hemisphere_grid(10)
+    gt, gp = hemisphere_grid(10)
     a = np.full(gt.shape, -10.0)
     assert rms_error_db(a, a, gt) == 0
     assert rms_error_db(a + 3, a, gt) == pytest.approx(3)
+    truth = beam_db(gt, gp, 0, 0, 20)
+    est = truth + 5 * (truth < -30)
+    assert rms_error_db(est, truth, gt) > 1 and rms_error_db(est, truth, gt, above_db=20) == 0
 
 
 # Linear error: identical patterns give 0; +3 dB on a -10 dB field is 0.1 * (10^0.3 - 1) = 0.0995 of peak power

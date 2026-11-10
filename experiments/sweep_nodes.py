@@ -41,7 +41,8 @@ for name in args.types:
     pattern = ANTENNAS[name]
     for n in args.nodes:
         positions = {k: grid[k] for k in uniform_subset(grid, n)}
-        err = {(m, cal): {"rms": [], "level": [], "peak": [], "hpbw": []} for m in CANDIDATES for cal in (False, True)}
+        err = {(m, cal): {"rms": [], "lobe": [], "level": [], "peak": [], "hpbw": []} for m in CANDIDATES for cal in (False, True)}
+        L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the Slepian fit grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
             truth = pattern(GT, GP, t0, p0)
             expected = {k: float(pattern(t, f, t0, p0)) for k, (t, f) in positions.items()}  # true level at every node, for the calibration frame
@@ -58,17 +59,18 @@ for name in args.types:
                 for m, f in CANDIDATES.items():
                     for cal in (False, True):
                         vals = raw - [offsets[r["pogo_ID"]] for r in located] if cal else raw  # same conversion as the pipeline, on this grid
-                        est = f(th, ph, vals, GT, GP)
+                        est = f(th, ph, vals, GT, GP, L=L) if m == "Slepian" else f(th, ph, vals, GT, GP)
                         err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT, theta_max=args.theta_max))
+                        err[(m, cal)]["lobe"].append(rms_error_db(est, truth, GT, theta_max=args.theta_max, above_db=20))  # main lobe only
                         err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=args.theta_max)))  # error level re peak, dB
                         err[(m, cal)]["peak"].append(peak_error(est, truth, GT, GP)[0])
                         err[(m, cal)]["hpbw"].append(beamwidth_deg(est, GT, GP) - beamwidth_deg(truth, GT, GP))
         for (m, cal), e in err.items():
             rows.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal),
                          **{f"{k}_mean": float(np.mean(v)) for k, v in e.items()}, **{f"{k}_std": float(np.std(v)) for k, v in e.items()}})
-        best = min((r for r in rows if r["type"] == name and r["nodes"] == n and r["calibrated"]), key=lambda r: r["rms_mean"])
-        print(f"{name:6} {n:4d} nodes: best calibrated {best['method']:9} {best['rms_mean']:.2f} dB; "
-              + "  ".join(f"{m} {err[(m, True)]['rms'] and np.mean(err[(m, True)]['rms']):.2f}/{np.mean(err[(m, False)]['rms']):.2f}" for m in CANDIDATES))
+        best = min((r for r in rows if r["type"] == name and r["nodes"] == n and r["calibrated"]), key=lambda r: r["lobe_mean"])
+        print(f"{name:6} {n:4d} nodes: best main-lobe {best['method']:9} {best['lobe_mean']:.2f} dB; "
+              + "  ".join(f"{m} {np.mean(err[(m, True)]['lobe']):.2f}/{np.mean(err[(m, False)]['lobe']):.2f}" for m in CANDIDATES))
 
 with open(args.out / "nodes_sweep.csv", "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
@@ -81,10 +83,10 @@ for name in args.types:
         for cal, ls in ((True, "-"), (False, "--")):
             sel = sorted((r for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] == int(cal)), key=lambda r: r["nodes"])
             x = [r["nodes"] for r in sel]
-            axes[0].plot(x, [r["rms_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2, label=f"{m}{'' if cal else ' (uncalibrated)'}")
+            axes[0].plot(x, [r["lobe_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2, label=f"{m}{'' if cal else ' (uncalibrated)'}")
             axes[1].plot(x, [r["level_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
             axes[2].plot(x, [r["peak_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
-    axes[0].set_ylabel(f"RMS error in dB, theta <= {args.theta_max:g}"); axes[1].set_ylabel("error level re peak, dB"); axes[2].set_ylabel("peak direction error, deg")
+    axes[0].set_ylabel("main-lobe RMS error, dB (truth within 20 dB of peak)"); axes[1].set_ylabel("error level re peak, dB"); axes[2].set_ylabel("peak direction error, deg")
     for ax in axes:
         ax.set_xlabel("nodes, evenly spread"); ax.set_xscale("log"); ax.set_xticks(args.nodes); ax.set_xticklabels(args.nodes); ax.grid(alpha=0.3)
     axes[0].axhline(1.0, color="k", lw=0.8, alpha=0.5)
@@ -93,11 +95,12 @@ for name in args.types:
     fig.savefig(args.out / f"nodes_{name}.png", dpi=120); plt.close(fig)
 
 # the guideline table: smallest node count at which the calibrated error is below 1 dB, per type and method
-print("\nnodes needed for RMS < 1 dB, calibrated (- = not reached):")
-print(f"{'type':8}" + "".join(f"{m:>11}" for m in CANDIDATES))
-for name in args.types:
-    line = f"{name:8}"
-    for m in CANDIDATES:
-        ok = [r["nodes"] for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] and r["rms_mean"] < 1.0]
-        line += f"{min(ok) if ok else '-':>11}"
-    print(line)
+for key, label in (("lobe_mean", "main-lobe RMS < 1 dB"), ("level_mean", "error level < -20 dB re peak")):
+    print(f"\nnodes needed for {label}, calibrated (- = not reached):")
+    print(f"{'type':8}" + "".join(f"{m:>11}" for m in CANDIDATES))
+    for name in args.types:
+        line = f"{name:8}"
+        for m in CANDIDATES:
+            ok = [r["nodes"] for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] and r[key] < (1.0 if key == "lobe_mean" else -20.0)]
+            line += f"{min(ok) if ok else '-':>11}"
+        print(line)

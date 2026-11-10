@@ -12,9 +12,12 @@ def hemisphere_grid(step=2):
     return np.meshgrid(theta, phi, indexing="ij")
 
 
-# Area-weighted RMS error in dB over theta <= theta_max, both patterns clipped to the plot floor
-def rms_error_db(estimate, truth, theta, floor=-40, theta_max=90):
+# Area-weighted RMS error in dB over theta <= theta_max, both patterns clipped to the plot floor; with `above_db`
+# only where the true pattern is within that many dB of its peak, i.e. the main lobe
+def rms_error_db(estimate, truth, theta, floor=-40, theta_max=90, above_db=None):
     w = np.sin(np.radians(theta)) * (theta <= theta_max)  # grid cells shrink towards the top
+    if above_db is not None:
+        w = w * (truth >= np.max(truth) - above_db)
     d = np.maximum(estimate, floor) - np.maximum(truth, floor)
     return float(np.sqrt(np.sum(w * d**2) / np.sum(w)))
 
