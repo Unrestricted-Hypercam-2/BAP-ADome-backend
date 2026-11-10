@@ -1,5 +1,5 @@
-# Synthetic data for testing without hardware: test beam shapes (cos^n, Airy), a generator that produces
-# measurement frames in the hub's format from any pattern, and synthetic slot layouts for the node-count sweeps.
+# Synthetic data for testing without hardware: beam shapes (cos^n, Airy), frames in the hub's format from any pattern,
+# and synthetic slot layouts for the node-count sweeps.
 import numpy as np
 from scipy.special import j1
 
