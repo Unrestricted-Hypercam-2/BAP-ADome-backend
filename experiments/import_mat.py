@@ -1,14 +1,14 @@
 # Store old-dome .mat frames (valuesdB, 2 x 36 in dBm) as sessions in the database, one session per file, e.g.
-#   python scripts/import_mat.py data/old_dome/*.mat
+#   python experiments/import_mat.py measurements/old_dome/*.mat
 # Afterwards: hub.py sessions, hub.py reprocess --session N --frame 1 --cut
 import argparse
 from pathlib import Path
 
 from scipy.io import loadmat
 
-from backend.fake import dbm_to_counts  # the pipeline converts counts to dBm, so dBm goes in as the matching counts
-from backend.positions import load_positions
-from backend.storage import Storage
+from dome.synthetic import dbm_to_counts  # the pipeline converts counts to dBm, so dBm goes in as the matching counts
+from dome.positions import load_positions
+from dome.storage import Storage
 
 
 # One .mat file to the hub's frame dict; sensor i of the file is pogo_id i + 1
@@ -21,7 +21,7 @@ def frame_from_mat(path):
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("files", nargs="+")
-    p.add_argument("--positions", default="config/slots_old36.csv")
+    p.add_argument("--positions", default="slot_tables/slots_old36.csv")
     p.add_argument("--db", default="measurements.db")
     args = p.parse_args()
     positions = load_positions(args.positions)
