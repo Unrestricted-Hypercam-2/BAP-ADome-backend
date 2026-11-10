@@ -1,20 +1,21 @@
 # Reconstruct a fake pattern with every method on the same measurement, show the patterns (dB), the error
 # maps (linear, peak = 1) and a cut through the peak, and print an error table with the fit time per method, e.g.
-#   python scripts/compare_methods.py --pattern airy --theta0 30 --phi0 45 --missing 3 17
+#   python experiments/compare_methods.py --pattern airy --theta0 30 --phi0 45 --missing 3 17
 import argparse
 from time import perf_counter
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from backend.evaluate import METRICS, case_errors
-from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
-from backend.plot import plot_cut, plot_dome
-from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid, rms_error_db, rms_error_lin
+from dome.evaluate import METRICS, case_errors
+from dome.detector import total_power_db
+from dome.synthetic import airy_db, beam_db, synthetic_frame
+from dome.plot import plot_cut, plot_dome
+from dome.positions import load_positions, locate
+from dome.reconstruct import METHODS, PAD_DB, hemisphere_grid, rms_error_db, rms_error_lin
 
 p = argparse.ArgumentParser()
-p.add_argument("--positions", default="config/slots_old36.csv")
+p.add_argument("--positions", default="slot_tables/slots_old36.csv")
 p.add_argument("--pattern", choices=["cos", "airy"], default="cos", help="cos^n beam (no sidelobes) or Airy (sidelobes at -17.6 dB)")
 p.add_argument("--theta0", type=float, default=30)
 p.add_argument("--phi0", type=float, default=45)
@@ -35,7 +36,7 @@ if args.pattern == "cos":
 else:
     pattern = lambda t, p: airy_db(t, p, args.theta0, args.phi0, args.ka)
 
-data = fake_measurement(positions, noise_db=args.noise, missing=args.missing, pattern=pattern)
+data = synthetic_frame(positions, noise_db=args.noise, missing=args.missing, pattern=pattern)
 located, _ = locate(data, positions)
 th = np.array([r["theta_deg"] for r in located])
 ph = np.array([r["phi_deg"] for r in located])
