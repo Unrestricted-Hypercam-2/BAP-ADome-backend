@@ -22,7 +22,7 @@ from dome.calibration import equal_expected, offsets_from_frame
 from dome.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
 from dome.plot import draw_frame, plot_cut, save_frame
 from dome.positions import load_active, load_positions
-from dome.reconstruct import METHODS
+from dome.metrics import METHODS
 from dome.storage import Storage
 
 BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, linear, slepian, lobe_rbf

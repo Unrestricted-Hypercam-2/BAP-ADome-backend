@@ -9,7 +9,7 @@ from dome.evaluate import METRICS, case_errors
 from dome.detector import total_power_db
 from dome.synthetic import airy_db, beam_db, synthetic_frame
 from dome.positions import load_positions, locate
-from dome.reconstruct import METHODS, PAD_DB, hemisphere_grid
+from dome.metrics import METHODS, PAD_DB, hemisphere_grid
 
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="slot_tables/slots_old36.csv")

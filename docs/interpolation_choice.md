@@ -7,7 +7,7 @@ antenna unless stated; the check on two real frames from the old dome is in the 
 
 The dome samples an antenna's radiation pattern at a few dozen fixed points on a hemisphere, and the backend has to
 turn those points into a continuous pattern. Four methods were implemented with the same call signature in
-`dome/reconstruct.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
+`dome/metrics.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
 rotating the pole away), a C1 cubic on a spherical triangulation (Stripy), a thin-plate-spline radial basis function
 on the unit sphere (RBF), and a regularised spherical-harmonic fit of degree 6 (SH fit). "Better" is judged the way an
 antenna engineer would: error where the dome has slots, the position and level of the peak, the half-power beamwidth,
@@ -67,7 +67,7 @@ error grows more slowly with missing nodes than the others.
 
 ## Verdict
 
-**RBF is the default reconstruction method** (`rbf` in `dome/reconstruct.py`, used by `process_frame`).
+**RBF is the default reconstruction method** (`rbf` in `dome/metrics.py`, used by `process_frame`).
 
 - It has the lowest error on every cos beam and on the sharper Airy beam, the best peak position and level by a clear
   margin, and the lowest leave-one-out error, which is the number that can be checked on real data.

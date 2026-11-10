@@ -53,7 +53,7 @@ def test_reprocessing_matches_direct(store):
     from dome.detector import total_power_db
     from dome.synthetic import synthetic_frame
     from dome.positions import load_positions, locate
-    from dome.reconstruct import hemisphere_grid, rbf
+    from dome.metrics import hemisphere_grid, rbf
     positions = load_positions("slot_tables/slots_old36.csv")
     data = synthetic_frame(positions, 30, 45, missing=[3, 17])
     session = store.new_session(positions, set(positions), note="e2e")

@@ -7,10 +7,9 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from dome.detector import total_power_db
-from dome.synthetic import beam_db, synthetic_frame
-from dome.layouts import candidate_grid, nonuniform_subset, uniform_subset
+from dome.synthetic import beam_db, candidate_grid, nonuniform_subset, synthetic_frame, uniform_subset
 from dome.positions import load_positions, locate
-from dome.reconstruct import METHODS, hemisphere_grid, rms_error_db, sh_fit
+from dome.metrics import METHODS, hemisphere_grid, rms_error_db, sh_fit
 
 p = argparse.ArgumentParser()
 p.add_argument("--n", type=float, default=20, help="beam sharpness (cos^n)")

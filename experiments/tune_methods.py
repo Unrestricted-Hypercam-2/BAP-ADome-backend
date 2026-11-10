@@ -1,7 +1,7 @@
 # Tune each method's own knobs on a held-out set of beam directions (22 degrees in azimuth away from the directions
 # sweep_methods and sweep_curves evaluate on), so every method is treated the same before they are compared, e.g.
 #   python experiments/tune_methods.py --seeds 2
-# Prints the best setting per method and the top three; copy the winners into the defaults in dome/reconstruct.py.
+# Prints the best setting per method and the top three; copy the winners into the defaults in dome/metrics.py.
 import argparse
 import itertools
 
@@ -10,7 +10,7 @@ import numpy as np
 from dome.detector import total_power_db
 from dome.synthetic import airy_db, beam_db, synthetic_frame
 from dome.positions import load_positions, locate
-from dome.reconstruct import METHODS, hemisphere_grid, rms_error_db
+from dome.metrics import METHODS, hemisphere_grid, rms_error_db
 
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="slot_tables/slots_old36.csv")

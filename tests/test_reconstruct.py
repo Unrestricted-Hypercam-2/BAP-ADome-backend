@@ -5,7 +5,7 @@ import pytest
 from dome.detector import total_power_db
 from dome.synthetic import beam_db, synthetic_frame
 from dome.positions import load_positions, locate
-from dome.reconstruct import METHODS, cubic_old, hemisphere_grid, linear, lobe_rbf, slepian, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
+from dome.metrics import METHODS, cubic_old, hemisphere_grid, linear, lobe_rbf, slepian, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
 
 ALL = list(METHODS.values())
 INTERPOLATORS = [(linear, 1e-6), (cubic_old, 1e-6), (rbf, 1e-6)]  # reproduce the samples; the fits smooth
@@ -93,7 +93,7 @@ def test_peak_error():
 # Leave-one-out: a flat field is predicted exactly from the other points, a smooth -20..-10 dB pattern within 1.5 dB RMS (old cubic: nearest-neighbour fallback on hull nodes)
 @pytest.mark.parametrize("method", ALL)
 def test_loo_misses(dome, method):
-    from dome.reconstruct import loo_misses
+    from dome.metrics import loo_misses
     flat = loo_misses(method, dome[0], dome[1], np.full(36, -12.0), pad_db=None)
     assert flat.shape == (36,)
     if method is not slepian:  # see test_constant_field
@@ -104,7 +104,7 @@ def test_loo_misses(dome, method):
 
 # Half-power beamwidth: cos^20 drops 3 dB at acos(0.5^(1/20)) = 15.0 degrees from the axis, so HPBW = 30
 def test_beamwidth_deg():
-    from dome.reconstruct import beamwidth_deg
+    from dome.metrics import beamwidth_deg
     gt, gp = hemisphere_grid(1)
     assert beamwidth_deg(beam_db(gt, gp, 0, 0, 20), gt, gp) == pytest.approx(30, abs=1.5)
     assert beamwidth_deg(beam_db(gt, gp, 40, 90, 20), gt, gp) == pytest.approx(30, abs=1.5)  # same beam, tilted
@@ -114,7 +114,7 @@ def test_beamwidth_deg():
 # 40 degrees out sits outside the main lobe; truth's highest level out there is the -20..-22 dB boundary cell (2 degree
 # grid, 1.15 dB/deg slope), so a -15 dB bump reads about +6 dB, and raising it by 5 dB raises the error by exactly 5
 def test_sidelobe_error():
-    from dome.reconstruct import sidelobe_error
+    from dome.metrics import sidelobe_error
     gt, gp = hemisphere_grid(2)
     truth = beam_db(gt, gp, 0, 0, 20)
     assert sidelobe_error(truth, truth, gt, gp) == 0
@@ -146,5 +146,5 @@ def test_lobe_rbf(dome):
     p = fit_lobe(dome[0], dome[1], v)
     assert abs(p[0] - 30) < 1 and abs((p[1] - 45 + 180) % 360 - 180) < 1 and abs(p[3] - 20) < 1
     truth = beam_db(gt, gp, 30, 45, 20)
-    from dome.reconstruct import rbf
+    from dome.metrics import rbf
     assert rms_error_db(lobe_rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) <= rms_error_db(rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) + 1e-6

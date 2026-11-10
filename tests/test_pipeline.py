@@ -7,7 +7,7 @@ from dome.synthetic import beam_db, synthetic_frame
 from dome.pipeline import process_frame, reconstruct_frame, reprocess_frame
 from dome.plot import plot_dome
 from dome.positions import load_positions
-from dome.reconstruct import cubic_old, peak_error
+from dome.metrics import cubic_old, peak_error
 from dome.storage import Storage
 
 matplotlib.use("Agg")
@@ -84,7 +84,7 @@ def test_average_frames(positions):
 def test_plot_cut(positions):
     import matplotlib.pyplot as plt
     from dome.plot import plot_cut
-    from dome.reconstruct import rbf
+    from dome.metrics import rbf
     out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20, noise_db=0), positions, set(positions))
     th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
     fig, ax = plt.subplots()

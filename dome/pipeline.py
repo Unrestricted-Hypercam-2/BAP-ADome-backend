@@ -4,7 +4,7 @@ import numpy as np
 
 from dome.detector import total_power_db  # placeholder constants until subgroup 2 gives the measured curve
 from dome.positions import check_frame, locate
-from dome.reconstruct import hemisphere_grid, rbf
+from dome.metrics import hemisphere_grid, rbf
 
 GRID_STEP = 2  # degrees, the reconstruction grid
 

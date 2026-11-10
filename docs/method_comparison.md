@@ -1,6 +1,6 @@
 # Why one interpolation method beats another
 
-How the four reconstruction methods in `dome/reconstruct.py` are compared, what each number means, and what
+How the four reconstruction methods in `dome/metrics.py` are compared, what each number means, and what
 each method does wrong. All scripts run on fake data from `dome/synthetic.py` on the old 36 slots unless told otherwise.
 
 ## Scripts

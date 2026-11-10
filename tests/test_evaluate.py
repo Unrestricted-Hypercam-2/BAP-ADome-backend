@@ -4,7 +4,7 @@ import numpy as np
 from dome.evaluate import METRICS, case_errors
 from dome.synthetic import beam_db
 from dome.positions import load_positions
-from dome.reconstruct import hemisphere_grid, rbf
+from dome.metrics import hemisphere_grid, rbf
 
 
 # One method on one noise-free case: every metric is present and finite, the estimate has the grid's shape,
