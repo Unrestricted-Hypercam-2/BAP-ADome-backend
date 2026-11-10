@@ -1,15 +1,16 @@
 # Fake a measurement on the old 36 positions and plot it, e.g.
-#   python scripts/demo_fake.py --theta0 30 --phi0 45 --missing 3 17 --active-file config/active_example.csv
+#   python experiments/demo_fake.py --theta0 30 --phi0 45 --missing 3 17 --active-file slot_tables/active_example.csv
 import argparse
 
 import matplotlib.pyplot as plt
 
-from backend.fake import fake_measurement, total_power_db
-from backend.plot import plot_points
-from backend.positions import check_frame, load_active, load_positions, locate
+from dome.detector import total_power_db
+from dome.synthetic import synthetic_frame
+from dome.plot import plot_points
+from dome.positions import check_frame, load_active, load_positions, locate
 
 p = argparse.ArgumentParser()
-p.add_argument("--positions", default="config/slots_old36.csv")
+p.add_argument("--positions", default="slot_tables/slots_old36.csv")
 p.add_argument("--theta0", type=float, default=0, help="beam direction")
 p.add_argument("--phi0", type=float, default=0)
 p.add_argument("--n", type=float, default=20, help="beam sharpness (cos^n)")
@@ -23,7 +24,7 @@ if args.active_file:
     active = load_active(args.active_file, positions)
 else:
     active = set(positions) if args.active is None else set(args.active)
-data = fake_measurement(positions, args.theta0, args.phi0, args.n, missing=args.missing, active=active)
+data = synthetic_frame(positions, args.theta0, args.phi0, args.n, missing=args.missing, active=active)
 located, unknown = locate(data, positions)
 received, missing, unexpected = check_frame(data, active)
 print(f"received {len(received)}, missing {missing}, unexpected {unexpected}, unknown position {unknown}")
