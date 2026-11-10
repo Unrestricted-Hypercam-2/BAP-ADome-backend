@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.interpolate import griddata
 
-from dome.methods._common import PAD_DB, _rotated_angles, _with_horizon_pad
+from dome.interpolation._common import PAD_DB, _rotated_angles, _with_horizon_pad
 
 
 # Python version of the old MATLAB method: horizon padding, rotate away from the pole, cubic griddata
