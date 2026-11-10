@@ -3,25 +3,25 @@ import matplotlib
 import numpy as np
 import pytest
 
-from backend.fake import beam_db, fake_measurement
-from backend.pipeline import process_frame, reconstruct_frame, reprocess_frame
-from backend.plot import plot_dome
-from backend.positions import load_positions
-from backend.reconstruct import cubic_old, peak_error
-from backend.storage import Storage
+from dome.synthetic import beam_db, synthetic_frame
+from dome.pipeline import process_frame, reconstruct_frame, reprocess_frame
+from dome.plot import plot_dome
+from dome.positions import load_positions
+from dome.reconstruct import cubic_old, peak_error
+from dome.storage import Storage
 
 matplotlib.use("Agg")
 
 
 @pytest.fixture(scope="module")
 def positions():
-    return load_positions("config/slots_old36.csv")
+    return load_positions("slot_tables/slots_old36.csv")
 
 
 # A frame with two silent nodes: they are reported missing, the raw data is stored, the beam comes out where it was
 def test_process_frame(positions, tmp_path):
     active = set(positions)
-    data = fake_measurement(positions, 30, 45, 20, missing=[3, 17])
+    data = synthetic_frame(positions, 30, 45, 20, missing=[3, 17])
     store = Storage(tmp_path / "t.db")
     session = store.new_session(positions, active)
     out = process_frame(data, positions, active, store, session, frame_id=1)
@@ -38,7 +38,7 @@ def test_process_frame(positions, tmp_path):
 def test_reprocess_frame(positions, tmp_path):
     store = Storage(tmp_path / "t.db")
     session = store.new_session(positions, set(positions))
-    live = process_frame(fake_measurement(positions, 30, 45, 20), positions, set(positions), store, session, 7)
+    live = process_frame(synthetic_frame(positions, 30, 45, 20), positions, set(positions), store, session, 7)
     again = reprocess_frame(store, session, 7)
     assert np.array_equal(again["pattern"], live["pattern"])
     other = reprocess_frame(store, session, 7, method=cubic_old)
@@ -55,7 +55,7 @@ def test_reconstruct_frame_empty(positions):
 # Dome plot draws without error and returns the mesh for a colorbar
 def test_plot_dome(positions):
     import matplotlib.pyplot as plt
-    out = reconstruct_frame(fake_measurement(positions, 30, 45, 20), positions, set(positions))
+    out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20), positions, set(positions))
     ax = plt.figure().add_subplot(projection="polar")
     mesh = plot_dome(ax, out["theta"], out["phi"], out["pattern"], points=(out["point_theta"], out["point_phi"]))
     assert mesh is not None
@@ -65,10 +65,10 @@ def test_plot_dome(positions):
 # Mean of 8 noisy frames: closer to the noise-free frame than any single one, spread per node about the noise,
 # a node that skipped one frame is averaged over the other seven
 def test_average_frames(positions):
-    from backend.fake import total_power_db
-    from backend.pipeline import average_frames
-    frames = [fake_measurement(positions, 30, 45, 20, noise_db=0.5, seed=s, missing=[3] if s == 0 else []) for s in range(8)]
-    clean = fake_measurement(positions, 30, 45, 20, noise_db=0)
+    from dome.detector import total_power_db
+    from dome.pipeline import average_frames
+    frames = [synthetic_frame(positions, 30, 45, 20, noise_db=0.5, seed=s, missing=[3] if s == 0 else []) for s in range(8)]
+    clean = synthetic_frame(positions, 30, 45, 20, noise_db=0)
     mean, spread = average_frames(frames)
     assert set(mean) == set(clean) and set(spread) == set(clean)
     truth = total_power_db([clean[p] for p in clean])
@@ -83,9 +83,9 @@ def test_average_frames(positions):
 # and the measured points near that plane are drawn
 def test_plot_cut(positions):
     import matplotlib.pyplot as plt
-    from backend.plot import plot_cut
-    from backend.reconstruct import rbf
-    out = reconstruct_frame(fake_measurement(positions, 30, 45, 20, noise_db=0), positions, set(positions))
+    from dome.plot import plot_cut
+    from dome.reconstruct import rbf
+    out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20, noise_db=0), positions, set(positions))
     th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
     fig, ax = plt.subplots()
     plot_cut(ax, {"RBF": lambda qt, qp: rbf(th, ph, v, qt, qp)}, th, ph, v, phi0=45)
