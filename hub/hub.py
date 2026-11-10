@@ -1,12 +1,12 @@
 # Command line for the hub: find nodes, measure one frame, run the live loop, list sessions, reprocess a stored frame.
 # Every frame that draws is saved as a PNG in --out (default out/); --show also opens it on screen. Examples:
-#   python scripts/hub.py find-nodes
-#   python scripts/hub.py measure --active config/active_example.csv --show
-#   python scripts/hub.py live
-#   python scripts/hub.py sessions
-#   python scripts/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
-#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, stripy_cubic
-#   python scripts/hub.py reprocess --session 1 --frame <frame id> --cut            # also a cut through the peak, second PNG
+#   python hub/hub.py find-nodes
+#   python hub/hub.py measure --active slot_tables/active_example.csv --show
+#   python hub/hub.py live
+#   python hub/hub.py sessions
+#   python hub/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
+#   python hub/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, linear, slepian, lobe_rbf
+#   python hub/hub.py reprocess --session 1 --frame <frame id> --cut            # also a cut through the peak, second PNG
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
 import csv
@@ -18,14 +18,14 @@ import numpy as np
 
 import mqtt_find_nodes
 import mqtt_measure
-from backend.calibration import equal_expected, offsets_from_frame
-from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
-from backend.plot import draw_frame, plot_cut, save_frame
-from backend.positions import load_active, load_positions
-from backend.reconstruct import METHODS
-from backend.storage import Storage
+from dome.calibration import equal_expected, offsets_from_frame
+from dome.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
+from dome.plot import draw_frame, plot_cut, save_frame
+from dome.positions import load_active, load_positions
+from dome.reconstruct import METHODS
+from dome.storage import Storage
 
-BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, stripy_cubic
+BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, linear, slepian, lobe_rbf
 LABEL = {f.__name__: name for name, f in METHODS.items()}  # back to the display name, for the chart colours
 
 
@@ -179,7 +179,7 @@ def cmd_reprocess(args):
 
 common = argparse.ArgumentParser(add_help=False)  # flags every verb takes, given after the verb
 common.add_argument("--broker", default="localhost")
-common.add_argument("--positions", default="config/slots_old36.csv", help="slot table CSV")
+common.add_argument("--positions", default="slot_tables/slots_old36.csv", help="slot table CSV")
 common.add_argument("--active", help="CSV of pogo IDs holding a node; default: ask the network with find-nodes")
 common.add_argument("--db", default="measurements.db")
 common.add_argument("--out", type=Path, default=Path("out"), help="folder for the PNGs")
