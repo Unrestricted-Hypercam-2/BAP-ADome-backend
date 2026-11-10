@@ -1,4 +1,4 @@
-# What changed on 11 November
+# Advisor: how many nodes the dome needs
 
 ## Repository layout
 

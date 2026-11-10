@@ -8,7 +8,7 @@
 | `interpolation_choice.md` | The write-up: which method the dome uses and why, with tables and figures |
 | `literature_sampling.md` | Literature review: how many samples a sparse dome needs |
 | `literature_interpolation.md` | Literature review: interpolation methods for a sparse scalar dome |
-| `Note on 11-Nov-2026.md` | What changed on that day, by function |
+| `Advisor.md` | The sampling study and the advisor: how many nodes the dome needs per antenna type, with the figures and the table |
 | `figures/` | Figures the write-up uses |
 
 Start with `interface.md` if you work on the nodes, `method_comparison.md` if you work on the processing.
