@@ -5,22 +5,22 @@ import sys
 import matplotlib
 import pytest
 
-from backend.fake import fake_measurement
-from backend.positions import load_positions
-from backend.storage import Storage
+from dome.synthetic import synthetic_frame
+from dome.positions import load_positions
+from dome.storage import Storage
 
 matplotlib.use("Agg")
-HUB = ["scripts/hub.py"]
+HUB = ["hub/hub.py"]
 
 
 # A database with one session holding two fake frames
 @pytest.fixture
 def db(tmp_path):
-    pos = load_positions("config/slots_old36.csv")
+    pos = load_positions("slot_tables/slots_old36.csv")
     store = Storage(tmp_path / "t.db")
     session = store.new_session(pos, set(pos), "test")
-    store.add_frame(session, 7, fake_measurement(pos, 30, 45, 20))
-    store.add_frame(session, 8, fake_measurement(pos, 0, 0, 20, missing=[3]))
+    store.add_frame(session, 7, synthetic_frame(pos, 30, 45, 20))
+    store.add_frame(session, 8, synthetic_frame(pos, 0, 0, 20, missing=[3]))
     return tmp_path / "t.db"
 
 
@@ -47,10 +47,10 @@ def test_reprocess_unknown_frame(db):
 
 
 def test_empty_frame_not_stored(tmp_path):
-    sys.path.insert(0, "scripts")
+    sys.path.insert(0, "experiments" if "import_mat" in __file__ else "hub")
     sys.argv = ["hub", "sessions", "--db", str(tmp_path / "e.db")]  # hub.py parses argv at import; 'sessions' is harmless
     import hub
-    pos = load_positions("config/slots_old36.csv")
+    pos = load_positions("slot_tables/slots_old36.csv")
     store = Storage(tmp_path / "e.db")
     session = store.new_session(pos, set(pos))
     assert hub.handle_frame({}, 123, pos, set(pos), store, session) is None
