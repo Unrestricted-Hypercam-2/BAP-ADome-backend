@@ -8,7 +8,7 @@
 | `interpolation_choice.md` | The write-up: which method the dome uses and why, with tables and figures |
 | `literature_sampling.md` | Literature review: how many samples a sparse dome needs |
 | `literature_interpolation.md` | Literature review: interpolation methods for a sparse scalar dome |
-| `Note on 06-Nov-2026.md`, `Note on 11-Nov-2026.md` | What changed on those days, by function |
+| `Note on 11-Nov-2026.md` | What changed on that day, by function |
 | `figures/` | Figures the write-up uses |
 
 Start with `interface.md` if you work on the nodes, `method_comparison.md` if you work on the processing.
