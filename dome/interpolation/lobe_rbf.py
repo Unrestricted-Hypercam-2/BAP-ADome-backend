@@ -5,7 +5,7 @@ import numpy as np
 from scipy.optimize import least_squares
 
 from dome.geom import angular_distance
-from dome.methods.rbf import rbf
+from dome.interpolation.rbf import rbf
 
 
 def _lobe(p, theta, phi, floor):  # cos^n lobe in dB, floored at the data's own floor so far-side nodes leave no residual step
