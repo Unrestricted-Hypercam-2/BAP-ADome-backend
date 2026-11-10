@@ -5,8 +5,8 @@ from functools import lru_cache
 
 import numpy as np
 
-from dome.methods._common import PAD_DB, _with_horizon_pad
-from dome.methods.sh_fit import _sh_basis
+from dome.interpolation._common import PAD_DB, _with_horizon_pad
+from dome.interpolation.sh_fit import _sh_basis
 
 
 # Slepian basis for the cap theta <= cap_deg, as columns in spherical-harmonic coefficient space, with their concentration
