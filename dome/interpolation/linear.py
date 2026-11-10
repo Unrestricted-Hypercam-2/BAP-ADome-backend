@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.interpolate import griddata
 
-from dome.methods._common import PAD_DB, _rotated_angles, _with_horizon_pad
+from dome.interpolation._common import PAD_DB, _rotated_angles, _with_horizon_pad
 
 
 def linear(theta, phi, values, q_theta, q_phi, pad_db=PAD_DB):
