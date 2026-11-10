@@ -2,7 +2,7 @@
 import numpy as np
 from scipy.special import sph_harm_y
 
-from dome.methods._common import PAD_DB, _with_horizon_pad
+from dome.interpolation._common import PAD_DB, _with_horizon_pad
 
 
 # Real spherical harmonics up to degree L, one column per (l, m); also returns the degree of each column
