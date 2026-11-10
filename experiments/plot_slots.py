@@ -5,7 +5,7 @@ import sys
 import matplotlib.pyplot as plt
 import numpy as np
 
-from backend.geom import sph2cart
+from dome.geom import sph2cart
 
 
 # Plot all positions from a position CSV on a 3D hemisphere, labelled with their pogo ID
@@ -32,4 +32,4 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "config/slots_old36.csv")
+    main(sys.argv[1] if len(sys.argv) > 1 else "slot_tables/slots_old36.csv")
