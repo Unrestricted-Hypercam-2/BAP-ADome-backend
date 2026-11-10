@@ -31,13 +31,21 @@ p.add_argument("--channel-db", type=float, default=0.5, help="std of the extra e
 p.add_argument("--step", type=float, default=3, help="evaluation grid step, degrees")
 p.add_argument("--theta-max", type=float, default=75, help="outermost slot ring, degrees; errors are scored up to here")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
+p.add_argument("--replot", action="store_true", help="skip the sweep, redraw the figures from the CSV in --out")
 args = p.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
 
 GT, GP = hemisphere_grid(args.step)
 grid = candidate_grid(200, args.theta_max)
-rows = []  # one per (type, nodes, method, calibrated): mean and std over directions x seeds
-for name in args.types:
+rows = []
+if args.replot:
+    rows = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / "nodes_sweep.csv"))]
+    rows = [{**r, "nodes": int(r["nodes"]), "calibrated": int(r["calibrated"])} for r in rows]
+    args.types = [t for t in ANTENNAS if any(r["type"] == t for r in rows)]
+    args.nodes = sorted({r["nodes"] for r in rows})
+    CANDIDATES = {m: None for m in dict.fromkeys(r["method"] for r in rows)}
+  # one per (type, nodes, method, calibrated): mean and std over directions x seeds
+for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
         positions = {k: grid[k] for k in uniform_subset(grid, n)}
@@ -72,29 +80,35 @@ for name in args.types:
         print(f"{name:6} {n:4d} nodes: best main-lobe {best['method']:9} {best['lobe_mean']:.2f} dB; "
               + "  ".join(f"{m} {np.mean(err[(m, True)]['lobe']):.2f}/{np.mean(err[(m, False)]['lobe']):.2f}" for m in CANDIDATES))
 
-with open(args.out / "nodes_sweep.csv", "w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+if not args.replot:
+    with open(args.out / "nodes_sweep.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
-# one figure per type: RMS dB and peak error against nodes, solid = calibrated, dashed = uncalibrated
+# One figure per antenna type, two panels: error in the main lobe and error of the beam direction, against the number
+# of nodes. The four methods with calibration as solid lines, RBF without calibration as the one dashed line.
+TITLE = {"dipole": "Dipole, doughnut pattern", "patch": "Patch antenna, 60 degree beam", "horn": "Horn-like antenna, 30 degree beam",
+         "array": "8 x 8 array, 13 degree beam with sidelobes", "fan": "8 x 2 array, fan beam 13 x 50 degrees"}
 for name in args.types:
-    fig, axes = plt.subplots(1, 3, figsize=(17, 4.5), layout="constrained")
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2), layout="constrained")
+    sel = lambda m, cal: sorted((r for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] == int(cal)), key=lambda r: r["nodes"])
     for m in CANDIDATES:
         color, marker = METHOD_STYLE[m]
-        for cal, ls in ((True, "-"), (False, "--")):
-            sel = sorted((r for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] == int(cal)), key=lambda r: r["nodes"])
-            x = [r["nodes"] for r in sel]
-            axes[0].plot(x, [r["lobe_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2, label=f"{m}{'' if cal else ' (uncalibrated)'}")
-            axes[1].plot(x, [r["level_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
-            axes[2].plot(x, [r["peak_mean"] for r in sel], ls, color=color, marker=marker, ms=5, lw=2)
-    axes[0].set_ylabel("main-lobe RMS error, dB (truth within 20 dB of peak)"); axes[1].set_ylabel("error level re peak, dB"); axes[2].set_ylabel("peak direction error, deg")
-    for ax in axes:
-        ax.set_xlabel("nodes, evenly spread"); ax.set_xscale("log"); ax.set_xticks(args.nodes); ax.set_xticklabels(args.nodes); ax.grid(alpha=0.3)
-    axes[0].axhline(1.0, color="k", lw=0.8, alpha=0.5)
-    axes[0].legend(fontsize=8, ncol=2)
-    fig.suptitle(f"{name}: node gain error {args.node_db} dB, channel error {args.channel_db} dB, noise {args.noise} dB; solid calibrated, dashed not")
-    fig.savefig(args.out / f"nodes_{name}.png", dpi=120); plt.close(fig)
+        c = sel(m, True)
+        ax1.plot([r["nodes"] for r in c], [r["lobe_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
+        ax2.plot([r["nodes"] for r in c], [r["peak_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
+    u = sel("RBF", False)
+    ax1.plot([r["nodes"] for r in u], [r["lobe_mean"] for r in u], "--", color="black", lw=1.2, label="RBF without calibration")
+    ax2.plot([r["nodes"] for r in u], [r["peak_mean"] for r in u], "--", color="black", lw=1.2, label="RBF without calibration")
+    ax1.axhline(1.0, color="gray", lw=1); ax1.text(args.nodes[-1], 1.05, "1 dB target", ha="right", va="bottom", fontsize=9, color="gray")
+    ax1.set_ylabel("RMS error in the main lobe (dB)"); ax2.set_ylabel("Error of the beam direction (degrees)")
+    ax1.set_ylim(0, min(12, ax1.get_ylim()[1])); ax2.set_ylim(0, None)
+    for ax in (ax1, ax2):
+        ax.set_xlabel("Number of nodes, evenly spread over the dome"); ax.set_xscale("log"); ax.set_xticks(args.nodes); ax.set_xticklabels(args.nodes)
+        ax.minorticks_off(); ax.grid(alpha=0.25)
+    ax1.legend(fontsize=9, frameon=False)
+    fig.suptitle(f"{TITLE.get(name, name)}: reconstruction error against number of nodes (with calibration unless stated)", fontsize=11)
+    fig.savefig(args.out / f"nodes_{name}.png", dpi=130); plt.close(fig)
 
-# the guideline table: smallest node count at which the calibrated error is below 1 dB, per type and method
 for key, label in (("lobe_mean", "main-lobe RMS < 1 dB"), ("level_mean", "error level < -20 dB re peak")):
     print(f"\nnodes needed for {label}, calibrated (- = not reached):")
     print(f"{'type':8}" + "".join(f"{m:>11}" for m in CANDIDATES))
