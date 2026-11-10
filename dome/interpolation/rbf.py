@@ -3,7 +3,7 @@ import numpy as np
 from scipy.interpolate import RBFInterpolator
 
 from dome.geom import sph2cart
-from dome.methods._common import _with_horizon_pad
+from dome.interpolation._common import _with_horizon_pad
 
 
 # Thin-plate-spline RBF on the unit sphere (xyz space), no rotation trick needed
