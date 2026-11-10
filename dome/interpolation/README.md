@@ -1,4 +1,4 @@
-# dome/methods
+# dome/interpolation
 
 The interpolation methods. All have the same signature, `method(theta, phi, values, q_theta, q_phi, **kw)`: measured
 angles and dB values in, the pattern on the query grid out. `METHODS` in `__init__.py` is the table the comparison
