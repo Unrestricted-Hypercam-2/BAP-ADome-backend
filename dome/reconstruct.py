@@ -1,8 +1,8 @@
-# Grid, error metrics and leave-one-out for the reconstruction methods, which live one per file in dome/methods.
+# Grid, error metrics and leave-one-out for the reconstruction methods, which live one per file in dome/interpolation.
 import numpy as np
 
 from dome.geom import angular_distance
-from dome.methods import METHODS, PAD_DB, cubic_old, linear, lobe_rbf, rbf, sh_fit, slepian  # re-exported for the scripts and tests
+from dome.interpolation import METHODS, PAD_DB, cubic_old, linear, lobe_rbf, rbf, sh_fit, slepian  # re-exported for the scripts and tests
 
 
 # Regular (theta, phi) grid over the upper hemisphere as two 2D arrays

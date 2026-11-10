@@ -128,7 +128,7 @@ def test_sidelobe_error():
 # Slepian basis: for a hemisphere about half of the (L+1)^2 harmonics are concentrated (Shannon number), and a pattern
 # that is a degree-2 harmonic in dB is recovered by an L=2 Slepian fit, like the plain harmonic fit
 def test_slepian_basis_and_fit(dome):
-    from dome.methods.slepian import _slepian_vectors
+    from dome.interpolation.slepian import _slepian_vectors
     lam, V = _slepian_vectors(6, 90.0)
     assert lam.sum() == pytest.approx(49 / 2, abs=0.05) and abs((lam > 0.5).sum() - 24.5) <= 2  # Shannon number of a hemisphere, with the half-concentrated pair
     gt, gp = hemisphere_grid(5)
@@ -140,7 +140,7 @@ def test_slepian_basis_and_fit(dome):
 # Lobe-residual RBF: on a noise-free cos^20 beam the fitted lobe finds the direction within a degree, and the
 # reconstruction is at least as good as plain RBF where the dome has points
 def test_lobe_rbf(dome):
-    from dome.methods.lobe_rbf import fit_lobe
+    from dome.interpolation.lobe_rbf import fit_lobe
     gt, gp = hemisphere_grid(2)
     v = beam_db(dome[0], dome[1], 30, 45, 20)
     p = fit_lobe(dome[0], dome[1], v)
