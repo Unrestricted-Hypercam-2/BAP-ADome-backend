@@ -1,17 +1,18 @@
 # Average the reconstruction error of every method over many beam directions and noise seeds, in dB and linear,
 # with a paired comparison of every method against the best one, e.g.
-#   python scripts/sweep_methods.py --noise 0.3 --seeds 3
+#   python experiments/sweep_methods.py --noise 0.3 --seeds 3
 import argparse
 
 import numpy as np
 
-from backend.evaluate import METRICS, case_errors
-from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
-from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid
+from dome.evaluate import METRICS, case_errors
+from dome.detector import total_power_db
+from dome.synthetic import airy_db, beam_db, synthetic_frame
+from dome.positions import load_positions, locate
+from dome.reconstruct import METHODS, PAD_DB, hemisphere_grid
 
 p = argparse.ArgumentParser()
-p.add_argument("--positions", default="config/slots_old36.csv")
+p.add_argument("--positions", default="slot_tables/slots_old36.csv")
 p.add_argument("--noise", type=float, default=0.3, help="noise in dB")
 p.add_argument("--seeds", type=int, default=3)
 p.add_argument("--missing", type=int, nargs="*", default=[])
@@ -37,7 +38,7 @@ for shape, pattern in SHAPES.items():
         for (t0, p0) in directions:
             truth = pattern(GT, GP, t0, p0)
             for seed in range(args.seeds):
-                data = fake_measurement(positions, noise_db=args.noise, missing=args.missing, seed=seed,
+                data = synthetic_frame(positions, noise_db=args.noise, missing=args.missing, seed=seed,
                                         pattern=lambda t, p: pattern(t, p, t0, p0))
                 located, _ = locate(data, positions)
                 th = [r["theta_deg"] for r in located]
