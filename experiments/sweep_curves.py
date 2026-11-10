@@ -1,21 +1,22 @@
 # Reconstruction error of every method against one condition that varies, as curves: where the lines cross is the
 # argument for one method over another. The other conditions stay at the sweep_methods defaults, e.g.
-#   python scripts/sweep_curves.py --vary noise
-#   python scripts/sweep_curves.py --vary missing --pattern airy --metrics "RMS dB <=60" "HPBW err deg"
+#   python experiments/sweep_curves.py --vary noise
+#   python experiments/sweep_curves.py --vary missing --pattern airy --metrics "RMS dB <=60" "HPBW err deg"
 # --vary: noise (dB), missing (number of silent nodes, drawn at random per seed), elevation (beam theta0), width (cos^n exponent or Airy ka)
 import argparse
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from backend.evaluate import METRICS, case_errors
-from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
-from backend.plot import METHOD_STYLE
-from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, hemisphere_grid
+from dome.evaluate import METRICS, case_errors
+from dome.detector import total_power_db
+from dome.synthetic import airy_db, beam_db, synthetic_frame
+from dome.plot import METHOD_STYLE
+from dome.positions import load_positions, locate
+from dome.reconstruct import METHODS, hemisphere_grid
 
 p = argparse.ArgumentParser()
-p.add_argument("--positions", default="config/slots_old36.csv")
+p.add_argument("--positions", default="slot_tables/slots_old36.csv")
 p.add_argument("--vary", choices=["noise", "missing", "elevation", "width"], default="noise")
 p.add_argument("--pattern", choices=["cos", "airy"], default="cos")
 p.add_argument("--seeds", type=int, default=3)
@@ -46,7 +47,7 @@ res = {m: {k: np.zeros((len(X), 2)) for k in args.metrics} for m in METHODS}  # 
 for i, x in enumerate(X):
     acc = {m: {k: [] for k in args.metrics} for m in METHODS}
     for pattern, noise, missing, seed in cases(x):
-        located, _ = locate(fake_measurement(positions, noise_db=noise, missing=missing, seed=seed, pattern=pattern), positions)
+        located, _ = locate(synthetic_frame(positions, noise_db=noise, missing=missing, seed=seed, pattern=pattern), positions)
         th = [r["theta_deg"] for r in located]
         ph = [r["phi_deg"] for r in located]
         vals = total_power_db(located)
