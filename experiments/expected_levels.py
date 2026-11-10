@@ -1,14 +1,14 @@
 # Write the expected level per slot for a calibration frame, from a beam pattern with known direction, width and peak, e.g.
-#   python scripts/expected_levels.py --theta0 20 --phi0 214 --n 5 --peak -19.6 > expected_wr28.csv
-#   python scripts/hub.py calibrate --expected expected_wr28.csv
+#   python experiments/expected_levels.py --theta0 20 --phi0 214 --n 5 --peak -19.6 > expected_wr28.csv
+#   python hub/hub.py calibrate --expected expected_wr28.csv
 # Use the datasheet or simulation of the reference antenna to pick n (cos^n) or ka (Airy) and the peak level in dBm.
 import argparse
 
-from backend.fake import airy_db, beam_db
-from backend.positions import load_positions
+from dome.synthetic import airy_db, beam_db
+from dome.positions import load_positions
 
 p = argparse.ArgumentParser()
-p.add_argument("--positions", default="config/slots_old36.csv")
+p.add_argument("--positions", default="slot_tables/slots_old36.csv")
 p.add_argument("--theta0", type=float, required=True, help="beam direction, degrees from the top")
 p.add_argument("--phi0", type=float, required=True)
 p.add_argument("--peak", type=float, required=True, help="level at the beam peak, dBm, as the nodes should read it")
