@@ -77,14 +77,14 @@ class Advisor:
         widths = np.geomspace(width[types[0]], width[types[-1]], 60)
         fig = Figure(figsize=(7.5, 4.6), layout="constrained")
         ax = fig.subplots()
-        for error, color in ((0.5, "#b2182b"), (1.0, "#1baf7a"), (2.0, "#2a78d6")):
+        for error, color in ((0.5, "#0c2340"), (1.0, "#00a6d6"), (2.0, "#ec6842")):  # the page's colours: navy, cyan, orange
             n = [self.needed(method, True, h, error) for h in widths]
             ax.plot(widths, [v if v else np.nan for v in n], color=color, lw=2, label=f"error below {error:g} dB")
         for t in types:
             ax.axvline(width[t], color="gray", lw=0.6, ls=":")
             ax.text(width[t], nodes[-1] * 1.05, t.replace("_", " "), rotation=90, va="top", ha="right", fontsize=8, color="gray")
         if mark and mark[1]:
-            ax.plot(np.clip(mark[0], widths[0], widths[-1]), mark[1], "o", color="black", ms=9, label="your antenna", zorder=5)
+            ax.plot(np.clip(mark[0], widths[0], widths[-1]), mark[1], "o", color="#0c2340", mec="white", mew=1.5, ms=11, label="your antenna", zorder=5)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_yticks(nodes); ax.set_yticklabels(nodes); ax.minorticks_off()
         ticks = [20, 30, 45, 60, 90, 140]; ax.set_xticks(ticks); ax.set_xticklabels(ticks)
         top = ax.secondary_xaxis("top", functions=(lambda h: 60.0 / np.maximum(h, 1e-9), lambda a: 60.0 / np.maximum(a, 1e-9)))
