@@ -19,6 +19,9 @@ import numpy as np
 
 import mqtt_find_nodes
 import mqtt_measure
+import sys
+
+from backend import detector
 from backend.calibration import equal_expected, offsets_from_frame
 from backend.export import export_csv, export_mat
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
@@ -239,4 +242,7 @@ args = p.parse_args()
 if args.command == "calibrate" and bool(args.expected) == args.equal:
     p.error("calibrate needs exactly one of --expected or --equal")
 args.out.mkdir(parents=True, exist_ok=True)
+if detector.PLACEHOLDER and args.command in ("measure", "live", "calibrate", "reprocess", "export"):  # every verb that turns counts into dB
+    print("WARNING: detector constants are placeholders (backend/detector.py). Levels in dB are not real power; "
+          "the shape of the pattern is only right if the true curve is also linear in dB.", file=sys.stderr)
 args.func(args)
