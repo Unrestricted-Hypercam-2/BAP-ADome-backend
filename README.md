@@ -20,6 +20,7 @@ backend/         the processing library: everything the scripts call
   detector.py      ADC counts to dBm and the two-channel sum (placeholder constants until subgroup 2's curve)
   pipeline.py      one frame in, pattern out: store, check, convert, calibrate, reconstruct
   positions.py     slot table, active set, node-to-angle mapping
+  advisor.py       how many nodes an antenna needs, from the sampling study's curves
   calibration.py   per-node offsets from a frame with a known source
   storage.py       SQLite: sessions, raw frames, offsets
   metrics.py       the error measures: RMS in dB and linear, peak direction, beamwidth, sidelobes
@@ -35,6 +36,7 @@ out/             PNGs the hub writes (ignored by git)
 
 ## Run
 
+- `python scripts/advise_page.py`, then open http://127.0.0.1:8050: the advisor, antenna size and acceptable error in, number of nodes out.
 - `python scripts/hub.py <verb> -h`: the hub command line (find-nodes, measure, live, calibrate, sessions, reprocess, export).
 - `python scripts/compare_methods.py`, `sweep_methods.py`, `sweep_curves.py`, `tune_methods.py`: the interpolation
   comparison, explained in `docs/method_comparison.md`. All commands run from the repo root.
