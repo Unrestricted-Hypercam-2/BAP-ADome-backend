@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.advisor import Advisor
+from backend.advisor import OLD_DOME_NODES, Advisor
 
 # The calculation, the same steps as backend/advisor.py: bracket the beamwidth between two reference antennas,
 # blend their error curves, find where the blend drops below the target
@@ -30,6 +30,24 @@ function needed(D, method, cal, hpbw, error) {
   const x0 = Math.log(n[i - 1]), x1 = Math.log(n[i]);
   return Math.round(Math.exp(x0 + (x1 - x0) * (e[i - 1] - error) / (e[i - 1] - e[i])));
 }
+function beamErrors(D, method, hpbw, n) {
+  const [lo, hi, k] = bracket(D, hpbw);
+  if (n === null || lo === "dipole" || hi === "dipole") return null;
+  const x = Math.log(Math.min(Math.max(n, D.nodes[0]), D.nodes[D.nodes.length - 1])), lx = D.nodes.map(Math.log);
+  let j = lx.findIndex(v => v >= x); if (j <= 0) j = 1;
+  const f = (x - lx[j - 1]) / (lx[j] - lx[j - 1]);
+  return [0, 1].map(i => { const row = D.nodes.map((_, q) => (1 - k) * D.params[method][lo][q][i] + k * D.params[method][hi][q][i]); return row[j - 1] + f * (row[j] - row[j - 1]); });
+}
+function narrowest(D, method, nodes, error) {
+  const w1 = Math.log(D.width[D.types[D.types.length - 1]]), w0 = Math.log(D.width[D.types[0]]);
+  let best = null;
+  for (let i = 0; i < 120; i++) {
+    const h = Math.exp(w1 + (w0 - w1) * i / 119), n = needed(D, method, 1, h, error);
+    if (n === null || n > nodes) break;
+    best = h;
+  }
+  return best;
+}
 function advise(D, hpbw, error, method) {
   const reach = {};
   for (const m of D.methods) reach[m] = needed(D, m, 1, hpbw, error);
@@ -41,7 +59,8 @@ function advise(D, hpbw, error, method) {
     const i = D.curves[method].array[1].findIndex(v => v < error);
     array = i < 0 ? false : D.nodes[i];
   }
-  return { calibrated: reach[method], uncalibrated: needed(D, method, 0, hpbw, error),
+  return { beamErrors: beamErrors(D, method, hpbw, reach[method]), oldDome: narrowest(D, method, D.oldDomeNodes, error),
+           calibrated: reach[method], uncalibrated: needed(D, method, 0, hpbw, error),
            lowerBound: hpbw < D.width[D.types[0]] - 0.5, best: best, bestNodes: best ? reach[best] : null,
            array: array, maxNodes: D.nodes[D.nodes.length - 1] };
 }
@@ -76,6 +95,7 @@ input:focus-visible, select:focus-visible { outline:2px solid var(--cyan); outli
 .reading .big { font:600 clamp(2.6rem, 9vw, 4.2rem)/1.05 var(--display); letter-spacing:.01em; margin:6px 0; font-variant-numeric:tabular-nums; }
 .reading .sub { color:var(--soft); font-size:.92rem; }
 .reading.problem { border-left-color:var(--warn); } .reading.problem .big { font-size:1.5rem; color:var(--warn); }
+strong.warn { color:var(--warn); }
 ul { margin:0; padding-left:20px; display:flex; flex-direction:column; gap:5px; max-width:68ch; }
 figure { margin:0; background:var(--panel); border:1px solid var(--rule); padding:12px 8px 6px; }
 figure svg { display:block; width:100%; height:auto; }
@@ -100,6 +120,7 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" inputmode="decimal" value="3"></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" inputmode="decimal" value="28"></div>
 <div><label for="error">Acceptable error (dB)</label><input id="error" inputmode="decimal" value="1"></div>
+<div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="53"></div>
 <div><label for="method">Interpolation method</label><select id="method"></select></div>
 </div>
 <div class="reading" id="reading" role="status" aria-live="polite"></div>
@@ -112,7 +133,7 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <script>
 const D = __DATA__;
 __CORE__
-const LIMITS = { size_cm: [0.01, 1000, "Antenna size"], freq_ghz: [0.1, 300, "Frequency"], error: [0.05, 20, "Acceptable error"] };
+const LIMITS = { size_cm: [0.01, 1000, "Antenna size"], freq_ghz: [0.1, 300, "Frequency"], error: [0.05, 20, "Acceptable error"], distance_cm: [1, 10000, "Distance to the nodes"] };
 const $ = id => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 function el(name, attrs, text) { const e = document.createElementNS(SVG, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; }
@@ -138,6 +159,8 @@ function drawChart(method, mark) {
   svg.append(el("text", { x: (L + W - R) / 2, y: H - 8, "text-anchor": "middle", class: "axis-title" }, "Half-power beamwidth of the antenna (degrees)"));
   svg.append(el("text", { x: (L + W - R) / 2, y: 14, "text-anchor": "middle", class: "axis-title" }, "Antenna aperture (wavelengths)"));
   svg.append(el("text", { x: 14, y: (T + H - B) / 2, "text-anchor": "middle", class: "axis-title", transform: `rotate(-90 14 ${(T + H - B) / 2})` }, "Evenly spread nodes needed"));
+  svg.append(el("line", { x1: L, x2: W - R, y1: y(D.oldDomeNodes), y2: y(D.oldDomeNodes), stroke: "var(--soft)", "stroke-width": 1.2, "stroke-dasharray": "5 4" }));
+  svg.append(el("text", { x: W - R - 6, y: y(D.oldDomeNodes) - 5, "text-anchor": "end" }, "previous dome, " + D.oldDomeNodes + " nodes"));
   const series = [[0.5, "var(--navy)"], [1, "var(--cyan)"], [2, "var(--orange)"]];
   series.forEach(([err, color], s) => {
     let d = "", pen = false;
@@ -169,7 +192,12 @@ function update() {
   reading.children[0].textContent = `To keep the interpolation error in the main beam below ${v.error} dB with ${method}, use`;
   reading.children[1].textContent = head;
   reading.children[2].textContent = `Spread evenly over the dome, with calibration. This antenna has a beamwidth of about ${hpbw.toFixed(0)} degrees and is ${(60 / hpbw).toFixed(1)} wavelengths across.`;
+  const far = 2 * v.size_cm * v.size_cm * v.freq_ghz / 29.9792458;
+  if (far > v.distance_cm) { const li = document.createElement("li"), b = document.createElement("strong"); b.className = "warn"; b.textContent = "Too large for this dome. ";
+    li.append(b, `The far field of this antenna starts at ${far.toFixed(0)} cm and the nodes are at ${v.distance_cm} cm. At this distance the largest antenna is ${Math.sqrt(v.distance_cm * 29.9792458 / v.freq_ghz / 2).toFixed(1)} cm. More nodes do not fix this.`); notes.append(li); }
   const lines = [`Without calibration: ${a.uncalibrated ? "about " + a.uncalibrated + " nodes" : "not reached with up to " + top + " nodes"}.`];
+  if (a.beamErrors) lines.push(`At that number of nodes the beam direction is off by about ${a.beamErrors[0].toFixed(1)} degrees and the beamwidth by about ${a.beamErrors[1].toFixed(1)} degrees.`);
+  if (a.oldDome) lines.push(`The previous dome had ${D.oldDomeNodes} nodes. That reaches this target for beams wider than about ${a.oldDome.toFixed(0)} degrees.`);
   if (a.best) lines.push(`${a.best} needs the fewest nodes here, about ${a.bestNodes}` + (a.best === "Lobe+RBF" ? ", but it assumes the antenna has one clean beam." : "."));
   if (a.lowerBound) lines.push("This beam is narrower than any single-beam antenna in the study, so the number is a lower bound.");
   if (a.array !== null) lines.push("If the antenna is an array with sidelobes: " + (a.array ? `about ${a.array} nodes.` : `not reached with up to ${top} nodes. The dome can still find where such a beam points.`));
@@ -177,7 +205,7 @@ function update() {
   drawChart(method, [hpbw, a.calibrated]);
 }
 for (const m of D.methods) { const o = document.createElement("option"); o.textContent = m; o.selected = m === "RBF"; $("method").append(o); }
-for (const id of ["size_cm", "freq_ghz", "error", "method"]) $(id).addEventListener("input", update);
+for (const id of ["size_cm", "freq_ghz", "error", "distance_cm", "method"]) $(id).addEventListener("input", update);
 update();
 </script>
 </body></html>
@@ -187,7 +215,9 @@ update();
 # The numbers the page needs: methods, node counts, reference beamwidths and the error curves, [uncalibrated, calibrated]
 def data(adv):
     kinds = adv.types + ["array"]
-    return {"methods": adv.methods, "nodes": adv.nodes, "types": adv.types, "width": {t: float(adv.width[t]) for t in kinds},  # full precision, so the page and backend/advisor.py agree to the node
+    return {"methods": adv.methods, "nodes": adv.nodes, "types": adv.types, "oldDomeNodes": OLD_DOME_NODES,
+            # per node count [direction error, beamwidth error] in degrees, calibrated, for the sidelobe-free types
+            "params": {m: {t: [list(adv.params[(m, t, n, "1")]) for n in adv.nodes] for t in adv.types} for m in adv.methods}, "width": {t: float(adv.width[t]) for t in kinds},  # full precision, so the page and backend/advisor.py agree to the node
             "curves": {m: {t: [[adv.lookup[(m, t, n, c)] for n in adv.nodes] for c in ("0", "1")] for t in kinds} for m in adv.methods}}
 
 
