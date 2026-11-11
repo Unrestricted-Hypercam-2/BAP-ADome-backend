@@ -3,6 +3,7 @@
 | File | What it is |
 |---|---|
 | `guide.md` | Start here: the interpolation work explained from the bottom, with figures and commands |
+| `Note on 11-Nov-2026.md` | What changed after the meeting of Monday 9 November: what was asked, what was built, where it is |
 | `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
 | `network_setup.md` | The hub as Wi-Fi hotspot for the nodes, Windows and Linux (Tytus) |
 | `method_comparison.md` | How the interpolation methods are compared: scripts, metrics, what each method does wrong |
