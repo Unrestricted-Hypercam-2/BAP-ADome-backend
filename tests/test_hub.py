@@ -126,3 +126,15 @@ def test_placeholder_warning(db, tmp_path):
     assert "detector constants are placeholders" in r.stderr
     r = subprocess.run([sys.executable, *HUB, "sessions", "--db", str(db)], capture_output=True, text=True)
     assert "placeholders" not in r.stderr
+
+
+# The self-contained advisor page carries the study's curves and the calculation, with nothing left to fill in
+def test_advise_static():
+    sys.path.insert(0, "scripts")
+    import advise_static
+    from backend.advisor import Advisor
+    adv = Advisor()
+    page = advise_static.build(adv)
+    assert "__DATA__" not in page and "__CORE__" not in page and "function advise(" in page
+    d = advise_static.data(adv)
+    assert d["methods"] == adv.methods and d["curves"]["RBF"]["horn"][1][0] == adv.lookup[("RBF", "horn", adv.nodes[0], "1")]
