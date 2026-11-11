@@ -1,4 +1,4 @@
-# Test for the expected-level CSV: the slot nearest the beam reads the peak, slots far away read less.
+# Checks the expected-level table for a reference antenna: the slot nearest the beam reads the peak, slots far away read less.
 import subprocess
 import sys
 
