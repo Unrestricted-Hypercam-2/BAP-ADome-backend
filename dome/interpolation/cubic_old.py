@@ -1,4 +1,5 @@
-# The previous dome's method, ported from MATLAB: horizon ring, rotate the pole away, scipy cubic griddata.
+# The interpolation method of the old dome (MATLAB, 2023), ported to Python: triangulation-based cubic interpolation
+# (griddata cubic, Clough-Tocher) on the flat theta-phi plane, with a -46 dB horizon ring and the pole rotated away.
 import numpy as np
 from scipy.interpolate import griddata
 
