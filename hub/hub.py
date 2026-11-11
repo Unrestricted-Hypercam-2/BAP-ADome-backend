@@ -5,7 +5,7 @@
 #   python hub/hub.py live
 #   python hub/hub.py sessions
 #   python hub/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
-#   python hub/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, linear, slepian, lobe_rbf
+#   python hub/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, slepian, lobe_rbf
 #   python hub/hub.py reprocess --session 1 --frame <frame id> --cut            # also a cut through the peak, second PNG
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
@@ -25,7 +25,7 @@ from dome.positions import load_active, load_positions
 from dome.metrics import METHODS
 from dome.storage import Storage
 
-BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, linear, slepian, lobe_rbf
+BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, slepian, lobe_rbf
 LABEL = {f.__name__: name for name, f in METHODS.items()}  # back to the display name, for the chart colours
 
 

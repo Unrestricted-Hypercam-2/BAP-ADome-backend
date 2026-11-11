@@ -6,7 +6,6 @@ scripts and charts iterate, in display order.
 
 | File | Method | Role |
 |---|---|---|
-| `linear.py` | Linear patches on a triangulation | Naive baseline, shows what interpolation choice is worth |
 | `cubic_old.py` | The previous dome's method, ported from MATLAB | Baseline from the old project |
 | `rbf.py` | Thin-plate-spline RBF on the unit sphere | The dome's default |
 | `sh_fit.py` | Regularised spherical-harmonic fit | The antenna-measurement standard, full sphere |

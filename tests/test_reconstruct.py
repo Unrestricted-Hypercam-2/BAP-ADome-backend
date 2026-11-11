@@ -5,10 +5,10 @@ import pytest
 from dome.detector import total_power_db
 from dome.synthetic import beam_db, synthetic_frame
 from dome.positions import load_positions, locate
-from dome.metrics import METHODS, cubic_old, hemisphere_grid, linear, lobe_rbf, slepian, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
+from dome.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
 
 ALL = list(METHODS.values())
-INTERPOLATORS = [(linear, 1e-6), (cubic_old, 1e-6), (rbf, 1e-6)]  # reproduce the samples; the fits smooth
+INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6)]  # reproduce the samples; the fits smooth
 
 
 # 36 old dome positions as arrays

@@ -2,7 +2,7 @@
 import numpy as np
 
 from dome.geom import angular_distance
-from dome.interpolation import METHODS, PAD_DB, cubic_old, linear, lobe_rbf, rbf, sh_fit, slepian  # re-exported for the scripts and tests
+from dome.interpolation import METHODS, PAD_DB, cubic_old, lobe_rbf, rbf, sh_fit, slepian  # re-exported for the scripts and tests
 
 
 # Regular (theta, phi) grid over the upper hemisphere as two 2D arrays

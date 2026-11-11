@@ -47,8 +47,6 @@ each method does wrong. All scripts run on fake data from `dome/synthetic.py` on
 
 ## Methods added on 11 November
 
-- **Linear**: the old cubic's triangulation with linear patches. The naive baseline, there to show what interpolation
-  choice is worth; about twice the error of the old cubic on a cos^20 beam.
 - **Slepian**: the harmonic fit in the basis adapted to a cap (Simons, Dahlen & Wieczorek 2006), with the degree
   penalty of `sh_fit` plus a penalty on the functions that live in the unseen half of the sphere. On 36 slots with the
   horizon ring it scores the same as `sh_fit` to within 0.02 dB in every setting tried: the ring plus the degree

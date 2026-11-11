@@ -9,7 +9,7 @@ folder has a README. Every file carries its own description as its last commit m
 
 ## Methods
 
-Linear added as the naive baseline. Stripy cubic removed. Two new methods: the Slepian fit (the harmonic fit in the
+Stripy cubic removed. Two new methods: the Slepian fit (the harmonic fit in the
 basis of a hemisphere) and Lobe+RBF (a fitted cos^n lobe plus RBF on the residual). Slepian equals the harmonic fit
 at 36 nodes; Lobe+RBF is exact on lobe-shaped antennas by construction and equal to RBF on everything else.
 
@@ -53,7 +53,7 @@ real slot table updates the advice.
 
 | Where | What |
 |---|---|
-| `dome/interpolation/` | new folder: `linear`, `cubic_old`, `rbf`, `sh_fit`, `slepian`, `lobe_rbf`, `_common`; Stripy removed |
+| `dome/interpolation/` | new folder: `cubic_old`, `rbf`, `sh_fit`, `slepian`, `lobe_rbf`, `_common`; Stripy removed |
 | `dome/synthetic.py` | `dipole_db`, `patch_db`, `array_db`, `_local_angles`, `ANTENNAS`, `draw_node_errors`; `synthetic_frame` takes `channel_offsets` and `pol_split`; the slot layouts from `layouts.py` |
 | `dome/detector.py` | `dbm_to_counts`, `counts_to_dbm`, `total_power_db` and the placeholder constants, out of the old `fake.py` |
 | `dome/metrics.py` | the old `reconstruct.py` without the methods; `rms_error_db` takes `above_db` for the main lobe |
