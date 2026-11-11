@@ -138,3 +138,21 @@ def test_advise_static():
     assert "__DATA__" not in page and "__CORE__" not in page and "function advise(" in page
     d = advise_static.data(adv)
     assert d["methods"] == adv.methods and d["curves"]["RBF"]["horn"][1][0] == adv.lookup[("RBF", "horn", adv.nodes[0], "1")]
+
+
+# The three additions taken from the 2021 dome paper: errors of the antenna parameters, the far-field limit, and the reverse question
+def test_advisor_paper_additions():
+    from backend.advisor import Advisor, far_field_cm
+    adv = Advisor()
+    a = adv.advise(25.0, 1.0)
+    direction, width = a["beam_errors"]
+    assert 0 <= direction < 6 and 0 <= width < 6                      # degrees, at the advised node count
+    assert adv.advise(140.0, 1.0)["beam_errors"] is None               # a doughnut has no single beam to point
+    assert far_field_cm(5.0, 28.0) == pytest.approx(46.7, abs=0.1)     # 2 D^2 / wavelength, wavelength 1.07 cm
+    few, many = adv.narrowest("RBF", True, 20, 1.0), adv.narrowest("RBF", True, 100, 1.0)
+    assert many < few                                                  # more nodes resolve a narrower beam
+    assert adv.needed("RBF", True, few, 1.0) <= 20 and adv.narrowest("RBF", False, 41, 1.0) is None  # uncalibrated never reaches 1 dB
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--size-cm", "8", "--freq-ghz", "28"], capture_output=True, text=True).stdout
+    assert "WARNING: far field starts at" in out
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--nodes", "41", "--freq-ghz", "28"], capture_output=True, text=True).stdout
+    assert "single beams down to about" in out and "cm at 28 GHz" in out
