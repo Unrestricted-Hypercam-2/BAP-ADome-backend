@@ -59,8 +59,9 @@ subtracts the per-node calibration offsets of the session, and reconstructs the 
 ## Agreed but not implemented
 
 - **Position from the panel.** Panels store their xyz and pass it to the node over UART (meeting 28 Oct). Proposed:
-  three extra pairs in the reply, `x:<m>, y:<m>, z:<m>` in the dome frame, used instead of the slot table when
-  present. Field names to be confirmed before either side writes code.
+  three extra pairs in the reply, `x:<m>, y:<m>, z:<m>` in the dome frame (z up, any length unit). The backend
+  already uses them when a reading carries all three and falls back to the slot table otherwise (`locate` in
+  `backend/positions.py`); the hub parser does not read them yet. Field names to be confirmed before that is added.
 - **Node orientation** via the three signal pins: nice to have, no field reserved yet.
 
 ## Open questions for subgroup 2

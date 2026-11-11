@@ -49,6 +49,17 @@ raise inside paho's network thread and silently end the frame; it is now logged 
 frame, what the backend receives, what is agreed but not built (xyz from the panel), and the open questions for
 subgroup 2. Change it first, then the code.
 
+## Export, positions from the reply, live page
+
+- `hub.py export --session N [--format mat] [--frame ...]` writes a session into `out/` as CSV (one row per node per
+  frame) or `.mat` (frames x nodes arrays, NaN where a node was silent), raw counts plus the converted power with the
+  session's calibration offsets applied. For the supervisor and for the report figures.
+- A reading that carries `x, y, z` now places itself; the slot table is the fallback. Nothing changes until the hub
+  parser passes those fields through, see `docs/interface.md`.
+- `hub.py live` writes `out/live.html` and `out/status.json` next to the live PNG. Serve the folder with
+  `python -m http.server -d out 8000` and any browser on the network shows the dome, the frame and the missing
+  nodes, refreshed every two seconds. Not a control panel, a status page; the real GUI comes after greenlight.
+
 ## Changed compared to the previous version on main
 
 | Where | What |
@@ -61,6 +72,11 @@ subgroup 2. Change it first, then the code.
 | `scripts/mqtt_measure.py` | `subscribe.on_message` drops a malformed reply instead of raising |
 | `tests/test_mqtt.py` | new: the three handlers with a stub client, no broker needed |
 | `docs/interface.md` | new |
+| `backend/geom.py` | new: `cart2sph(x, y, z)` |
+| `backend/positions.py` | `locate` uses a reading's `x, y, z` when present |
+| `backend/export.py` | new: `session_rows`, `export_csv`, `export_mat` |
+| `scripts/hub.py` | `cmd_export`; `cmd_live` writes `live.html` and `status.json` |
+| `tests/test_export.py`, `tests/test_positions.py`, `tests/test_hub.py` | tests for the three |
 | `scripts/expected_levels.py` | new: per-slot expected level from a cos^n or Airy beam, for `calibrate --expected` |
 | `tests/test_expected_levels.py` | new: the slot on the beam axis reads the peak, others less, one of n/ka required |
 | `docs/interpolation_choice.md` | real-data section added, "still open" updated |
