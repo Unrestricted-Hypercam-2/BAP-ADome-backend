@@ -76,12 +76,13 @@ def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
 
 
 # The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
-# a dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam, a square array with
-# sidelobes, and a fan beam from an 8 x 2 array like the old-dome BBox
+# a dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam of 30 degrees and a narrow
+# one of 20 degrees (no sidelobes), a square array with sidelobes, and a fan beam from an 8 x 2 array like the old-dome BBox
 ANTENNAS = {
     "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
     "patch": lambda t, p, t0, p0: patch_db(t, p, t0, p0),
     "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
+    "narrow_horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 45),
     "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),
     "fan": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 2),
 }
