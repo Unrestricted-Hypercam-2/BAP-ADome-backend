@@ -32,14 +32,14 @@ By default, Windows' mobile hotspot feature is limited to just 8 connected devic
 - open a terminal window and run the 'ip link show' command
 - copy the name of your wireless interface (likely something along the lines of 'wlp2s0') 
 - run the following commands:
-    - 'nmcli con add type wifi ifname `interface name` con-name `Name/SSID` autoconnect no ssid `Name/SSID`'       
+    - 'nmcli con add type wifi ifname `interface name` con-name ADome_net autoconnect no ssid ADome_net'       
         - to create the hotspot network
-    - 'nmcli con modify `Name/SSID` 802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared'     
+    - 'nmcli con modify ADome_net 802-11-wireless.mode ap 802-11-wireless.band bg ipv4.method shared'     
         - to configure it into an access point and configure a shared IPv4 net
-    - 'nmcli con modify `Name/SSID` ipv4.addresses 192.168.137.1/24,192.168.137.1'        
+    - 'nmcli con modify ADome_net ipv4.addresses 192.168.137.1/24,192.168.137.1'        
         - to ensure that the hub has a static IP that is the same as `Hub device IP`
-    - 'nmcli con modify `Name/SSID` wifi-sec.key-mgmt wpa-psk wifi-sec.psk "`Password`"'        
+    - 'nmcli con modify ADome_net wifi-sec.key-mgmt wpa-psk wifi-sec.psk "ADome_connect"'        
         - to set the password to match `Password`
-- activate the hotspot with the 'nmcli con up `Name/SSID`' command
+- activate the hotspot with the 'nmcli con up ADome_net' command
 
 The '/24' subnet mask means that this network can connect to 254 devices. If there are still more connections needed, it is possible to replace it with a '/23' subnet mask for 510 connections, or even a '/22' mask for 1022.

@@ -27,11 +27,11 @@ def connect_mqtt(broker, port, client_id):
 	return client
 
 
-def prepare_measurement(client, sample_time_ms, timestamp):
+def prepare_measurement(client, samples, timestamp):
 	# Prototype start signal, sends a message with the relevant topic to prime all nodes to activate
 	msg_count = 1
 	while True:
-		msg = "T: " + str(timestamp) + ", S: " + str(sample_time_ms)
+		msg = "T: " + str(timestamp) + ", S: " + str(samples)
 		result = client.publish('prepare_measurement', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
