@@ -88,7 +88,7 @@ def cmd_measure(args):
     session = open_session(args, storage, positions, active)
     frames, ids = [], []
     for _ in range(args.average):
-        data, frame_id = mqtt_measure.run(active, broker=args.broker)
+        data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
         out = handle_frame(data, frame_id, positions, active, storage, session)
         if out is not None:
             frames.append(data); ids.append(frame_id)
@@ -110,7 +110,7 @@ def cmd_calibrate(args):
     active = active_set(args, positions)
     storage = Storage(args.db)
     session = open_session(args, storage, positions, active)
-    data, frame_id = mqtt_measure.run(active, broker=args.broker)
+    data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
     if not data:
         raise SystemExit(f"frame {frame_id}: no node answered, nothing calibrated")
     storage.add_frame(session, frame_id, data)  # the calibration frame is raw data too
@@ -142,7 +142,7 @@ def cmd_live(args):
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
     bar = None
     while True:
-        data, frame_id = mqtt_measure.run(active, broker=args.broker)
+        data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
         out = handle_frame(data, frame_id, positions, active, storage, session)
         status = {"session": session, "frame": frame_id, "time": time.strftime("%H:%M:%S"), "active": len(active),
                   "received": len(out["received"]) if out else 0, "missing": out["missing"] if out else sorted(active)}
@@ -219,8 +219,9 @@ for name, func, text in (("measure", cmd_measure, "one frame: store, reconstruct
     s = sub.add_parser(name, parents=[common], help=text)
     s.add_argument("--session", type=int, help="add to this session instead of starting a new one")
     s.add_argument("--note", default="", help="free text stored with a new session")
+    s.add_argument("--samples", type=int, default=10, metavar="N", help="samples each node averages inside one reading; default 10")
     s.set_defaults(func=func)
-sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames, store all, reconstruct the mean")
+sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames (N separate readings of all nodes), store all, reconstruct the mean")
 s.add_argument("--expected", help="CSV with pogo_id, expected_db: what each node should read with this source")
 s.add_argument("--equal", action="store_true", help="first check only: expect every node to read the frame's mean")
 sub.add_parser("sessions", parents=[common], help="list the sessions and frames stored in --db, with the ids that export and reprocess ask for").set_defaults(func=cmd_sessions)
