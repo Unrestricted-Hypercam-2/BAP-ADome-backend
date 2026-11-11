@@ -59,7 +59,7 @@ needed for 1 dB in the main lobe, calibrated:
 
 ## The advisor
 
-As a page: `python scripts/advise_page.py`, then open http://127.0.0.1:8050. Antenna size, frequency and acceptable
+As a page: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser. Antenna size, frequency and acceptable
 error in; the number of nodes, the caveats and the guideline chart with the antenna marked out. It runs on the hub
 laptop without internet. The calculation is `backend/advisor.py`, one `Advisor().advise(beamwidth, error)` call that
 any other interface can use. The same on the command line:

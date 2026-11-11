@@ -84,7 +84,7 @@ Nodes needed for 1 dB error in the main lobe, with calibration:
 The supervisor asked for a tool that turns antenna size and acceptable error into a number of nodes.
 
 ```
-python scripts/advise_page.py        # then open http://127.0.0.1:8050 in a browser
+python scripts/advise_page.py        # it opens http://localhost:8050 in the browser
 python scripts/advise.py --size-cm 3 --freq-ghz 28 --error 1   # the same in the terminal
 ```
 

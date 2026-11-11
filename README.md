@@ -36,7 +36,7 @@ out/             PNGs the hub writes (ignored by git)
 
 ## Run
 
-- `python scripts/advise_page.py`, then open http://127.0.0.1:8050: the advisor, antenna size and acceptable error in, number of nodes out.
+- `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser: the advisor, antenna size and acceptable error in, number of nodes out.
 - `python scripts/hub.py <verb> -h`: the hub command line (find-nodes, measure, live, calibrate, sessions, reprocess, export).
 - `python scripts/compare_methods.py`, `sweep_methods.py`, `sweep_curves.py`, `tune_methods.py`: the interpolation
   comparison, explained in `docs/method_comparison.md`. All commands run from the repo root.

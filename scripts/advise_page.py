@@ -1,11 +1,12 @@
 # The advisor as a page: fill in the antenna size, the frequency and the error you accept, read the number of nodes.
 # Runs on the hub laptop, no internet needed. The calculation is backend/advisor.py.
-#   python scripts/advise_page.py            # then open http://127.0.0.1:8050
-#   python scripts/advise_page.py --port 8060
+#   python scripts/advise_page.py            # opens http://localhost:8050 in the browser
+#   python scripts/advise_page.py --port 8060 --no-open
 import argparse
 import base64
 import html
 import io
+import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
@@ -111,6 +112,7 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--port", type=int, default=8050)
     p.add_argument("--host", default="127.0.0.1", help="127.0.0.1 = this computer only; 0.0.0.0 to let others on the network open it")
+    p.add_argument("--no-open", action="store_true", help="do not open the browser")
     args = p.parse_args()
     advisor = Advisor()
 
@@ -130,5 +132,9 @@ if __name__ == "__main__":
         def log_message(self, *a):  # keep the terminal quiet
             pass
 
-    print(f"advisor page on http://{args.host}:{args.port}  (Ctrl+C to stop)")
-    HTTPServer((args.host, args.port), Handler).serve_forever()
+    url = f"http://localhost:{args.port}"  # localhost is the name of this computer, the same place as 127.0.0.1
+    print(f"Dome Advisor on {url}  (Ctrl+C to stop)")
+    server = HTTPServer((args.host, args.port), Handler)
+    if not args.no_open:
+        webbrowser.open(url)
+    server.serve_forever()
