@@ -7,7 +7,7 @@ each method does wrong. All scripts run on fake data from `backend/synthetic.py`
 
 | Script | Question it answers |
 |---|---|
-| `scripts/compare_methods.py` | One measurement, every method: patterns, error maps, a cut through the peak, one table |
+| `scripts/compare_methods.py` | One measurement, every method, as four small figures: what the dome measures, error maps, the errors in numbers, a cut; and one table |
 | `scripts/sweep_methods.py` | Averages over 33 beam directions and several noise seeds, per beam shape, with and without the horizon ring; paired row against the best method |
 | `scripts/sweep_curves.py` | Error against one condition that varies: noise, missing nodes, beam elevation, beam width. Where the curves cross is the argument |
 | `scripts/tune_methods.py` | Picks each method's own knobs on held-out directions so no method is handicapped |
