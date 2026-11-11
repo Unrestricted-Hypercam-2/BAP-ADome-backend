@@ -7,7 +7,7 @@ how many nodes does the dome need for a given antenna?
 The handbook walks through everything on the `green-light` branch. For each part it gives the command, what comes
 out, and what the result tells you. The last two sections say what is finished and what is still in progress.
 
-If you only have five minutes, read section 1 and run the three commands in section 2.
+If you need to understand the system within five minutes, read section 1 and run the three commands in section 2.
 
 ## 1. The idea in one paragraph
 
@@ -113,6 +113,13 @@ python scripts/hub.py reprocess --session 1 --frame 1 --cut
 
 This loads the two measurements we received from the previous dome, a waveguide and an eight-channel array, and
 draws them with our method. They are the only real data in the project.
+
+### Connecting to real sensor nodes
+
+The backend can not currently automatically set up a network. 
+Instead, you will need to follow the instructions found in `network_setup.md` to manually create a network.
+Once the network is set up according to specifications, any powered sensor nodes in range can be registered
+by using the `python scripts/hub.py find-nodes` command.
 
 ## 5. The Dome Advisor
 
