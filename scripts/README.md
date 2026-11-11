@@ -20,6 +20,7 @@ The message format between hub and nodes is in `docs/interface.md`. Quick test w
 | File | Answers |
 |---|---|
 | `sweep_nodes.py` | The sampling study: error against number of nodes per antenna type, for the methods or their variants |
+| `explain_rbf.py` | The teaching figure of `docs/guide.md`: what RBF and the old cubic draw between the nodes |
 | `compare_methods.py` | One measurement, every method: patterns, error maps, a cut, a table |
 | `sweep_methods.py` | Averaged error per method over many beam directions and noise seeds, with a paired comparison |
 | `sweep_curves.py` | Error against noise, missing nodes, beam elevation or beam width |
