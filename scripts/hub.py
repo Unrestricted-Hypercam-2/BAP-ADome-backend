@@ -87,11 +87,10 @@ def cmd_measure(args):
     storage = Storage(args.db)
     session = open_session(args, storage, positions, active)
     frames, ids = [], []
-    for _ in range(args.average):
-        data, frame_id = mqtt_measure.run(active, broker=args.broker)
-        out = handle_frame(data, frame_id, positions, active, storage, session)
-        if out is not None:
-            frames.append(data); ids.append(frame_id)
+    data, frame_id = mqtt_measure.run(active, args.average, broker=args.broker)
+    out = handle_frame(data, frame_id, positions, active, storage, session)
+    if out is not None:
+        frames.append(data); ids.append(frame_id)
     if not frames:
         return
     title, path = f"session {session} frame {ids[0]}", args.out / f"session{session}_frame{ids[0]}.png"
@@ -110,7 +109,7 @@ def cmd_calibrate(args):
     active = active_set(args, positions)
     storage = Storage(args.db)
     session = open_session(args, storage, positions, active)
-    data, frame_id = mqtt_measure.run(active, broker=args.broker)
+    data, frame_id = mqtt_measure.run(active, n_samples=1, broker=args.broker)
     if not data:
         raise SystemExit(f"frame {frame_id}: no node answered, nothing calibrated")
     storage.add_frame(session, frame_id, data)  # the calibration frame is raw data too
@@ -142,7 +141,7 @@ def cmd_live(args):
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
     bar = None
     while True:
-        data, frame_id = mqtt_measure.run(active, broker=args.broker)
+        data, frame_id = mqtt_measure.run(active, args.average, broker=args.broker)
         out = handle_frame(data, frame_id, positions, active, storage, session)
         status = {"session": session, "frame": frame_id, "time": time.strftime("%H:%M:%S"), "active": len(active),
                   "received": len(out["received"]) if out else 0, "missing": out["missing"] if out else sorted(active)}
