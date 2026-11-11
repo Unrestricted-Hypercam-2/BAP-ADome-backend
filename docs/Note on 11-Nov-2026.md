@@ -22,7 +22,7 @@ in answer, and where to find it. Everything is on the local branch `green-light`
 | random error per node, two polarisations | 2 dB per node and 0.5 dB per channel, removed or not by the calibration | `backend/synthetic.py`, `backend/calibration.py` |
 | how many nodes | the sampling study: error against number of nodes, per antenna, per method, with and without calibration | `scripts/sweep_nodes.py`, figures `docs/figures/nodes_*.png` |
 | the guideline | one chart, nodes needed against antenna size for 0.5, 1 and 2 dB | `docs/figures/guideline.png` |
-| the user interface | a command: size and frequency (or beamwidth) and X in, nodes out | `scripts/advise.py` |
+| the user interface | a page in the browser: size, frequency and X in, nodes out, with the chart; also as a command | `scripts/advise_page.py`, `scripts/advise.py`, `backend/advisor.py` |
 
 ## What changed in the interpolation
 
@@ -53,6 +53,6 @@ in answer, and where to find it. Everything is on the local branch `green-light`
 
 ## Open
 
-- Tytus: does the interface also have to recommend a method, and who builds a page for it.
+- Tytus: whether he wants the advisor page inside his own interface; the calculation is one call he can use.
 - Subgroup 1: the real slot table, to rerun the study on it.
 - Subgroup 2: the measured detector curve and the real node error, both placeholders now.
