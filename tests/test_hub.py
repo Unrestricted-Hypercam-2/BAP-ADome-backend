@@ -69,7 +69,7 @@ def test_sweep_nodes(tmp_path):
 
 
 # The advisor reads the sweep's curves: a 30-degree beam needs a few tens of nodes with RBF, narrower than the references is flagged, an array with sidelobes is out of reach
-def test_advise():
+def test_advise(tmp_path):
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "30", "--error", "1"], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     n = int(out.stdout.split("about ")[1].split(" ")[0])
@@ -81,6 +81,8 @@ def test_advise():
     out = subprocess.run([sys.executable, "scripts/advise.py", "--size-cm", "2.14", "--freq-ghz", "28", "--error", "1"], capture_output=True, text=True)
     assert "aperture 2.0 wavelengths, beamwidth 30 deg" in out.stdout and "spread evenly" in out.stdout  # 2.14 cm at 28 GHz is two wavelengths
     assert "fewest nodes: Lobe+RBF" in out.stdout  # the method that needs the fewest nodes is named when it is not the one asked for
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--chart", str(tmp_path / "g.png")], capture_output=True, text=True)
+    assert out.returncode == 0 and (tmp_path / "g.png").exists(), out.stderr  # the guideline figure
 
 
 # The variants set of the sweep runs and writes its own files next to the methods' ones
