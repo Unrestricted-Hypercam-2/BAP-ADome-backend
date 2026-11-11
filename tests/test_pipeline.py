@@ -1,4 +1,4 @@
-# Tests for the frame pipeline: one fake frame through store, check, convert and reconstruct, and re-running it.
+# Checks the path of one frame: stored raw, checked against the active set, converted, reconstructed, and reconstructed again later.
 import matplotlib
 import numpy as np
 import pytest
