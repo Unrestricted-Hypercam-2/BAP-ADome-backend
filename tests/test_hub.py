@@ -118,3 +118,11 @@ def test_advise_page():
     assert "must be between" in advise_page.render({"error": "-1"}, adv)
     assert "<script>" not in advise_page.render({"size_cm": "<script>", "method": "<script>"}, adv)  # input is escaped
     assert "lower bound" in advise_page.render({"size_cm": "10", "freq_ghz": "28"}, adv)  # a 6 degree beam is outside the study
+
+
+# While the detector constants are placeholders, every verb that converts counts to dB says so; listing sessions does not
+def test_placeholder_warning(db, tmp_path):
+    r = subprocess.run([sys.executable, *HUB, "export", "--session", "1", "--db", str(db), "--out", str(tmp_path)], capture_output=True, text=True)
+    assert "detector constants are placeholders" in r.stderr
+    r = subprocess.run([sys.executable, *HUB, "sessions", "--db", str(db)], capture_output=True, text=True)
+    assert "placeholders" not in r.stderr
