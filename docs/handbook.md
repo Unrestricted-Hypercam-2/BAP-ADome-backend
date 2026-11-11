@@ -39,6 +39,9 @@ python scripts/compare_methods.py                  # five methods on one measure
 python scripts/explain_rbf.py out/rbf.png          # what RBF and the old method draw between the nodes
 ```
 
+The third one draws nothing on screen. It writes the picture to `out/rbf.png` and prints that path; open the file to
+see it.
+
 Every command in this handbook is run from the folder of the repository, with the virtual environment active.
 
 ## 3. What is where
