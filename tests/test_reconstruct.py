@@ -1,4 +1,4 @@
-# Tests for the reconstruction methods and error metrics on the old 36 slots.
+# Checks the five interpolation methods and the error measures on the old 36 slots, and the RBF options.
 import numpy as np
 import pytest
 
