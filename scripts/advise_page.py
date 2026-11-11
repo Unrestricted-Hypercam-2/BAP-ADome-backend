@@ -10,10 +10,11 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from backend.advisor import Advisor, beamwidth_from
+from backend.advisor import CM_PER_GHZ, OLD_DOME_NODES, Advisor, beamwidth_from, far_field_cm
 
-DEFAULTS = {"size_cm": "3", "freq_ghz": "28", "error": "1", "method": "RBF"}
-LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "error": (0.05, 20, "Acceptable error")}
+DEFAULTS = {"size_cm": "3", "freq_ghz": "28", "error": "1", "distance_cm": "53", "method": "RBF"}
+LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "error": (0.05, 20, "Acceptable error"),
+          "distance_cm": (1, 10000, "Distance to the nodes")}
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dome Advisor</title>
@@ -33,7 +34,7 @@ input, select, button {{ width:100%; box-sizing:border-box; font:inherit; paddin
        background:var(--bg); color:var(--fg); }}
 button {{ background:var(--accent); color:var(--bg); border-color:var(--accent); font-weight:600; cursor:pointer; }}
 .answer {{ margin:20px 0 8px; padding:16px; border-left:4px solid var(--mark); background:var(--card); border-radius:0 10px 10px 0; }}
-.answer strong {{ font-size:1.9rem; color:var(--accent); }} .problem {{ border-left-color:var(--warn); }} .problem strong {{ color:var(--warn); font-size:1.1rem; }}
+.answer strong {{ font-size:1.9rem; color:var(--accent); }} strong.warn {{ color:var(--warn); }} .problem {{ border-left-color:var(--warn); }} .problem strong {{ color:var(--warn); font-size:1.1rem; }}
 ul {{ padding-left:20px; }} li {{ margin:4px 0; }} .muted {{ color:var(--muted); font-size:.9rem; }}
 img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:1px solid var(--line); margin-top:12px; }}
 </style><main>
@@ -49,6 +50,7 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 <div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" name="freq_ghz" inputmode="decimal" value="{freq_ghz}" required></div>
 <div><label for="error">Acceptable error (dB)</label><input id="error" name="error" inputmode="decimal" value="{error}" required></div>
+<div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" name="distance_cm" inputmode="decimal" value="{distance_cm}" required></div>
 <div><label for="method">Interpolation method</label><select id="method" name="method">{options}</select></div>
 <div><button type="submit">Advise</button></div>
 </form>
@@ -89,6 +91,15 @@ def render(q, adv):
         head = (f'<strong>{"more than" if a["lower_bound"] else "about"} {n} nodes</strong>' if n
                 else f'<strong>not reached with up to {top} nodes</strong>')
         notes = [f'Without calibration: {"about " + str(a["uncalibrated"]) + " nodes" if a["uncalibrated"] else f"not reached with up to {top} nodes"}.']
+        if a["beam_errors"]:
+            notes.append(f'At that number of nodes the beam direction is off by about {a["beam_errors"][0]:.1f} degrees and the beamwidth by about {a["beam_errors"][1]:.1f} degrees.')
+        if a["old_dome"]:
+            notes.append(f'The previous dome had {OLD_DOME_NODES} nodes. That reaches this target for beams wider than about {a["old_dome"]:.0f} degrees.')
+        far = far_field_cm(values["size_cm"], values["freq_ghz"])
+        if far > values["distance_cm"]:
+            biggest = (values["distance_cm"] * CM_PER_GHZ / values["freq_ghz"] / 2) ** 0.5
+            notes.insert(0, f'<strong class="warn">Too large for this dome.</strong> The far field of this antenna starts at {far:.0f} cm and the nodes are at '
+                            f'{values["distance_cm"]:g} cm. At this distance the largest antenna is {biggest:.1f} cm. More nodes do not fix this.')
         if a["best"]:
             notes.append(f'{html.escape(a["best"])} needs the fewest nodes here, about {a["best_nodes"]}'
                          + (", but it assumes the antenna has one clean beam." if a["best"] == "Lobe+RBF" else "."))
@@ -105,7 +116,7 @@ def render(q, adv):
                   f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
                   '<p class="muted">From the sampling study on synthetic antennas: nodes spread evenly down to 75 degrees from the top, '
                   '2 dB gain error per node before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths.</p>')
-    return PAGE.format(options=options, result=result, **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "error")})
+    return PAGE.format(options=options, result=result, **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "error", "distance_cm")})
 
 
 if __name__ == "__main__":
