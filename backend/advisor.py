@@ -11,6 +11,7 @@ from backend.synthetic import ANTENNAS
 
 CURVES = "docs/figures/nodes_sweep.csv"
 CM_PER_GHZ = 29.9792458  # wavelength in cm = this / frequency in GHz
+OLD_DOME_NODES, OLD_DOME_DISTANCE_CM = 41, 53.0  # the previous dome (Musters et al., ARFTG 2021): 41 nodes at 53 cm from the antenna
 
 
 # Beamwidth in degrees from the aperture: about 60 degrees x wavelength / aperture, the textbook rule for a uniform aperture
@@ -20,6 +21,11 @@ def beamwidth_from(aperture=None, size_cm=None, freq_ghz=None):
     return 60.0 / aperture
 
 
+# Distance in cm beyond which an antenna of this size is in its far field, the usual 2 D^2 / wavelength rule
+def far_field_cm(size_cm, freq_ghz):
+    return 2 * size_cm ** 2 * freq_ghz / CM_PER_GHZ
+
+
 class Advisor:
     # Load the study's curves once: main-lobe error per (method, antenna type, node count, calibrated or not)
     def __init__(self, curves=CURVES):
@@ -27,6 +33,8 @@ class Advisor:
         self.methods = list(dict.fromkeys(r["method"] for r in rows))
         self.nodes = sorted({int(r["nodes"]) for r in rows})
         self.lookup = {(r["method"], r["type"], int(r["nodes"]), r["calibrated"]): float(r["lobe_mean"]) for r in rows}
+        # the two antenna parameters the 2021 dome paper grades a reconstruction on: beam direction and beamwidth, as errors in degrees
+        self.params = {(r["method"], r["type"], int(r["nodes"]), r["calibrated"]): (float(r["peak_mean"]), abs(float(r["hpbw_mean"]))) for r in rows}
         gt, gp = hemisphere_grid(0.5)  # fine enough to tell 20 degrees from 22
         self.width = {t: beamwidth_deg(f(gt, gp, 0, 0), gt, gp) for t, f in ANTENNAS.items()}  # reference beamwidth of every type
         # the sidelobe-free references, narrowest first; a beamwidth says nothing about sidelobes
@@ -55,6 +63,27 @@ class Advisor:
         x0, x1, e0, e1 = np.log(self.nodes[i - 1]), np.log(self.nodes[i]), e[i - 1], e[i]
         return int(round(np.exp(x0 + (x1 - x0) * (e0 - error) / (e0 - e1))))
 
+    # Expected error of the beam direction and of the beamwidth, in degrees, at a given node count: the study's values
+    # blended between the bracketing types and interpolated over log(nodes). None for doughnut-like patterns, which have no single peak
+    def beam_errors(self, method, calibrated, hpbw, n):
+        lo, hi, w = self.bracket(hpbw)
+        if n is None or "dipole" in (lo, hi):
+            return None
+        table = np.array([[(1 - w) * self.params[(method, lo, k, str(int(calibrated)))][i] + w * self.params[(method, hi, k, str(int(calibrated)))][i]
+                           for k in self.nodes] for i in (0, 1)])
+        x = np.log(np.clip(n, self.nodes[0], self.nodes[-1]))
+        return tuple(float(np.interp(x, np.log(self.nodes), row)) for row in table)
+
+    # The narrowest beam, in degrees, that a given number of nodes reconstructs to the target; None if not even the widest
+    def narrowest(self, method, calibrated, nodes, error):
+        best = None
+        for h in np.geomspace(self.width[self.types[-1]], self.width[self.types[0]], 120):  # from wide to narrow, stop at the first that needs more
+            n = self.needed(method, calibrated, h, error)
+            if n is None or n > nodes:
+                break
+            best = float(h)
+        return best
+
     # Everything there is to say about one antenna and one target, as a dict the command line and the page both print
     def advise(self, hpbw, error, method="RBF"):
         lo, hi, _ = self.bracket(hpbw)
@@ -63,6 +92,8 @@ class Advisor:
         if not (best and best != method and reach[best] < (reach[method] or np.inf)):
             best = None
         return {"hpbw": hpbw, "error": error, "method": method, "lo": lo, "hi": hi, "max_nodes": self.nodes[-1],
+                "beam_errors": self.beam_errors(method, True, hpbw, reach[method]),  # (direction, beamwidth) error in degrees at that node count
+                "old_dome": self.narrowest(method, True, OLD_DOME_NODES, error),  # narrowest beam the previous dome's node count handles
                 "calibrated": reach[method], "uncalibrated": self.needed(method, False, hpbw, error),
                 "lower_bound": hpbw < self.width[self.types[0]] - 0.5,  # narrower than the narrowest reference
                 "best": best, "best_nodes": reach[best] if best else None,
@@ -83,6 +114,8 @@ class Advisor:
         for t in types:
             ax.axvline(width[t], color="gray", lw=0.6, ls=":")
             ax.text(width[t], nodes[-1] * 1.05, t.replace("_", " "), rotation=90, va="top", ha="right", fontsize=8, color="gray")
+        ax.axhline(OLD_DOME_NODES, color="gray", lw=0.9, ls="--")
+        ax.text(widths[-1], OLD_DOME_NODES * 1.04, f"previous dome, {OLD_DOME_NODES} nodes", ha="right", va="bottom", fontsize=8, color="gray")
         if mark and mark[1]:
             ax.plot(np.clip(mark[0], widths[0], widths[-1]), mark[1], "o", color="#0c2340", mec="white", mew=1.5, ms=11, label="your antenna", zorder=5)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_yticks(nodes); ax.set_yticklabels(nodes); ax.minorticks_off()
