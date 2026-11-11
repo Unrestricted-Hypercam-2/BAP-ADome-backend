@@ -1,6 +1,7 @@
 # Teaching figure for docs/guide.md: 36 measured values of a 20 degree beam, and what the old cubic and RBF draw
 # between them along a cut through the beam. python scripts/explain_rbf.py [output.png]
 import sys
+from pathlib import Path
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -30,4 +31,7 @@ b.plot(s, np.maximum(cubic_old(th, ph, vals, ct, cp), -40), color="#2a78d6", lw=
 b.plot(s, np.maximum(rbf(th, ph, vals, ct, cp), -40), color="#1baf7a", lw=1.8, label="RBF")
 b.set_ylim(-40, 3); b.set_xlabel("Angle along the cut (degrees, 0 = top of the dome)"); b.set_ylabel("Power relative to the peak (dB)")
 b.set_title("The pattern along the cut: what each method draws between the nodes", fontsize=10); b.grid(alpha=0.25); b.legend(frameon=False)
-fig.savefig(sys.argv[1] if len(sys.argv) > 1 else "docs/figures/rbf_explained.png", dpi=120)
+out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/figures/rbf_explained.png")
+out.parent.mkdir(parents=True, exist_ok=True)
+fig.savefig(out, dpi=120)
+print(f"wrote {out}; open it to see the figure")
