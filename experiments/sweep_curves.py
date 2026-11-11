@@ -61,17 +61,18 @@ for i, x in enumerate(X):
             res[m][k][i] = np.nanmean(acc[m][k]), np.nanstd(acc[m][k])
     print(f"{args.vary} = {x:>5}: " + "  ".join(f"{m} {res[m][args.metrics[0]][i, 0]:.2f}" for m in METHODS) + f"   ({args.metrics[0]})")
 
-fig, axes = plt.subplots(1, len(args.metrics), figsize=(6 * len(args.metrics), 4.5), squeeze=False, layout="constrained")
+XLABEL = {"noise": "Noise per reading (dB)", "missing": "Number of silent nodes out of 36", "elevation": "Elevation of the beam (degrees from the top)",
+          "width": "Beam exponent n of the cos^n pattern" if args.pattern == "cos" else "Airy aperture size ka"}
+YLABEL = {"RMS dB <=60": "RMS error where the dome has nodes (dB)", "LOO dB": "Leave-one-out error at the nodes (dB)", "peak off deg": "Error of the beam direction (degrees)",
+          "HPBW err deg": "Beamwidth error (degrees)", "sidelobe dB": "Sidelobe level error (dB)"}
+fig, axes = plt.subplots(1, len(args.metrics), figsize=(5.5 * len(args.metrics), 4.2), squeeze=False, layout="constrained")
 for ax, k in zip(axes[0], args.metrics):
     for m in METHODS:
         mean, std = res[m][k].T
         color, marker = METHOD_STYLE[m]
-        ax.plot(X, mean, color=color, marker=marker, lw=2, ms=6, label=m)
-        ax.fill_between(X, mean - std, mean + std, color=color, alpha=0.12, lw=0)
-    ax.set_xlabel({"noise": "noise (dB)", "missing": "silent nodes", "elevation": "beam theta0 (deg)",
-                   "width": "cos^n exponent n" if args.pattern == "cos" else "Airy ka"}[args.vary])
-    ax.set_ylabel(k)
-    ax.grid(alpha=0.3)
-axes[0, 0].legend()
-fig.suptitle(f"{args.pattern} pattern, {len(positions)} slots, mean over directions and {args.seeds} seeds; band = +- 1 std")
+        ax.plot(X, mean, color=color, marker=marker, lw=1.8, ms=5, label=m)
+    ax.set_xlabel(XLABEL[args.vary]); ax.set_ylabel(YLABEL.get(k, k)); ax.set_ylim(0, None); ax.grid(alpha=0.25)
+axes[0, 0].legend(fontsize=9, frameon=False)
+shape = "cos^n beam" if args.pattern == "cos" else "Airy pattern with sidelobes"
+fig.suptitle(f"Reconstruction error against {XLABEL[args.vary].lower()}, {shape} on the 36 old slots (mean over directions and {args.seeds} draws)", fontsize=11)
 plt.show()
