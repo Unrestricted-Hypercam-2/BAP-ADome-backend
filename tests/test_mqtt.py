@@ -1,4 +1,4 @@
-# Tests for the MQTT parsers without a broker: a stub client and stub messages go through the on_message closures.
+# Checks how the hub reads what the nodes send, without a broker: a stub client and stub messages go through the message handlers.
 import sys
 import threading
 
