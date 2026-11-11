@@ -36,6 +36,8 @@ out/             PNGs the hub writes (ignored by git)
 
 ## Run
 
+The full tour, with every command and what it produces, is `docs/handbook.md`.
+
 - `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser: the advisor, antenna size and acceptable error in, number of nodes out.
 - `python scripts/hub.py <verb> -h`: the hub command line (find-nodes, measure, live, calibrate, sessions, reprocess, export).
 - `python scripts/compare_methods.py`, `sweep_methods.py`, `sweep_curves.py`, `tune_methods.py`: the interpolation
