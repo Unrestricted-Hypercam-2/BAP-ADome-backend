@@ -34,6 +34,13 @@ in answer, and where to find it. Everything is on the local branch `green-light`
   default is unchanged. The fourth, interpolating each polarisation separately, was rejected: nodes do not share an
   orientation.
 
+## Taken from the paper on the previous dome
+
+The advisor now also gives the expected error of the beam direction and the beamwidth, warns when the antenna is too
+large for the dome's far field (5.3 cm at 28 GHz and 53 cm), and answers the reverse question: what can a given
+number of nodes measure. With the previous dome's 41 nodes: single beams down to about 24 degrees, an antenna of
+about 2.7 cm at 28 GHz. Details in `Advisor.md`.
+
 ## The result in four lines
 
 - RBF with calibration needs about 10, 20, 30 and 60 nodes for a dipole, a patch, a 30 degree horn and a 20 degree
