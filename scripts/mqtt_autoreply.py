@@ -47,12 +47,12 @@ def message(ID, timestamp):
 	return f"timestamp:{timestamp}, node_ID:{ID+1000}, antenna_1_avg:{a1}, antenna_2_avg:{a2}, antenna_1_max_dev:{d1}, antenna_2_max_dev:{d2}"
 
 
-def publish(client, timestamp, sample_time, ID):
+def publish(client, timestamp, n_samples, ID):
 	msg_count = 1
 	while True:
 		topic = str(ID)
 		msg = message(ID, timestamp)
-		time.sleep(sample_time*0.001)  # simulating sampling time
+		time.sleep(n_samples*0.001)  # stand-in for taking n_samples readings, one millisecond each
 		result = client.publish(topic, msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
@@ -77,8 +77,8 @@ def subscribe(client: mqtt_client, ID):
 			return
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
 		timestamp = contents[0][1]
-		sample_time = int(contents[1][1])
-		publish(client, timestamp, sample_time, ID)
+		n_samples = int(contents[1][1])
+		publish(client, timestamp, n_samples, ID)
 
 	client.subscribe([('prepare_measurement', 1), ('find_nodes', 1)])
 	client.on_message = on_message
