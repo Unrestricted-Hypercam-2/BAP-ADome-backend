@@ -32,6 +32,7 @@ def test_export_csv(store, tmp_path):
     raw = total_power_db([s.load_frame(session, 1)[5]])[0]
     assert float(r5["power_db"]) == pytest.approx(raw - 2.0, abs=1e-6)
     assert float(r5["theta_deg"]) == pos[5][0]
+    assert r5["node_id"] == str(s.load_frame(session, 1)[5]["node_ID"])  # which board sat in the slot, next to the slot's own id
 
 
 # .mat: frames x nodes arrays with NaN for the silent node, readable by scipy (and MATLAB)
@@ -39,5 +40,5 @@ def test_export_mat(store, tmp_path):
     s, session, _ = store
     export_mat(s, session, tmp_path / "s.mat")
     m = loadmat(tmp_path / "s.mat", squeeze_me=True)
-    assert m["power_db"].shape == (2, 36) and list(m["frame_id"]) == [1, 2]
+    assert m["power_db"].shape == (2, 36) and list(m["frame_id"]) == [1, 2] and m["node_id"].shape == (2, 36)
     assert np.isnan(m["power_db"][1, list(m["pogo_id"]).index(3)]) and not np.isnan(m["power_db"][0]).any()
