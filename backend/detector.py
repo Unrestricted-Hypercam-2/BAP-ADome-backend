@@ -3,6 +3,7 @@
 import numpy as np
 
 # placeholder detector/ADC model until subgroup 2 gives the real numbers
+PLACEHOLDER = True    # set to False when the four constants below are the measured ones; the hub warns while it is True
 V_PER_DB = 0.029      # LTC5596 slope
 V_AT_0DBM = 2.0
 VREF, ADC_MAX = 3.3, 4095
