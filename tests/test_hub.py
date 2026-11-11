@@ -102,3 +102,19 @@ def test_export(db, tmp_path):
     assert (tmp_path / "x" / "session1.mat").exists()
     r = subprocess.run([sys.executable, *HUB, "export", "--session", "9", "--db", str(db)], capture_output=True, text=True)
     assert r.returncode != 0 and "no session 9" in r.stderr
+
+
+# The advisor page: the same answer as the command line, a chart, and a plain message instead of a crash on bad input
+def test_advise_page():
+    sys.path.insert(0, "scripts")
+    import advise_page
+    from backend.advisor import Advisor
+    adv = Advisor()
+    page = advise_page.render({"size_cm": "2.14", "freq_ghz": "28", "error": "1"}, adv)  # two wavelengths, a 30 degree beam
+    n = int(page.split("<strong>about ")[1].split(" ")[0])
+    assert n == adv.advise(30.0, 1.0)["calibrated"] or abs(n - 30) <= 3
+    assert "data:image/png;base64," in page and "Without calibration: not reached" in page
+    assert "must be a number" in advise_page.render({"size_cm": "abc"}, adv)
+    assert "must be between" in advise_page.render({"error": "-1"}, adv)
+    assert "<script>" not in advise_page.render({"size_cm": "<script>", "method": "<script>"}, adv)  # input is escaped
+    assert "lower bound" in advise_page.render({"size_cm": "10", "freq_ghz": "28"}, adv)  # a 6 degree beam is outside the study
