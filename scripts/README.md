@@ -7,7 +7,8 @@ Everything you run, from the repo root. Two kinds.
 | File | Does |
 |---|---|
 | `hub.py` | The command line: `find-nodes`, `measure`, `live`, `calibrate`, `sessions`, `reprocess`, `export`. `python scripts/hub.py <verb> -h` |
-| `advise.py` | The advisor: antenna size (cm and GHz, wavelengths, or beamwidth) and acceptable error in, number of evenly spread nodes out, from the sampling study's curves |
+| `advise_page.py` | The advisor as a page in the browser: `python scripts/advise_page.py`, then open http://127.0.0.1:8050 |
+| `advise.py` | The advisor on the command line: antenna size (cm and GHz, wavelengths, or beamwidth) and acceptable error in, number of evenly spread nodes out |
 | `mqtt_find_nodes.py` | Pings the network, returns the location IDs that answer (Tytus) |
 | `mqtt_measure.py` | Requests one frame from the nodes over MQTT, returns the readings dict (Tytus) |
 | `mqtt_autoreply.py` | Fake nodes for testing without hardware; answer the ping and reply with counts from a beam at their slot |
