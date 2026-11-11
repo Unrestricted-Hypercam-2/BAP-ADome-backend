@@ -1,4 +1,4 @@
-# Tests for the old-dome .mat import: values survive the dBm -> counts -> dBm round trip, and the script stores a session.
+# Checks the import of the old dome's MATLAB measurements: values survive the dBm -> counts -> dBm round trip, and the script stores a session.
 import subprocess
 import sys
 
