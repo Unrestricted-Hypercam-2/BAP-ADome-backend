@@ -15,25 +15,34 @@ DEFAULTS = {"size_cm": "3", "freq_ghz": "28", "error": "1", "method": "RBF"}
 LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "error": (0.05, 20, "Acceptable error")}
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Antenna dome: how many nodes</title>
+<title>Dome Advisor</title>
 <style>
-:root {{ --bg:#fafaf7; --fg:#1c1c1a; --muted:#5d5d58; --card:#ffffff; --line:#d9d9d2; --accent:#12785a; --warn:#8a4b00; }}
-@media (prefers-color-scheme: dark) {{ :root {{ --bg:#181816; --fg:#ecece6; --muted:#a5a59c; --card:#232320; --line:#3a3a35; --accent:#5fd0aa; --warn:#f0b35a; }} }}
+:root {{ --bg:#f6f9fb; --fg:#0c2340; --muted:#4f6072; --card:#ffffff; --line:#d3dde5; --accent:#0c2340; --mark:#00a6d6; --warn:#b3401a; }}
+@media (prefers-color-scheme: dark) {{ :root {{ --bg:#0a1626; --fg:#e8eef4; --muted:#9db0c2; --card:#11233a; --line:#25405d; --accent:#00a6d6; --mark:#00a6d6; --warn:#f08a5d; }} }}
 body {{ margin:0; background:var(--bg); color:var(--fg); font:16px/1.5 system-ui, sans-serif; }}
 main {{ max-width:760px; margin:0 auto; padding:24px 16px 48px; }}
-h1 {{ font-size:1.5rem; margin:0 0 4px; }} p.lead {{ color:var(--muted); margin:0 0 20px; }}
+header {{ display:flex; align-items:center; gap:12px; border-bottom:3px solid var(--mark); padding-bottom:12px; margin-bottom:16px; }}
+header svg {{ flex:none; }} header small {{ display:block; color:var(--muted); font-size:.85rem; }}
+h1 {{ font-size:1.6rem; margin:0; letter-spacing:.01em; }} h2 {{ font-size:1.1rem; margin:0 0 4px; }} p.lead {{ color:var(--muted); margin:0 0 16px; }}
+footer {{ margin-top:32px; padding-top:12px; border-top:1px solid var(--line); color:var(--muted); font-size:.85rem; }}
 form {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; align-items:end;
        background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }}
 label {{ display:block; font-size:.85rem; color:var(--muted); margin-bottom:4px; }}
 input, select, button {{ width:100%; box-sizing:border-box; font:inherit; padding:8px 10px; border-radius:6px; border:1px solid var(--line);
        background:var(--bg); color:var(--fg); }}
 button {{ background:var(--accent); color:var(--bg); border-color:var(--accent); font-weight:600; cursor:pointer; }}
-.answer {{ margin:20px 0 8px; padding:16px; border-left:4px solid var(--accent); background:var(--card); border-radius:0 10px 10px 0; }}
+.answer {{ margin:20px 0 8px; padding:16px; border-left:4px solid var(--mark); background:var(--card); border-radius:0 10px 10px 0; }}
 .answer strong {{ font-size:1.9rem; color:var(--accent); }} .problem {{ border-left-color:var(--warn); }} .problem strong {{ color:var(--warn); font-size:1.1rem; }}
 ul {{ padding-left:20px; }} li {{ margin:4px 0; }} .muted {{ color:var(--muted); font-size:.9rem; }}
 img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:1px solid var(--line); margin-top:12px; }}
 </style><main>
-<h1>How many nodes does the dome need?</h1>
+<header>
+<svg width="52" height="34" viewBox="0 0 52 34" role="img" aria-label="Dome with nodes">
+<path d="M3 31 A23 23 0 0 1 49 31 Z" fill="none" stroke="var(--fg)" stroke-width="2.2"/>
+<g fill="var(--mark)"><circle cx="26" cy="8" r="2.6"/><circle cx="15" cy="13" r="2.6"/><circle cx="37" cy="13" r="2.6"/><circle cx="8" cy="23" r="2.6"/><circle cx="44" cy="23" r="2.6"/><circle cx="26" cy="20" r="2.6"/></g></svg>
+<div><h1>Dome Advisor</h1><small>Wireless Reconfigurable Antenna Dome</small></div>
+</header>
+<h2>How many nodes does the dome need?</h2>
 <p class="lead">Fill in the antenna under test and the error you accept in its main beam.</p>
 <form method="get">
 <div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
@@ -43,6 +52,8 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 <div><button type="submit">Advise</button></div>
 </form>
 {result}
+<footer>Dome Advisor, subgroup 3 (backend) of the bachelor graduation project Wireless Reconfigurable Antenna Dome, TU Delft, 2026.
+Made by Sihan Chen and Tytus Glab.</footer>
 </main></html>"""
 
 
