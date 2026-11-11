@@ -4,7 +4,7 @@ What runs on the hub computer. Run from the repo root.
 
 | File | Does |
 |---|---|
-| `advise.py` | The advisor: beamwidth (or aperture) and acceptable error in, number of evenly spread nodes out, from the sampling study's curves |
+| `advise.py` | The advisor: antenna size (cm and GHz, wavelengths, or beamwidth) and acceptable error in, number of evenly spread nodes out, from the sampling study's curves |
 | `hub.py` | The command line: `find-nodes`, `measure`, `live`, `calibrate`, `sessions`, `reprocess`, `export`. `python hub/hub.py <verb> -h` |
 | `mqtt_find_nodes.py` | Pings the network, returns the location IDs that answer (Tytus) |
 | `mqtt_measure.py` | Requests one frame from the nodes over MQTT, returns the readings dict (Tytus) |
