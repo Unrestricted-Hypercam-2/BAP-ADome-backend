@@ -8,6 +8,7 @@ The processing library. Everything the hub and the experiments call lives here; 
 | `interpolation/` | The interpolation methods, one file each |
 | `positions.py` | Slot table and active set; gives every reading its angles on the dome |
 | `detector.py` | Raw ADC counts to dBm and the sum of the two antenna channels. Placeholder constants until subgroup 2 supplies the measured curve |
+| `advisor.py` | How many evenly spread nodes an antenna needs for a given error, read off the sampling study's curves; draws the guideline chart |
 | `calibration.py` | One gain offset per node from a frame with a known source |
 | `storage.py` | SQLite: sessions with their slot table, active set and offsets; raw frames |
 | `export.py` | A session as CSV or MATLAB file |
