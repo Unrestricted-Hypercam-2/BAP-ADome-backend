@@ -69,6 +69,7 @@ the pattern.
 | `python scripts/hub.py find-nodes` | Asks the network who is there | The list of slots that answered |
 | `python scripts/hub.py measure --show` | One measurement | The pattern as a picture in `out/`, and on screen |
 | `python scripts/hub.py measure --average 10` | Ten measurements, averaged | One picture, and how much each node varied |
+| `python scripts/hub.py measure --samples 50` | One measurement, each node averaging 50 samples | A less noisy reading per node |
 | `python scripts/hub.py live` | Measures in a loop until you press Ctrl+C | A live page with the latest pattern and which nodes answered, see below |
 | `python scripts/hub.py calibrate --expected file.csv` | One measurement of a known antenna | One correction per node, stored and applied from then on |
 | `python scripts/hub.py sessions` | Lists what is stored | Session numbers and frame numbers |
@@ -76,6 +77,10 @@ the pattern.
 | `python scripts/hub.py export --session 1` | Copies a session out | `out/session1.csv`, or a MATLAB file with `--format mat` |
 
 Add `-h` after any command to see its options, for example `python scripts/hub.py export -h`.
+
+**Two kinds of averaging.** `--samples N` is done inside the node: it takes N samples and sends back their mean.
+`--average N` is done on the hub: it asks for N complete readings, stores each, and averages them, which also shows
+how much each node varies between readings. They can be combined.
 
 **The live page.** While `live` runs, start `python -m http.server -d out 8000` in a second terminal and open
 `http://localhost:8000/live.html`. The page shows the latest pattern and refreshes every two seconds.
