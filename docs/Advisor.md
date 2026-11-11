@@ -1,18 +1,5 @@
 # Advisor: how many nodes the dome needs
 
-## Repository layout
-
-Main's folder names: `backend/` the library, `scripts/` everything you run, `config/` the slot tables, `data/` real
-measurements, `tests/`, `docs/`. Inside `backend/` the interpolation methods are one file each in
-`backend/interpolation/`; `fake.py` became `synthetic.py` plus `detector.py`, and `reconstruct.py` became `metrics.py`.
-Every folder has a README.
-
-## Methods
-
-Stripy cubic removed. Two new methods: the Slepian fit (the harmonic fit in the
-basis of a hemisphere) and Lobe+RBF (a fitted cos^n lobe plus RBF on the residual). Slepian equals the harmonic fit
-at 36 nodes; Lobe+RBF is exact on lobe-shaped antennas by construction and equal to RBF on everything else.
-
 ## The sampling study
 
 `scripts/sweep_nodes.py`: six antenna types (dipole doughnut, microstrip patch, horn-like cos^20 of 30 degrees,
@@ -88,15 +75,3 @@ separately. It also names the method that needs the fewest nodes, and states tha
 spread nodes. For a 30-degree beam at 1 dB: about 30 nodes with RBF, not reachable
 uncalibrated. For a 20-degree beam: about 50. For a 13-degree array: not reachable up to 200 nodes, as the study found. Rerunning the sweep on the
 real slot table updates the advice.
-
-## Changed compared to the previous version on main
-
-| Where | What |
-|---|---|
-| `backend/interpolation/` | new folder: `cubic_old`, `rbf`, `sh_fit`, `slepian`, `lobe_rbf`, `_common`; Stripy removed |
-| `backend/synthetic.py` | `dipole_db`, `patch_db`, `array_db`, `_local_angles`, `ANTENNAS`, `draw_node_errors`; `synthetic_frame` takes `channel_offsets` and `pol_split`; the slot layouts from `layouts.py` |
-| `backend/detector.py` | `dbm_to_counts`, `counts_to_dbm`, `total_power_db` and the placeholder constants, out of the old `fake.py` |
-| `backend/metrics.py` | the old `reconstruct.py` without the methods; `rms_error_db` takes `above_db` for the main lobe |
-| `scripts/sweep_nodes.py` | new: the sampling study |
-| `scripts/advise.py` | new: the advisor |
-| `tests/` | `test_synthetic.py` replaces `test_fake.py` and `test_layouts.py`; tests for every new function and the sweep |
