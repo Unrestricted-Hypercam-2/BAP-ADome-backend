@@ -62,7 +62,9 @@ needed for 1 dB in the main lobe, calibrated:
 As a page: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser. Antenna size, frequency and acceptable
 error in; the number of nodes, the caveats and the guideline chart with the antenna marked out. It runs on the hub
 laptop without internet. The calculation is `backend/advisor.py`, one `Advisor().advise(beamwidth, error)` call that
-any other interface can use. The same on the command line:
+any other interface can use. For people without the repo, `python scripts/advise_static.py` writes the same advisor as one self-contained page:
+the curves are inside the file and the calculation runs in the browser, checked to give the same node counts as
+`backend/advisor.py`. That file can be hosted anywhere and opened by link. The same on the command line:
 
 The guideline in one figure, for a single-beam antenna with calibration, drawn by
 `python scripts/advise.py --chart docs/figures/guideline.png`:
