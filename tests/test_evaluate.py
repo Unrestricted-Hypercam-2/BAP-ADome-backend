@@ -1,4 +1,4 @@
-# Tests for the shared per-case evaluation used by the comparison scripts.
+# Checks the per-case evaluation the comparison scripts share: every error measure of one method on one case.
 import numpy as np
 
 from backend.evaluate import METRICS, case_errors
