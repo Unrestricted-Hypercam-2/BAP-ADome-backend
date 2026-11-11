@@ -1,4 +1,4 @@
-# Tests for per-node calibration: offsets from a frame with a known source, stored per session, applied on reconstruction.
+# Checks the per-node calibration: one offset per node from a frame with a known source, stored per session, applied on reconstruction.
 import numpy as np
 import pytest
 
