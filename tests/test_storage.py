@@ -1,4 +1,4 @@
-# Tests for the SQLite storage: session snapshot, frames, reload.
+# Checks the database: a session keeps its slot table and active set, frames are saved raw and come back unchanged.
 import pytest
 
 from backend.storage import Storage
