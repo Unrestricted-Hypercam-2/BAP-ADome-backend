@@ -1,5 +1,7 @@
-# Reconstruct a fake pattern with every method on the same measurement, show the patterns (dB), the error
-# maps (linear, peak = 1) and a cut through the peak, and print an error table with the fit time per method, e.g.
+# Reconstruct a synthetic pattern with every method on the same measurement and show it as four small figures: what
+# the dome measures, where each method is wrong (error maps), how wrong in numbers (dB and linear), and a cut through
+# the peak. Prints an error table with the fit time per method. E.g.
+#   python scripts/compare_methods.py --pattern airy --save out/compare
 #   python scripts/compare_methods.py --pattern airy --theta0 30 --phi0 45 --missing 3 17
 import argparse
 from time import perf_counter
@@ -26,6 +28,7 @@ p.add_argument("--missing", type=int, nargs="*", default=[])
 p.add_argument("--ring", choices=["default", "on", "off"], default="default",
                help="-46 dB horizon ring: each method's own default (cubic and SH on, RBF off), or forced on/off for all")
 p.add_argument("--no-plot", action="store_true", help="only print the error table")
+p.add_argument("--save", metavar="PREFIX", help="write the four figures as PREFIX_measurement.png, _errors.png, _numbers.png, _cut.png instead of opening windows")
 args = p.parse_args()
 
 positions = load_positions(args.positions)
@@ -58,27 +61,66 @@ for name in METHODS:
 if args.no_plot:
     raise SystemExit
 
-# Row 1: patterns in dB.  Row 2: linear error maps (estimate - truth)
-cols = len(ests) + 1
-fig = plt.figure(figsize=(4 * cols, 8), layout="constrained")  # constrained: colorbars get their own space
-top, bottom = [], []  # axes per row, one colorbar each
-for i, (name, z) in enumerate([("True pattern", truth)] + list(ests.items())):
-    ax = fig.add_subplot(2, cols, i + 1, projection="polar")
-    top.append(ax)
-    mesh = plot_dome(ax, GT, GP, np.maximum(z, -40), points=(th, ph),
-                     title=name if i == 0 else f"{name}  RMS {rms_error_db(z, truth, GT):.2f} dB")
-    if i == 0:
-        continue
-    ax = fig.add_subplot(2, cols, cols + i + 1, projection="polar")
-    bottom.append(ax)
-    err = plot_dome(ax, GT, GP, 10 ** (z / 10) - 10 ** (truth / 10), points=(th, ph),
-                    title=f"linear error  RMS {rms_error_lin(z, truth, GT):.4f}", vmin=-0.3, vmax=0.3, cmap="RdBu_r")
-fig.colorbar(mesh, ax=top, label="dB", shrink=0.8)
-fig.colorbar(err, ax=bottom, label="estimate - truth (peak = 1)", shrink=0.8)
-fig.suptitle(f"{args.pattern} pattern at theta={args.theta0}, phi={args.phi0}, {len(th)} points, horizon ring: {args.ring}")
+# Three figures, one message each, then the cut. Angle labels only where they are needed, numbers in a chart of their own.
+from backend.plot import METHOD_STYLE
 
-# Cut through the peak along phi0
-fig2, ax = plt.subplots(figsize=(9, 4.5))
+INK, GRID = "#333333", "#d8d8d8"
+title = {"cos": f"single beam, cos^{args.n:g}", "airy": "beam with sidelobes (Airy)"}[args.pattern]
+
+
+def quiet(ax):  # a dome panel without its own angle and ring labels
+    ax.set_xticklabels([]); ax.set_yticklabels([]); ax.grid(color=GRID, lw=0.6)
+
+
+# 1. What the dome sees: the true pattern, and the values the nodes report from it
+fig1 = plt.figure(figsize=(9, 4.6), layout="constrained")
+a = fig1.add_subplot(1, 2, 1, projection="polar")
+mesh = plot_dome(a, GT, GP, np.maximum(truth, -40), title="True pattern")
+b = fig1.add_subplot(1, 2, 2, projection="polar")
+b.set_theta_zero_location("E"); b.set_rlim(0, 90); b.set_rticks([30, 60, 90]); b.set_rlabel_position(200)
+b.scatter(np.radians(ph), th, c=np.maximum(vals, -40), vmin=-40, vmax=0, s=70, edgecolor=INK, linewidth=0.6)
+b.set_title(f"What the {len(th)} nodes measure")
+for ax in (a, b):
+    ax.grid(color=GRID, lw=0.6)
+fig1.colorbar(mesh, ax=[a, b], label="Received power (dB)", shrink=0.8)
+fig1.suptitle(f"The measurement: {title}, pointing {args.theta0:g} degrees from the top", fontsize=11)
+
+# 2. Where each method is wrong: one error map per method, one colour scale, labels on the first panel only
+lim = 0.3
+fig2 = plt.figure(figsize=(3.1 * len(ests), 3.9), layout="constrained")
+panels = []
+for i, (name, z) in enumerate(ests.items()):
+    ax = fig2.add_subplot(1, len(ests), i + 1, projection="polar")
+    err = plot_dome(ax, GT, GP, 10 ** (z / 10) - 10 ** (truth / 10), points=(th, ph), vmin=-lim, vmax=lim, cmap="RdBu_r")
+    ax.set_title(name, y=1.13)  # fixed height: the first panel's angle labels would otherwise push its title above the others
+    ax.grid(color=GRID, lw=0.6)
+    if i:
+        quiet(ax)
+    panels.append(ax)
+cb = fig2.colorbar(err, ax=panels, shrink=0.75, ticks=[-lim, 0, lim])
+cb.ax.set_yticklabels(["too little", "correct", "too much"]); cb.set_label("Reconstructed minus true power (peak = 1)")
+fig2.suptitle(f"Where each method is wrong: {title}, {len(th)} nodes (white dots)", fontsize=11)
+
+# 3. How wrong, in numbers: the same two measures for every method, best at the top
+order = sorted(ests, key=lambda m: errs[m]["RMS dB <=60"], reverse=True)
+fig3, axes = plt.subplots(1, 2, figsize=(10, 0.55 * len(order) + 1.9), layout="constrained", sharey=True)
+for ax, key, label, scale, fmt in ((axes[0], "RMS dB <=60", "RMS error in dB", 1, "{:.2f} dB"),
+                                  (axes[1], "RMS lin <=60", "RMS error in linear power (% of the peak)", 100, "{:.1f} %")):
+    v = [errs[m][key] * scale for m in order]
+    ax.barh(order, v, height=0.55, color=[METHOD_STYLE[m][0] for m in order])
+    for y, x in enumerate(v):
+        ax.text(x + max(v) * 0.02, y, fmt.format(x), va="center", fontsize=9, color=INK)
+    ax.set_xlim(0, max(v) * 1.22); ax.set_xlabel(label); ax.set_axisbelow(True); ax.grid(axis="x", color=GRID, lw=0.6)
+    ax.spines[["top", "right", "left"]].set_visible(False); ax.tick_params(axis="y", length=0)
+fig3.suptitle(f"How wrong, in numbers, where the dome has nodes: {title}", fontsize=11)
+
+# 4. The cut through the peak along phi0
+fig4, ax = plt.subplots(figsize=(9, 4.5), layout="constrained")
 plot_cut(ax, {name: (lambda qt, qp, f=f: f(th, ph, vals, qt, qp, **kw)) for name, f in METHODS.items()}, th, ph, vals, args.phi0, truth=pattern)
 ax.set_title("Cut through the peak")
-plt.show()
+
+if args.save:
+    for fig, part in ((fig1, "measurement"), (fig2, "errors"), (fig3, "numbers"), (fig4, "cut")):
+        fig.savefig(f"{args.save}_{part}.png", dpi=130); print(f"{args.save}_{part}.png")
+else:
+    plt.show()
