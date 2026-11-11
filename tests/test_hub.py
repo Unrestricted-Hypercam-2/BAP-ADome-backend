@@ -1,4 +1,4 @@
-# Tests for the hub command line: the verbs that need no broker, run as a real subprocess, plus the empty-frame guard.
+# Checks the hub command line as a real subprocess (the verbs that need no broker), the node-count study, and the advisor in its three forms.
 import csv
 import subprocess
 import sys
