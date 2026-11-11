@@ -2,7 +2,8 @@
 
 | File | What it is |
 |---|---|
-| `guide.md` | Start here: the interpolation work explained from the bottom, with figures and commands |
+| `handbook.md` | Start here: everything on this branch, the command for each part, what comes out, what is done and what is in progress |
+| `guide.md` | The interpolation work explained from the bottom, with figures and commands |
 | `Note on 11-Nov-2026.md` | What changed after the meeting of Monday 9 November: what was asked, what was built, where it is |
 | `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
 | `network_setup.md` | The hub as Wi-Fi hotspot for the nodes, Windows and Linux (Tytus) |
@@ -14,4 +15,4 @@
 | `Advisor.md` | The sampling study and the advisor: how many nodes the dome needs per antenna type, with the figures and the table |
 | `figures/` | Figures the write-up uses |
 
-Start with `guide.md`. Then `interface.md` if you work on the nodes, `Advisor.md` if you work on the processing.
+Start with `handbook.md`, then `guide.md`. Then `interface.md` if you work on the nodes, `Advisor.md` if you work on the processing.
