@@ -136,15 +136,17 @@ def test_node_and_channel_errors():
     assert only_chan[5]["antenna_2_avg"] == clean[5]["antenna_2_avg"]
 
 
-# The five antenna types are callable with a pointing direction and peak at 0 dB
+# The six antenna types are callable with a pointing direction and peak at 0 dB
 def test_antenna_types():
     from dome.synthetic import ANTENNAS
     from dome.metrics import hemisphere_grid
     gt, gp = hemisphere_grid(2)
-    assert list(ANTENNAS) == ["dipole", "patch", "horn", "array", "fan"]
+    assert list(ANTENNAS) == ["dipole", "patch", "horn", "narrow_horn", "array", "fan"]
     for name, f in ANTENNAS.items():
         z = f(gt, gp, 20, 45)
         assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name
+    from dome.metrics import beamwidth_deg
+    assert beamwidth_deg(ANTENNAS["narrow_horn"](gt, gp, 0, 0), gt, gp) == pytest.approx(20, abs=2.5)  # fills the gap between horn (30) and array (13)
 
 
 # Microstrip patch: 0 dB at its boresight wherever it points, 60 to 100 degrees wide, nothing behind it
