@@ -1,4 +1,4 @@
-# Tests for session export: CSV rows and .mat arrays carry the converted power with the session's offsets applied.
+# Checks the session export: CSV rows and MATLAB arrays carry the slot id, the node id and the power with the session's offsets applied.
 import csv
 
 import numpy as np
