@@ -28,6 +28,25 @@ Caveats: the dipole's "peak direction" is meaningless (a ring maximum); both hor
 Lobe+RBF's own model, so its numbers there are a best case; the slot grid is synthetic, the real one from subgroup 1
 goes in `config/` and the sweep reruns on it.
 
+## What the 2021 dome paper adds
+
+Musters, Coesoij, Migliore, Schettino and Spirito (ARFTG 2021, DOI 10.1109/ARFTG52261.2021.9640079) describe the
+previous dome. Four points from it are now in the advisor.
+
+- The paper already determines the number of sampling points by simulation: a known pattern is sampled with a
+  varying number of points and graded on the reconstruction. Our study is that method, extended to several antenna
+  types, node errors and calibration.
+- It grades a reconstruction on antenna parameters: the beamwidth and the pointing angle of the beam. The advisor
+  now reports both, in degrees, at the advised node count, next to the RMS error.
+- The previous dome had 41 nodes, at 53 cm from the antenna. The advisor says which beams 41 nodes can handle, the
+  chart marks that level, and `advise.py --nodes N` answers the reverse question for any N.
+- At 53 cm the antenna must be small enough to be in its far field: by the usual rule 2 D^2 / wavelength, at most
+  5.3 cm at 28 GHz. The advisor warns when the antenna is larger; more nodes do not help then. The paper points to
+  relaxed criteria (Derat 2018, 2019), which we have not applied.
+
+The paper also interpolates the values in dB "for the best results", which matches our test below, and its own
+interpolation relies on the nodes sitting on rings, which a reconfigurable dome cannot assume.
+
 ## Variants tested: smoothing, fitting domain, horizon ring
 
 `python scripts/sweep_nodes.py --set variants` runs the same study for options on the methods, chosen from
