@@ -68,13 +68,25 @@ def test_sweep_nodes(tmp_path):
     assert rbf30[1] < rbf30[0]  # calibration removes the 2 dB node errors
 
 
-# The advisor reads the sweep's curves: a 30-degree beam needs a few tens of nodes with RBF, a 13-degree array is out of reach
+# The advisor reads the sweep's curves: a 30-degree beam needs a few tens of nodes with RBF, narrower than the references is flagged, an array with sidelobes is out of reach
 def test_advise():
     out = subprocess.run([sys.executable, "hub/advise.py", "--beamwidth", "30", "--error", "1"], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     n = int(out.stdout.split("about ")[1].split(" ")[0])
     assert 15 <= n <= 60 and "uncalibrated: not reached" in out.stdout
     out = subprocess.run([sys.executable, "hub/advise.py", "--aperture", "4.6", "--error", "1"], capture_output=True, text=True)
-    assert "not reached" in out.stdout and "narrower" in out.stdout
+    assert "narrower" in out.stdout and "array with sidelobes" in out.stdout and "study): not reached" in out.stdout
     out = subprocess.run([sys.executable, "hub/advise.py", "--error", "1"], capture_output=True, text=True)
     assert out.returncode != 0 and "exactly one" in out.stderr
+    out = subprocess.run([sys.executable, "hub/advise.py", "--size-cm", "2.14", "--freq-ghz", "28", "--error", "1"], capture_output=True, text=True)
+    assert "aperture 2.0 wavelengths, beamwidth 30 deg" in out.stdout and "spread evenly" in out.stdout  # 2.14 cm at 28 GHz is two wavelengths
+    assert "fewest nodes: Lobe+RBF" in out.stdout  # the method that needs the fewest nodes is named when it is not the one asked for
+
+
+# The variants set of the sweep runs and writes its own files next to the methods' ones
+def test_sweep_variants(tmp_path):
+    r = subprocess.run([sys.executable, "experiments/sweep_nodes.py", "--set", "variants", "--types", "narrow_horn", "--nodes", "20", "--seeds", "1", "--step", "6",
+                        "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    rows = list(csv.DictReader(open(tmp_path / "variants_sweep.csv")))
+    assert len(rows) == 7 * 2 and (tmp_path / "variants_narrow_horn.png").exists()
