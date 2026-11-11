@@ -15,3 +15,6 @@ scripts and charts iterate, in display order.
 
 To add a method: one file here with the same signature, one line in `METHODS`, one colour in `dome/plot.py`, and the
 comparison scripts, tests and charts pick it up without further changes.
+
+`rbf` takes two options tested in `docs/Advisor.md`: `domain` (fit dB, linear power or amplitude) and `noise_db`
+(smooth the spline until it misses the samples by the known node error). Neither is on by default.
