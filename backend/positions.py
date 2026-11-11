@@ -1,6 +1,8 @@
 # Node-to-position mapping: slot table from CSV, active slot set, and sorting a frame into received / missing / unexpected.
 import csv
 
+from backend.geom import cart2sph
+
 
 # Read the position table (pogo_id, theta_deg, phi_deg) into {pogo_id: (theta, phi)}
 def load_positions(path):
@@ -37,13 +39,17 @@ def check_frame(measurement_data, active):
     return received, missing, unexpected
 
 
-# Add theta/phi to every reading; pogo IDs without a known position are returned separately
+# Add theta/phi to every reading: from the reading's own x, y, z when the node reports them (panel position over
+# UART, see docs/interface.md), otherwise from the slot table; pogo IDs with neither are returned separately
 def locate(measurement_data, positions):
     located, unknown = [], []
     for pogo_id, reading in measurement_data.items():
-        if pogo_id not in positions:
+        if all(k in reading for k in ("x", "y", "z")):
+            theta, phi = cart2sph(float(reading["x"]), float(reading["y"]), float(reading["z"]))
+        elif pogo_id in positions:
+            theta, phi = positions[pogo_id]
+        else:
             unknown.append(pogo_id)  # report it instead of silently dropping it
             continue
-        theta, phi = positions[pogo_id]
-        located.append({**reading, "theta_deg": theta, "phi_deg": phi})  # copy reading + add angles
+        located.append({**reading, "theta_deg": float(theta), "phi_deg": float(phi)})  # copy reading + add angles
     return located, unknown

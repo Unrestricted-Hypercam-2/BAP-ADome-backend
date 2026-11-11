@@ -90,3 +90,13 @@ def test_sweep_variants(tmp_path):
     assert r.returncode == 0, r.stderr
     rows = list(csv.DictReader(open(tmp_path / "variants_sweep.csv")))
     assert len(rows) == 7 * 2 and (tmp_path / "variants_narrow_horn.png").exists()
+
+
+# export writes the CSV and the .mat of a session into --out, and refuses an unknown session
+def test_export(db, tmp_path):
+    out = run("export", "--session", "1", "--db", str(db), "--out", str(tmp_path / "x"))
+    assert "71 readings" in out and (tmp_path / "x" / "session1.csv").exists()
+    run("export", "--session", "1", "--format", "mat", "--frame", "8", "--db", str(db), "--out", str(tmp_path / "x"))
+    assert (tmp_path / "x" / "session1.mat").exists()
+    r = subprocess.run([sys.executable, *HUB, "export", "--session", "9", "--db", str(db)], capture_output=True, text=True)
+    assert r.returncode != 0 and "no session 9" in r.stderr
