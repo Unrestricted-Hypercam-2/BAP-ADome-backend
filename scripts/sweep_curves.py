@@ -20,6 +20,7 @@ p.add_argument("--positions", default="config/slots_old36.csv")
 p.add_argument("--vary", choices=["noise", "missing", "elevation", "width"], default="noise")
 p.add_argument("--pattern", choices=["cos", "airy"], default="cos")
 p.add_argument("--seeds", type=int, default=3)
+p.add_argument("--save", help="write the figure to this file instead of opening a window")
 p.add_argument("--step", type=float, default=3, help="evaluation grid step in degrees")
 p.add_argument("--metrics", nargs="*", default=["RMS dB <=60", "LOO dB"], choices=METRICS)
 args = p.parse_args()
@@ -75,4 +76,4 @@ for ax, k in zip(axes[0], args.metrics):
 axes[0, 0].legend(fontsize=9, frameon=False)
 shape = "cos^n beam" if args.pattern == "cos" else "Airy pattern with sidelobes"
 fig.suptitle(f"Reconstruction error against {XLABEL[args.vary].lower()}, {shape} on the 36 old slots (mean over directions and {args.seeds} draws)", fontsize=11)
-plt.show()
+fig.savefig(args.save, dpi=130) if args.save else plt.show()
