@@ -47,8 +47,9 @@ function advise(D, hpbw, error, method) {
 }
 """
 
-PAGE = r"""<title>Dome Advisor</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+PAGE = r"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dome Advisor</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
 <style>
 /* layout: an instrument panel. Inputs on a bench at the top, one large reading below, the guideline chart as the dial */
@@ -56,8 +57,9 @@ PAGE = r"""<title>Dome Advisor</title>
   --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --data:"IBM Plex Mono",ui-monospace,monospace; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#081424; --panel:#0f2238; --ink:#e6eef5; --soft:#9cb0c3; --rule:#264260; --cyan:#27b8e4; --navy:#8fd3ee; --orange:#f08a5d; --warn:#f08a5d; color-scheme:dark } }
 :root[data-theme="dark"] { --bg:#081424; --panel:#0f2238; --ink:#e6eef5; --soft:#9cb0c3; --rule:#264260; --cyan:#27b8e4; --navy:#8fd3ee; --orange:#f08a5d; --warn:#f08a5d; color-scheme:dark }
-body { background:var(--bg); color:var(--ink); font:16px/1.55 var(--body); }
-.wrap { max-width:780px; margin:0 auto; padding-block:28px 48px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:22px; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 var(--body); }
+img { max-width:100%; }
+.wrap { max-width:780px; margin:0 auto; padding:28px 16px 48px; display:flex; flex-direction:column; gap:22px; }
 header { display:flex; align-items:center; gap:14px; padding-bottom:14px; border-bottom:3px solid var(--cyan); }
 header svg { flex:none; }
 h1 { font:600 2.3rem/1 var(--display); letter-spacing:.02em; text-transform:uppercase; margin:0; }
@@ -84,7 +86,7 @@ figure text { font-family:var(--data); font-size:11px; fill:var(--soft); }
 figure .axis-title { font-family:var(--body); font-size:12px; fill:var(--ink); }
 .fine { color:var(--soft); font-size:.86rem; max-width:70ch; margin:0; }
 footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); font-size:.84rem; }
-</style>
+</style></head><body>
 <div class="wrap">
 <header>
 <svg width="60" height="40" viewBox="0 0 52 34" role="img" aria-label="Dome with nodes">
@@ -178,6 +180,7 @@ for (const m of D.methods) { const o = document.createElement("option"); o.textC
 for (const id of ["size_cm", "freq_ghz", "error", "method"]) $(id).addEventListener("input", update);
 update();
 </script>
+</body></html>
 """
 
 
