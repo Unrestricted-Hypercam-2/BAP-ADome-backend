@@ -1,10 +1,10 @@
-# Tests for the old-dome .mat import: values survive the dBm -> counts -> dBm round trip, and the script stores a session.
+# Checks the import of the old dome's MATLAB measurements: values survive the dBm -> counts -> dBm round trip, and the script stores a session.
 import subprocess
 import sys
 
 import pytest
 
-from backend.fake import total_power_db
+from backend.detector import total_power_db
 from backend.storage import Storage
 
 WR28 = "data/old_dome/Wr28_waveguide_bended_holder_gimbal_Dome_Pin17.4dBm_angle_0.mat"

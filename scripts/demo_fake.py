@@ -4,7 +4,8 @@ import argparse
 
 import matplotlib.pyplot as plt
 
-from backend.fake import fake_measurement, total_power_db
+from backend.detector import total_power_db
+from backend.synthetic import synthetic_frame
 from backend.plot import plot_points
 from backend.positions import check_frame, load_active, load_positions, locate
 
@@ -23,7 +24,7 @@ if args.active_file:
     active = load_active(args.active_file, positions)
 else:
     active = set(positions) if args.active is None else set(args.active)
-data = fake_measurement(positions, args.theta0, args.phi0, args.n, missing=args.missing, active=active)
+data = synthetic_frame(positions, args.theta0, args.phi0, args.n, missing=args.missing, active=active)
 located, unknown = locate(data, positions)
 received, missing, unexpected = check_frame(data, active)
 print(f"received {len(received)}, missing {missing}, unexpected {unexpected}, unknown position {unknown}")

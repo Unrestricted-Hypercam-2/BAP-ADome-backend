@@ -1,5 +1,9 @@
 # Which interpolation method the dome uses, and why
 
+> Written on 5 and 6 November for the 36 old slots and the four methods of that week. The Stripy cubic in the
+> tables has since been removed and two methods were added. The conclusion, RBF, still holds; the current study
+> across antenna types and node counts is in `Advisor.md`, and `guide.md` explains it from the start.
+
 Draft with the numbers filled in. The sweeps are on fake beams on the 36 old slot positions, with 0.3 dB noise per
 antenna unless stated; the check on two real frames from the old dome is in the section before last.
 
@@ -7,7 +11,7 @@ antenna unless stated; the check on two real frames from the old dome is in the 
 
 The dome samples an antenna's radiation pattern at a few dozen fixed points on a hemisphere, and the backend has to
 turn those points into a continuous pattern. Four methods were implemented with the same call signature in
-`backend/reconstruct.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
+`backend/metrics.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
 rotating the pole away), a C1 cubic on a spherical triangulation (Stripy), a thin-plate-spline radial basis function
 on the unit sphere (RBF), and a regularised spherical-harmonic fit of degree 6 (SH fit). "Better" is judged the way an
 antenna engineer would: error where the dome has slots, the position and level of the peak, the half-power beamwidth,
@@ -67,7 +71,7 @@ error grows more slowly with missing nodes than the others.
 
 ## Verdict
 
-**RBF is the default reconstruction method** (`rbf` in `backend/reconstruct.py`, used by `process_frame`).
+**RBF is the default reconstruction method** (`rbf` in `backend/metrics.py`, used by `process_frame`).
 
 - It has the lowest error on every cos beam and on the sharper Airy beam, the best peak position and level by a clear
   margin, and the lowest leave-one-out error, which is the number that can be checked on real data.

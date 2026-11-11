@@ -27,11 +27,11 @@ def connect_mqtt(broker, port, client_id):
 	return client
 
 
-def prepare_measurement(client, sample_time_ms, timestamp):
+def prepare_measurement(client, samples, timestamp):
 	# Prototype start signal, sends a message with the relevant topic to prime all nodes to activate
 	msg_count = 1
 	while True:
-		msg = "T: " + str(timestamp) + ", S: " + str(sample_time_ms)
+		msg = "T: " + str(timestamp) + ", S: " + str(samples)
 		result = client.publish('prepare_measurement', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
@@ -98,7 +98,7 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 	client.on_message = on_message
 
 
-def run(location_IDs, broker=server):
+def run(location_IDs, n_samples, broker=server):
 	# location_IDs: set of locaiton IDs from which a readout is expected (the active set)
 	# arrange the location IDs into a list of (location ID, quality of service) tuples to fit the structure required for client.subscribe
 	topics = [(str(location_ID), 1) for location_ID in location_IDs]
@@ -118,7 +118,7 @@ def run(location_IDs, broker=server):
 	subscribe(client, topics, timestamp, location_IDs, dataset, messages_received_event)
 
 	# publish the prepare measurement signal, using the timestamp as the identifier of the specific measurement
-	prepare_measurement(client, 10, timestamp)
+	prepare_measurement(client, n_samples, timestamp)
 
 	# publish the start measurement signal to a single node, which will serve as the master node
 	# which node is selected to act as the master is unimportant, as all nodes should be able to fill this role

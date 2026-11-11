@@ -1,4 +1,4 @@
-# Tests for the slot table, active set and frame check.
+# Checks the slot table, the active set, which nodes answered, and that a position sent by the node itself is preferred.
 import pytest
 
 from backend.positions import check_frame, load_active, load_positions, locate

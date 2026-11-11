@@ -1,10 +1,10 @@
-# Tests for the shared per-case evaluation used by the comparison scripts.
+# Checks the per-case evaluation the comparison scripts share: every error measure of one method on one case.
 import numpy as np
 
 from backend.evaluate import METRICS, case_errors
-from backend.fake import beam_db
+from backend.synthetic import beam_db
 from backend.positions import load_positions
-from backend.reconstruct import hemisphere_grid, rbf
+from backend.metrics import hemisphere_grid, rbf
 
 
 # One method on one noise-free case: every metric is present and finite, the estimate has the grid's shape,

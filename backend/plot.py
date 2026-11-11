@@ -5,8 +5,8 @@ import numpy as np
 from backend.geom import sph2cart
 
 # One colour and marker per method, the same in every chart (colour-blind-safe set, order matches METHODS)
-METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "Stripy cubic": ("#eb6834", "s"), "RBF": ("#1baf7a", "^"),
-                "SH fit": ("#eda100", "D")}
+METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "RBF": ("#1baf7a", "^"),
+                "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"), "Lobe+RBF": ("#e87ba4", "P")}
 
 
 # Pattern (or any grid) on the dome as a polar heatmap into a given axis, measured points as white dots; returns the mesh

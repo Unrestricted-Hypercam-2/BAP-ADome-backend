@@ -22,7 +22,7 @@ All payloads are plain text. Timestamps are the hub's `time.time_ns()`, an integ
 |---|---|---|---|---|
 | ping | `find_nodes` | hub to all | `T: <timestamp>` | 1 |
 | ping reply | `active_location_IDs` | node to hub | `<location ID>` | 1 |
-| prepare | `prepare_measurement` | hub to all | `T: <timestamp>, S: <sample_time_ms>` | 1 |
+| prepare | `prepare_measurement` | hub to all | `T: <timestamp>, S: <n_samples>` | 1 |
 | start | `start-<location ID>` | hub to the master node | `1` | 1 |
 | reply | `<location ID>` | node to hub | see below | 1 |
 
@@ -40,7 +40,8 @@ timestamp:<echoed>, node_ID:<int>, antenna_1_avg:<counts>, antenna_2_avg:<counts
 ## Sequence of one frame
 
 1. Hub subscribes to the topic of every location ID in the active set.
-2. Hub publishes `prepare_measurement` with a fresh timestamp and the sampling time; nodes arm.
+2. Hub publishes `prepare_measurement` with a fresh timestamp and the number of samples each node must average
+   (`hub.py measure --samples N`, default 10); nodes arm.
 3. Hub publishes `start-<id>` to one node, the master, chosen as the first ID in the active set. The master pulls
    the shared SYNC line high so all nodes sample at the same moment.
 4. Each node publishes its reply on its own topic.
@@ -53,7 +54,7 @@ Discovery (`find_nodes` and `active_location_IDs`) runs the same way with its ow
 
 A dict per frame, `{location_id: {"pogo_ID", "node_ID", "antenna_1_avg", "antenna_2_avg", "antenna_1_max_dev",
 "antenna_2_max_dev"}}`, plus the timestamp as frame id. `process_frame` stores it raw, checks it against the active
-set, converts counts to dBm (placeholder constants in `backend/fake.py` until subgroup 2 supplies the real curve),
+set, converts counts to dBm (placeholder constants in `backend/synthetic.py` until subgroup 2 supplies the real curve),
 subtracts the per-node calibration offsets of the session, and reconstructs the pattern.
 
 ## Agreed but not implemented
@@ -67,5 +68,6 @@ subtracts the per-node calibration offsets of the session, and reconstructs the 
 ## Open questions for subgroup 2
 
 - The detector curve: counts to dBm, slope and offset as built, ADC reference, and where the chain stops being linear.
-- The sampling window: how many samples go into `_avg`, and whether `_max_dev` is per sample or per burst.
+- The sampling: the hub sets how many samples go into `_avg`; open is how fast the node samples, and whether
+  `_max_dev` is per sample or per burst.
 - Whether a node can answer `find_nodes` while armed, and how long after power-up it is on the network.

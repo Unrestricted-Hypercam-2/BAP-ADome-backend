@@ -1,4 +1,4 @@
-# Tests for session export: CSV rows and .mat arrays carry the converted power with the session's offsets applied.
+# Checks the session export: CSV rows and MATLAB arrays carry the slot id, the node id and the power with the session's offsets applied.
 import csv
 
 import numpy as np
@@ -6,7 +6,8 @@ import pytest
 from scipy.io import loadmat
 
 from backend.export import export_csv, export_mat
-from backend.fake import fake_measurement, total_power_db
+from backend.detector import total_power_db
+from backend.synthetic import synthetic_frame
 from backend.positions import load_positions
 from backend.storage import Storage
 
@@ -16,8 +17,8 @@ def store(tmp_path):
     pos = load_positions("config/slots_old36.csv")
     s = Storage(tmp_path / "t.db")
     session = s.new_session(pos, set(pos), "export test")
-    s.add_frame(session, 1, fake_measurement(pos, 30, 45, 20, noise_db=0))
-    s.add_frame(session, 2, fake_measurement(pos, 30, 45, 20, noise_db=0, missing=[3]))
+    s.add_frame(session, 1, synthetic_frame(pos, 30, 45, 20, noise_db=0))
+    s.add_frame(session, 2, synthetic_frame(pos, 30, 45, 20, noise_db=0, missing=[3]))
     s.set_offsets(session, {5: 2.0})
     return s, session, pos
 
@@ -31,6 +32,7 @@ def test_export_csv(store, tmp_path):
     raw = total_power_db([s.load_frame(session, 1)[5]])[0]
     assert float(r5["power_db"]) == pytest.approx(raw - 2.0, abs=1e-6)
     assert float(r5["theta_deg"]) == pos[5][0]
+    assert r5["node_id"] == str(s.load_frame(session, 1)[5]["node_ID"])  # which board sat in the slot, next to the slot's own id
 
 
 # .mat: frames x nodes arrays with NaN for the silent node, readable by scipy (and MATLAB)
@@ -38,5 +40,5 @@ def test_export_mat(store, tmp_path):
     s, session, _ = store
     export_mat(s, session, tmp_path / "s.mat")
     m = loadmat(tmp_path / "s.mat", squeeze_me=True)
-    assert m["power_db"].shape == (2, 36) and list(m["frame_id"]) == [1, 2]
+    assert m["power_db"].shape == (2, 36) and list(m["frame_id"]) == [1, 2] and m["node_id"].shape == (2, 36)
     assert np.isnan(m["power_db"][1, list(m["pogo_id"]).index(3)]) and not np.isnan(m["power_db"][0]).any()

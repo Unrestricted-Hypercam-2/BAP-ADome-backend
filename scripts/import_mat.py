@@ -6,7 +6,7 @@ from pathlib import Path
 
 from scipy.io import loadmat
 
-from backend.fake import dbm_to_counts  # the pipeline converts counts to dBm, so dBm goes in as the matching counts
+from backend.synthetic import dbm_to_counts  # the pipeline converts counts to dBm, so dBm goes in as the matching counts
 from backend.positions import load_positions
 from backend.storage import Storage
 

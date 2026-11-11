@@ -4,7 +4,7 @@
 # Use the datasheet or simulation of the reference antenna to pick n (cos^n) or ka (Airy) and the peak level in dBm.
 import argparse
 
-from backend.fake import airy_db, beam_db
+from backend.synthetic import airy_db, beam_db
 from backend.positions import load_positions
 
 p = argparse.ArgumentParser()

@@ -5,7 +5,7 @@
 #   python scripts/hub.py live
 #   python scripts/hub.py sessions
 #   python scripts/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
-#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, stripy_cubic
+#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, slepian, lobe_rbf
 #   python scripts/hub.py reprocess --session 1 --frame <frame id> --cut            # also a cut through the peak, second PNG
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
@@ -19,12 +19,15 @@ import numpy as np
 
 import mqtt_find_nodes
 import mqtt_measure
+import sys
+
+from backend import detector
 from backend.calibration import equal_expected, offsets_from_frame
 from backend.export import export_csv, export_mat
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
 from backend.plot import draw_frame, plot_cut, save_frame
 from backend.positions import load_active, load_positions
-from backend.reconstruct import METHODS
+from backend.metrics import METHODS
 from backend.storage import Storage
 
 LIVE_HTML = """<!doctype html><meta charset="utf-8"><title>Antenna dome live</title>
@@ -34,7 +37,7 @@ LIVE_HTML = """<!doctype html><meta charset="utf-8"><title>Antenna dome live</ti
 try{const j=await (await fetch("status.json?"+t)).json();
 document.getElementById("s").textContent=`session ${j.session}, frame ${j.frame} at ${j.time}: ${j.received}/${j.active} nodes, missing ${JSON.stringify(j.missing)}`}catch(e){}},2000)</script>"""
 
-BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, stripy_cubic
+BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, slepian, lobe_rbf
 LABEL = {f.__name__: name for name, f in METHODS.items()}  # back to the display name, for the chart colours
 
 
@@ -85,7 +88,7 @@ def cmd_measure(args):
     session = open_session(args, storage, positions, active)
     frames, ids = [], []
     for _ in range(args.average):
-        data, frame_id = mqtt_measure.run(active, broker=args.broker)
+        data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
         out = handle_frame(data, frame_id, positions, active, storage, session)
         if out is not None:
             frames.append(data); ids.append(frame_id)
@@ -107,7 +110,7 @@ def cmd_calibrate(args):
     active = active_set(args, positions)
     storage = Storage(args.db)
     session = open_session(args, storage, positions, active)
-    data, frame_id = mqtt_measure.run(active, broker=args.broker)
+    data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
     if not data:
         raise SystemExit(f"frame {frame_id}: no node answered, nothing calibrated")
     storage.add_frame(session, frame_id, data)  # the calibration frame is raw data too
@@ -139,7 +142,7 @@ def cmd_live(args):
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
     bar = None
     while True:
-        data, frame_id = mqtt_measure.run(active, broker=args.broker)
+        data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
         out = handle_frame(data, frame_id, positions, active, storage, session)
         status = {"session": session, "frame": frame_id, "time": time.strftime("%H:%M:%S"), "active": len(active),
                   "received": len(out["received"]) if out else 0, "missing": out["missing"] if out else sorted(active)}
@@ -204,8 +207,8 @@ common = argparse.ArgumentParser(add_help=False)  # flags every verb takes, give
 common.add_argument("--broker", default="localhost")
 common.add_argument("--positions", default="config/slots_old36.csv", help="slot table CSV")
 common.add_argument("--active", help="CSV of pogo IDs holding a node; default: ask the network with find-nodes")
-common.add_argument("--db", default="measurements.db")
-common.add_argument("--out", type=Path, default=Path("out"), help="folder for the PNGs")
+common.add_argument("--db", default="measurements.db", help="the SQLite file every measurement is stored in; default measurements.db in this folder")
+common.add_argument("--out", type=Path, default=Path("out"), help="folder the PNGs and the exports are written to; default out")
 common.add_argument("--show", action="store_true", help="also open the plot on screen")
 p = argparse.ArgumentParser(description="Hub command line; flags go after the verb, e.g. hub.py measure --show")
 sub = p.add_subparsers(dest="command", required=True)
@@ -216,19 +219,23 @@ for name, func, text in (("measure", cmd_measure, "one frame: store, reconstruct
     s = sub.add_parser(name, parents=[common], help=text)
     s.add_argument("--session", type=int, help="add to this session instead of starting a new one")
     s.add_argument("--note", default="", help="free text stored with a new session")
+    s.add_argument("--samples", type=int, default=10, metavar="N", help="samples each node averages inside one reading; default 10")
     s.set_defaults(func=func)
-sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames, store all, reconstruct the mean")
+sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames (N separate readings of all nodes), store all, reconstruct the mean")
 s.add_argument("--expected", help="CSV with pogo_id, expected_db: what each node should read with this source")
 s.add_argument("--equal", action="store_true", help="first check only: expect every node to read the frame's mean")
-sub.add_parser("sessions", parents=[common], help="list sessions in the database").set_defaults(func=cmd_sessions)
-s = sub.add_parser("export", parents=[common], help="write a session's frames as CSV or .mat into --out, offsets applied")
-s.add_argument("--session", type=int, required=True)
-s.add_argument("--frame", type=int, nargs="*", help="only these frames; default all")
-s.add_argument("--format", choices=["csv", "mat"], default="csv")
+sub.add_parser("sessions", parents=[common], help="list the sessions and frames stored in --db, with the ids that export and reprocess ask for").set_defaults(func=cmd_sessions)
+s = sub.add_parser("export", parents=[common], help="write a session's frames as CSV or .mat into --out, offsets applied",
+                   description="Copy one stored session out of the database into out/session<N>.csv (or .mat), one row per node per frame: "
+                               "slot id, node id, angles, raw counts and power in dB with the calibration offsets taken off. "
+                               "Example: hub.py export --session 3    Find the session number with: hub.py sessions")
+s.add_argument("--session", type=int, required=True, metavar="N", help="session number, the first column of 'hub.py sessions'")
+s.add_argument("--frame", type=int, nargs="*", metavar="ID", help="only these frame ids, as listed by 'hub.py sessions'; default: every frame of the session")
+s.add_argument("--format", choices=["csv", "mat"], default="csv", help="csv for Excel or Python, mat for MATLAB; default csv")
 s.set_defaults(func=cmd_export)
 s = sub.add_parser("reprocess", parents=[common], help="reconstruct a stored frame again, e.g. with another method")
-s.add_argument("--session", type=int, required=True)
-s.add_argument("--frame", type=int, required=True)
+s.add_argument("--session", type=int, required=True, metavar="N", help="session number, the first column of 'hub.py sessions'")
+s.add_argument("--frame", type=int, required=True, metavar="ID", help="frame id, as listed by 'hub.py sessions'")
 s.add_argument("--method", choices=sorted(BY_NAME), default="rbf")
 s.add_argument("--cut", action="store_true", help="also draw a cut through the reconstructed peak")
 s.set_defaults(func=cmd_reprocess)
@@ -236,4 +243,7 @@ args = p.parse_args()
 if args.command == "calibrate" and bool(args.expected) == args.equal:
     p.error("calibrate needs exactly one of --expected or --equal")
 args.out.mkdir(parents=True, exist_ok=True)
+if detector.PLACEHOLDER and args.command in ("measure", "live", "calibrate", "reprocess", "export"):  # every verb that turns counts into dB
+    print("WARNING: detector constants are placeholders (backend/detector.py). Levels in dB are not real power; "
+          "the shape of the pattern is only right if the true curve is also linear in dB.", file=sys.stderr)
 args.func(args)

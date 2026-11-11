@@ -6,9 +6,10 @@ import argparse
 import numpy as np
 
 from backend.evaluate import METRICS, case_errors
-from backend.fake import airy_db, beam_db, fake_measurement, total_power_db
+from backend.detector import total_power_db
+from backend.synthetic import airy_db, beam_db, synthetic_frame
 from backend.positions import load_positions, locate
-from backend.reconstruct import METHODS, PAD_DB, hemisphere_grid
+from backend.metrics import METHODS, PAD_DB, hemisphere_grid
 
 p = argparse.ArgumentParser()
 p.add_argument("--positions", default="config/slots_old36.csv")
@@ -37,7 +38,7 @@ for shape, pattern in SHAPES.items():
         for (t0, p0) in directions:
             truth = pattern(GT, GP, t0, p0)
             for seed in range(args.seeds):
-                data = fake_measurement(positions, noise_db=args.noise, missing=args.missing, seed=seed,
+                data = synthetic_frame(positions, noise_db=args.noise, missing=args.missing, seed=seed,
                                         pattern=lambda t, p: pattern(t, p, t0, p0))
                 located, _ = locate(data, positions)
                 th = [r["theta_deg"] for r in located]

@@ -2,8 +2,5 @@
 name = "antenna-dome"
 version = "0.1"
 
-[project.optional-dependencies]
-stripy = ["stripy==2.3.3"]  # Stripy cubic method only; no working Windows wheel, so not in requirements.txt
-
 [tool.setuptools]
 packages = ["backend"]

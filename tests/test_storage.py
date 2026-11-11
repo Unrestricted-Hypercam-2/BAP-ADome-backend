@@ -1,4 +1,4 @@
-# Tests for the SQLite storage: session snapshot, frames, reload.
+# Checks the database: a session keeps its slot table and active set, frames are saved raw and come back unchanged.
 import pytest
 
 from backend.storage import Storage
@@ -50,11 +50,12 @@ def test_session_snapshot_is_frozen(store):
 
 # Going through storage and back gives the same reconstruction as processing directly
 def test_reprocessing_matches_direct(store):
-    from backend.fake import fake_measurement, total_power_db
+    from backend.detector import total_power_db
+    from backend.synthetic import synthetic_frame
     from backend.positions import load_positions, locate
-    from backend.reconstruct import hemisphere_grid, rbf
+    from backend.metrics import hemisphere_grid, rbf
     positions = load_positions("config/slots_old36.csv")
-    data = fake_measurement(positions, 30, 45, missing=[3, 17])
+    data = synthetic_frame(positions, 30, 45, missing=[3, 17])
     session = store.new_session(positions, set(positions), note="e2e")
     store.add_frame(session, 1, data)
 

@@ -2,7 +2,7 @@
 # prepare_measurement request with counts taken from a beam pattern at its own slot position, so the hub shows a
 # real-looking dome. One process can run many nodes, e.g.
 #   python scripts/mqtt_autoreply.py 1 2 3 4 5 6 16 17 18 19 20 21 22 26 --beam 30 45 20
-# Run from the repo root (it uses backend.fake and the slot table). mqtt_autoreply.run(ID) still works for one node.
+# Run from the repo root (it uses backend.synthetic and the slot table). mqtt_autoreply.run(ID) still works for one node.
 import argparse
 import random
 import threading
@@ -10,7 +10,7 @@ import time
 
 from paho.mqtt import client as mqtt_client
 
-from backend.fake import beam_db, fake_measurement
+from backend.synthetic import beam_db, synthetic_frame
 from backend.positions import load_positions
 
 # TODO: automatic broker detection, network based instead of hostname based
@@ -42,17 +42,17 @@ def connect_mqtt(broker, port, client_id):
 # a node without a slot in the table reads the floor
 def message(ID, timestamp):
 	pattern = lambda t, p: beam_db(t, p, *BEAM)
-	r = fake_measurement(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
+	r = synthetic_frame(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
 	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_max_dev"], r["antenna_2_max_dev"]) if r else (0, 0, 0, 0)
 	return f"timestamp:{timestamp}, node_ID:{ID+1000}, antenna_1_avg:{a1}, antenna_2_avg:{a2}, antenna_1_max_dev:{d1}, antenna_2_max_dev:{d2}"
 
 
-def publish(client, timestamp, sample_time, ID):
+def publish(client, timestamp, n_samples, ID):
 	msg_count = 1
 	while True:
 		topic = str(ID)
 		msg = message(ID, timestamp)
-		time.sleep(sample_time*0.001)  # simulating sampling time
+		time.sleep(n_samples*0.001)  # stand-in for taking n_samples readings, one millisecond each
 		result = client.publish(topic, msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
@@ -77,8 +77,8 @@ def subscribe(client: mqtt_client, ID):
 			return
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
 		timestamp = contents[0][1]
-		sample_time = int(contents[1][1])
-		publish(client, timestamp, sample_time, ID)
+		n_samples = int(contents[1][1])
+		publish(client, timestamp, n_samples, ID)
 
 	client.subscribe([('prepare_measurement', 1), ('find_nodes', 1)])
 	client.on_message = on_message

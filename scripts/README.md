@@ -1,0 +1,43 @@
+# scripts
+
+Everything you run, from the repo root. Two kinds.
+
+**What runs on the hub computer**
+
+| File | Does |
+|---|---|
+| `hub.py` | The command line: `find-nodes`, `measure`, `live`, `calibrate`, `sessions`, `reprocess`, `export`. `python scripts/hub.py <verb> -h` |
+| `advise_page.py` | The advisor as a page in the browser: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser |
+| `advise_static.py` | Writes the advisor as one self-contained page (`out/dome_advisor.html`) that needs no Python, for hosting and sharing by link |
+| `advise.py` | The advisor on the command line: antenna size (cm and GHz, wavelengths, or beamwidth) and acceptable error in, number of evenly spread nodes out |
+| `mqtt_find_nodes.py` | Pings the network, returns the location IDs that answer (Tytus) |
+| `mqtt_measure.py` | Requests one frame from the nodes over MQTT, returns the readings dict (Tytus) |
+| `mqtt_autoreply.py` | Fake nodes for testing without hardware; answer the ping and reply with counts from a beam at their slot |
+
+The message format between hub and nodes is in `docs/interface.md`. Quick test without hardware, three terminals:
+`mosquitto -p 1883`, `python scripts/mqtt_autoreply.py 1 2 3 4 5 6`, `python scripts/hub.py measure --show`.
+
+**Where a measurement goes**
+
+Every frame is stored raw in `measurements.db`, one SQLite file in the repo folder, grouped in sessions. Nothing is
+lost if a plot or a method changes: `hub.py reprocess` reconstructs a stored frame again. `hub.py sessions` lists
+what is in the file. `hub.py export --session N` copies one session out as `out/sessionN.csv` (or `.mat` with
+`--format mat`) for people who do not use this code. The file can also be opened directly with any SQLite viewer,
+for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
+
+**Experiments: scripts that answer a question on synthetic patterns**
+
+| File | Answers |
+|---|---|
+| `sweep_nodes.py` | The sampling study: error against number of nodes per antenna type, for the methods or their variants |
+| `explain_rbf.py` | The teaching figure of `docs/guide.md`: what RBF and the old cubic draw between the nodes |
+| `compare_methods.py` | One measurement, every method, as four small figures: what the dome measures, where each method is wrong, how wrong in numbers (dB and linear), and a cut. `--save PREFIX` writes them as files |
+| `sweep_methods.py` | Averaged error per method over many beam directions and noise seeds, with a paired comparison |
+| `sweep_curves.py` | Error against noise, missing nodes, beam elevation or beam width |
+| `sweep_layouts.py` | Error against node count for uniform and beam-centred layouts |
+| `tune_methods.py` | Each method's knobs searched on held-out directions, so the comparison is fair |
+| `import_mat.py` | Loads the old-dome `.mat` frames into the database |
+| `expected_levels.py` | Writes the expected level per slot for a reference antenna, for `hub.py calibrate --expected` |
+| `demo_fake.py`, `plot_slots.py` | One synthetic frame plotted; the slot positions in 3D |
+
+Every experiment prints a table or saves a figure; none touches the measurement database except `import_mat.py`.

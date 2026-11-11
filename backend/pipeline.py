@@ -2,9 +2,9 @@
 # process_frame is what the hub / GUI calls after each measurement; reprocess_frame re-runs a stored one.
 import numpy as np
 
-from backend.fake import total_power_db  # placeholder detector model, lives in fake.py until group 2 gives real numbers
+from backend.detector import total_power_db  # placeholder constants until subgroup 2 gives the measured curve
 from backend.positions import check_frame, locate
-from backend.reconstruct import hemisphere_grid, rbf
+from backend.metrics import hemisphere_grid, rbf
 
 GRID_STEP = 2  # degrees, the reconstruction grid
 
