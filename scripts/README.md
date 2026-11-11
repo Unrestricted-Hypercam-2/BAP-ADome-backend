@@ -16,6 +16,14 @@ Everything you run, from the repo root. Two kinds.
 The message format between hub and nodes is in `docs/interface.md`. Quick test without hardware, three terminals:
 `mosquitto -p 1883`, `python scripts/mqtt_autoreply.py 1 2 3 4 5 6`, `python scripts/hub.py measure --show`.
 
+**Where a measurement goes**
+
+Every frame is stored raw in `measurements.db`, one SQLite file in the repo folder, grouped in sessions. Nothing is
+lost if a plot or a method changes: `hub.py reprocess` reconstructs a stored frame again. `hub.py sessions` lists
+what is in the file. `hub.py export --session N` copies one session out as `out/sessionN.csv` (or `.mat` with
+`--format mat`) for people who do not use this code. The file can also be opened directly with any SQLite viewer,
+for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
+
 **Experiments: scripts that answer a question on synthetic patterns**
 
 | File | Answers |
