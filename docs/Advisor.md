@@ -52,10 +52,17 @@ needed for 1 dB in the main lobe, calibrated:
   the antennas with sidelobes: 4.4 to 2.5 dB at 200 nodes on the array. Still short of the 1 dB target.
 - **The Slepian fit without the horizon ring** (`pad_db=None`) needs far fewer nodes on wide patterns, 120 to 15 on
   the dipole, as the literature on truncated measurements predicts; RBF still needs fewer or as many everywhere.
+  On the narrow beams it has a cost: without the ring it can put a false peak at the rim, and the beam direction is
+  then off by 30 to 60 degrees on the array. The ring stays on by default.
 - Interpolating each polarisation separately was not built: nodes do not share an orientation, so one channel is
   not the same field component from node to node.
 
 ## The advisor
+
+As a page: `python scripts/advise_page.py`, then open http://127.0.0.1:8050. Antenna size, frequency and acceptable
+error in; the number of nodes, the caveats and the guideline chart with the antenna marked out. It runs on the hub
+laptop without internet. The calculation is `backend/advisor.py`, one `Advisor().advise(beamwidth, error)` call that
+any other interface can use. The same on the command line:
 
 The guideline in one figure, for a single-beam antenna with calibration, drawn by
 `python scripts/advise.py --chart docs/figures/guideline.png`:
