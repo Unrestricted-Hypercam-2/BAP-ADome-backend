@@ -156,3 +156,15 @@ def test_advisor_paper_additions():
     assert "WARNING: far field starts at" in out
     out = subprocess.run([sys.executable, "scripts/advise.py", "--nodes", "41", "--freq-ghz", "28"], capture_output=True, text=True).stdout
     assert "single beams down to about" in out and "cm at 28 GHz" in out
+
+
+# The hub hands the number of samples to the measurement call, which takes it as its second argument (default 10)
+def test_samples_reach_the_nodes(tmp_path, monkeypatch):
+    sys.path.insert(0, "scripts")
+    sys.argv = ["hub", "sessions", "--db", str(tmp_path / "s.db")]
+    import hub, mqtt_measure
+    seen = []
+    monkeypatch.setattr(mqtt_measure, "run", lambda active, n_samples, broker=None: (seen.append(n_samples), ({}, 1))[1])
+    args = hub.p.parse_args(["measure", "--samples", "50", "--active", "config/active_example.csv", "--db", str(tmp_path / "s.db"), "--out", str(tmp_path)])
+    hub.cmd_measure(args)
+    assert seen == [50] and hub.p.parse_args(["measure"]).samples == 10
