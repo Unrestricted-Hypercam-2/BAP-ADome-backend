@@ -3,19 +3,19 @@ import matplotlib
 import numpy as np
 import pytest
 
-from dome.synthetic import beam_db, synthetic_frame
-from dome.pipeline import process_frame, reconstruct_frame, reprocess_frame
-from dome.plot import plot_dome
-from dome.positions import load_positions
-from dome.metrics import cubic_old, peak_error
-from dome.storage import Storage
+from backend.synthetic import beam_db, synthetic_frame
+from backend.pipeline import process_frame, reconstruct_frame, reprocess_frame
+from backend.plot import plot_dome
+from backend.positions import load_positions
+from backend.metrics import cubic_old, peak_error
+from backend.storage import Storage
 
 matplotlib.use("Agg")
 
 
 @pytest.fixture(scope="module")
 def positions():
-    return load_positions("slot_tables/slots_old36.csv")
+    return load_positions("config/slots_old36.csv")
 
 
 # A frame with two silent nodes: they are reported missing, the raw data is stored, the beam comes out where it was
@@ -65,8 +65,8 @@ def test_plot_dome(positions):
 # Mean of 8 noisy frames: closer to the noise-free frame than any single one, spread per node about the noise,
 # a node that skipped one frame is averaged over the other seven
 def test_average_frames(positions):
-    from dome.detector import total_power_db
-    from dome.pipeline import average_frames
+    from backend.detector import total_power_db
+    from backend.pipeline import average_frames
     frames = [synthetic_frame(positions, 30, 45, 20, noise_db=0.5, seed=s, missing=[3] if s == 0 else []) for s in range(8)]
     clean = synthetic_frame(positions, 30, 45, 20, noise_db=0)
     mean, spread = average_frames(frames)
@@ -83,8 +83,8 @@ def test_average_frames(positions):
 # and the measured points near that plane are drawn
 def test_plot_cut(positions):
     import matplotlib.pyplot as plt
-    from dome.plot import plot_cut
-    from dome.metrics import rbf
+    from backend.plot import plot_cut
+    from backend.metrics import rbf
     out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20, noise_db=0), positions, set(positions))
     th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
     fig, ax = plt.subplots()

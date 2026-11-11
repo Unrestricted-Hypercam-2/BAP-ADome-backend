@@ -1,0 +1,20 @@
+# backend
+
+The processing library. Everything the hub and the experiments call lives here; nothing in it talks to the network.
+
+| File | Does |
+|---|---|
+| `pipeline.py` | One frame in, pattern out: store the raw data, check who answered, convert to dBm, subtract the calibration offsets, reconstruct. `process_frame` for live data, `reprocess_frame` for stored frames, `average_frames` for repeats |
+| `interpolation/` | The interpolation methods, one file each |
+| `positions.py` | Slot table and active set; gives every reading its angles on the dome |
+| `detector.py` | Raw ADC counts to dBm and the sum of the two antenna channels. Placeholder constants until subgroup 2 supplies the measured curve |
+| `calibration.py` | One gain offset per node from a frame with a known source |
+| `storage.py` | SQLite: sessions with their slot table, active set and offsets; raw frames |
+| `export.py` | A session as CSV or MATLAB file |
+| `synthetic.py` | Test patterns (cos^n, Airy), synthetic frames in the hub's format, and synthetic slot layouts for the sweeps |
+| `evaluate.py` | Every error metric of one method on one case; the comparison scripts share it |
+| `metrics.py` | The grid, the error metrics and leave-one-out |
+| `plot.py` | Polar and 3D dome plots, the cut through the peak, one colour per method |
+| `geom.py` | Angles to unit vectors and back, angular distance |
+
+Entry point for a live frame: `pipeline.process_frame(measurement_data, positions, active, storage, session, frame_id)`.

@@ -1,0 +1,99 @@
+# Plot of the raw measured points on the dome (polar and 3D), with missing and absorber slots marked.
+import matplotlib.pyplot as plt
+import numpy as np
+
+from backend.geom import sph2cart
+
+# One colour and marker per method, the same in every chart (colour-blind-safe set, order matches METHODS)
+METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "RBF": ("#1baf7a", "^"),
+                "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"), "Lobe+RBF": ("#e87ba4", "P")}
+
+
+# Pattern (or any grid) on the dome as a polar heatmap into a given axis, measured points as white dots; returns the mesh
+def plot_dome(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw):
+    mesh_kw = {"vmin": -40, "vmax": 0, "shading": "auto", **mesh_kw}
+    ax.set_theta_zero_location("E")  # phi = 0 to the right, like the 3D view
+    mesh = ax.pcolormesh(np.radians(grid_phi), grid_theta, values, **mesh_kw)
+    if points is not None:
+        ax.scatter(np.radians(points[1]), points[0], c="white", edgecolor="black", s=25)
+    ax.set_rlim(0, 90)  # radius = theta, so the centre is the top of the dome
+    ax.set_rticks([30, 60, 90])
+    ax.set_rlabel_position(200)
+    if title:
+        ax.set_title(title)
+    return mesh
+
+
+# Scatter plot of the measured points: polar view (left) and 3D hemisphere (right).
+# Active slots without data are grey crosses, non-active slots (absorber) small hollow dots.
+def plot_points(located, positions, values_db, unknown=(), active=None, title="Measured pattern"):
+    active = set(positions) if active is None else set(active)
+    theta = np.array([r["theta_deg"] for r in located])
+    phi = np.array([r["phi_deg"] for r in located])
+    have = {r["pogo_ID"] for r in located}
+    miss = np.array([positions[p] for p in active if p not in have]).reshape(-1, 2)
+    passive = np.array([positions[p] for p in positions if p not in active]).reshape(-1, 2)
+
+    fig = plt.figure(figsize=(13, 6))
+    fig.suptitle(f"{title}: {len(located)} points, {len(miss)} missing, {len(passive)} passive, "
+                 f"{len(unknown)} unknown pogo IDs")
+
+    ax = fig.add_subplot(1, 2, 1, projection="polar")
+    ax.set_theta_zero_location("E")  # phi = 0 to the right, like the 3D view
+    sc = ax.scatter(np.radians(phi), theta, c=values_db, cmap="viridis", s=60, zorder=3)
+    ax.scatter(np.radians(miss[:, 1]), miss[:, 0], marker="x", color="grey", s=50, zorder=3)
+    ax.scatter(np.radians(passive[:, 1]), passive[:, 0], facecolors="none", edgecolors="grey", s=25, zorder=3)
+    for r in located:
+        ax.annotate(r["pogo_ID"], (np.radians(r["phi_deg"]), r["theta_deg"]), fontsize=7,
+                    xytext=(3, 3), textcoords="offset points")
+    ax.set_rlim(0, 90)  # radius = theta, so the centre is the top of the dome
+    ax.set_rlabel_position(135)
+    fig.colorbar(sc, ax=ax, label="dB", shrink=0.8)
+
+    ax = fig.add_subplot(1, 2, 2, projection="3d")
+    tg, pg = np.meshgrid(np.linspace(0, 90, 19), np.linspace(0, 360, 37))
+    ax.plot_wireframe(*sph2cart(tg, pg), color="lightgrey", linewidth=0.4)
+    ax.scatter(*sph2cart(theta, phi), c=values_db, cmap="viridis", s=50, depthshade=False)
+    ax.scatter(*sph2cart(miss[:, 0], miss[:, 1]), marker="x", color="grey", s=40)
+    ax.scatter(*sph2cart(passive[:, 0], passive[:, 1]), facecolors="none", edgecolors="grey", s=20)
+    ax.set_box_aspect((1, 1, 0.5))
+    ax.set_zlim(0, 1)
+    ax.set_axis_off()
+    return fig
+
+
+# One processed frame (process_frame output) into a polar axis; under 4 nodes there is no pattern, so points only
+def draw_frame(ax, out, title):
+    ax.clear()
+    pattern = out["pattern"] if out["pattern"] is not None else np.full(out["theta"].shape, np.nan)
+    return plot_dome(ax, out["theta"], out["phi"], np.maximum(pattern, -40), points=(out["point_theta"], out["point_phi"]), title=title)
+
+
+# Same, but to a PNG file; `show` also opens the window and waits until it is closed
+def save_frame(out, path, title, show=False):
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    fig.colorbar(draw_frame(ax, out, title), ax=ax, label="dB")
+    fig.savefig(path, dpi=110)
+    if show:
+        plt.show()
+    plt.close(fig)
+
+
+# Cut through the dome along the plane phi0 / phi0 + 180 (negative theta is the phi0 + 180 side) for one or more
+# reconstructions, each a callable (q_theta, q_phi) -> dB; measured points within 10 degrees of the plane as dots
+def plot_cut(ax, curves, point_theta, point_phi, values_db, phi0, truth=None):
+    t_cut = np.arange(-90, 90.001, 1.0)
+    q_theta, q_phi = np.abs(t_cut), np.where(t_cut >= 0, phi0, phi0 + 180) % 360
+    if truth is not None:
+        ax.plot(t_cut, truth(q_theta, q_phi), "k", lw=2, label="True pattern")
+    for name, f in curves.items():
+        ax.plot(t_cut, f(q_theta, q_phi), color=METHOD_STYLE.get(name, (None,))[0], label=name)
+    th, ph, v = (np.asarray(a) for a in (point_theta, point_phi, values_db))
+    near = np.abs(((ph - phi0 + 90) % 180) - 90) < 10
+    side = np.where(np.abs(((ph - phi0 + 180) % 360) - 180) < 90, 1, -1)
+    ax.scatter(side[near] * th[near], v[near], c="white", edgecolor="black", s=40, zorder=5, label="measured (near cut)")
+    ax.set_ylim(-45, 5)
+    ax.set_xlabel(f"theta along phi = {phi0:g} (negative: phi = {(phi0 + 180) % 360:g})")
+    ax.set_ylabel("dB")
+    ax.grid(alpha=0.3)
+    ax.legend()

@@ -1,18 +1,18 @@
 # Why one interpolation method beats another
 
-How the four reconstruction methods in `dome/metrics.py` are compared, what each number means, and what
-each method does wrong. All scripts run on fake data from `dome/synthetic.py` on the old 36 slots unless told otherwise.
+How the four reconstruction methods in `backend/metrics.py` are compared, what each number means, and what
+each method does wrong. All scripts run on fake data from `backend/synthetic.py` on the old 36 slots unless told otherwise.
 
 ## Scripts
 
 | Script | Question it answers |
 |---|---|
-| `experiments/compare_methods.py` | One measurement, every method: patterns, error maps, a cut through the peak, one table |
-| `experiments/sweep_methods.py` | Averages over 33 beam directions and several noise seeds, per beam shape, with and without the horizon ring; paired row against the best method |
-| `experiments/sweep_curves.py` | Error against one condition that varies: noise, missing nodes, beam elevation, beam width. Where the curves cross is the argument |
-| `experiments/tune_methods.py` | Picks each method's own knobs on held-out directions so no method is handicapped |
+| `scripts/compare_methods.py` | One measurement, every method: patterns, error maps, a cut through the peak, one table |
+| `scripts/sweep_methods.py` | Averages over 33 beam directions and several noise seeds, per beam shape, with and without the horizon ring; paired row against the best method |
+| `scripts/sweep_curves.py` | Error against one condition that varies: noise, missing nodes, beam elevation, beam width. Where the curves cross is the argument |
+| `scripts/tune_methods.py` | Picks each method's own knobs on held-out directions so no method is handicapped |
 
-## Metrics (`dome/evaluate.py`)
+## Metrics (`backend/evaluate.py`)
 
 - **RMS dB <=60 / <=90**: area-weighted RMS of estimate minus truth in dB, clipped at -40 dB, over the part of the dome
   with slots (theta <= 60) or the whole dome. The headline number.

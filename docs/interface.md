@@ -2,12 +2,12 @@
 
 What goes over MQTT between the hub and the nodes, and what the hub hands to the backend. This is the contract
 subgroup 2's firmware and subgroup 3's code are written against. Change it here first, then in the code.
-Current implementation: `hub/mqtt_find_nodes.py`, `hub/mqtt_measure.py`, fake node `hub/mqtt_autoreply.py`.
+Current implementation: `scripts/mqtt_find_nodes.py`, `scripts/mqtt_measure.py`, fake node `scripts/mqtt_autoreply.py`.
 
 ## Names
 
 - **location ID**: the slot a node sits in, an integer, the same number as `pogo_id` in the slot table
-  (`slot_tables/slots_old36.csv`: `pogo_id, theta_deg, phi_deg`). The hub addresses nodes by it. Everything in the
+  (`config/slots_old36.csv`: `pogo_id, theta_deg, phi_deg`). The hub addresses nodes by it. Everything in the
   backend is keyed by it.
 - **node ID**: the hardware identity of the board, an integer, carried in the reply for bookkeeping only.
 - **active set**: the location IDs that currently hold a node, found with the ping below or given as a CSV.
@@ -53,7 +53,7 @@ Discovery (`find_nodes` and `active_location_IDs`) runs the same way with its ow
 
 A dict per frame, `{location_id: {"pogo_ID", "node_ID", "antenna_1_avg", "antenna_2_avg", "antenna_1_max_dev",
 "antenna_2_max_dev"}}`, plus the timestamp as frame id. `process_frame` stores it raw, checks it against the active
-set, converts counts to dBm (placeholder constants in `dome/synthetic.py` until subgroup 2 supplies the real curve),
+set, converts counts to dBm (placeholder constants in `backend/synthetic.py` until subgroup 2 supplies the real curve),
 subtracts the per-node calibration offsets of the session, and reconstructs the pattern.
 
 ## Agreed but not implemented

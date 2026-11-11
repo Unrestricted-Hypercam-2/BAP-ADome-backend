@@ -2,18 +2,18 @@
 import numpy as np
 import pytest
 
-from dome.calibration import equal_expected, offsets_from_frame
-from dome.synthetic import beam_db, synthetic_frame
-from dome.pipeline import process_frame, reconstruct_frame, reprocess_frame
-from dome.positions import load_positions
-from dome.storage import Storage
+from backend.calibration import equal_expected, offsets_from_frame
+from backend.synthetic import beam_db, synthetic_frame
+from backend.pipeline import process_frame, reconstruct_frame, reprocess_frame
+from backend.positions import load_positions
+from backend.storage import Storage
 
 ERRORS = {3: 2.0, 17: -1.5}  # per-node gain errors injected into the fake detector, dB
 
 
 @pytest.fixture(scope="module")
 def positions():
-    return load_positions("slot_tables/slots_old36.csv")
+    return load_positions("config/slots_old36.csv")
 
 
 # A noise-free frame with known gain errors and the true expected level per node gives back exactly those errors

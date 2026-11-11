@@ -1,0 +1,32 @@
+# scripts
+
+Everything you run, from the repo root. Two kinds.
+
+**What runs on the hub computer**
+
+| File | Does |
+|---|---|
+| `hub.py` | The command line: `find-nodes`, `measure`, `live`, `calibrate`, `sessions`, `reprocess`, `export`. `python scripts/hub.py <verb> -h` |
+| `advise.py` | The advisor: antenna size (cm and GHz, wavelengths, or beamwidth) and acceptable error in, number of evenly spread nodes out, from the sampling study's curves |
+| `mqtt_find_nodes.py` | Pings the network, returns the location IDs that answer (Tytus) |
+| `mqtt_measure.py` | Requests one frame from the nodes over MQTT, returns the readings dict (Tytus) |
+| `mqtt_autoreply.py` | Fake nodes for testing without hardware; answer the ping and reply with counts from a beam at their slot |
+
+The message format between hub and nodes is in `docs/interface.md`. Quick test without hardware, three terminals:
+`mosquitto -p 1883`, `python scripts/mqtt_autoreply.py 1 2 3 4 5 6`, `python scripts/hub.py measure --show`.
+
+**Experiments: scripts that answer a question on synthetic patterns**
+
+| File | Answers |
+|---|---|
+| `sweep_nodes.py` | The sampling study: error against number of nodes per antenna type, for the methods or their variants |
+| `compare_methods.py` | One measurement, every method: patterns, error maps, a cut, a table |
+| `sweep_methods.py` | Averaged error per method over many beam directions and noise seeds, with a paired comparison |
+| `sweep_curves.py` | Error against noise, missing nodes, beam elevation or beam width |
+| `sweep_layouts.py` | Error against node count for uniform and beam-centred layouts |
+| `tune_methods.py` | Each method's knobs searched on held-out directions, so the comparison is fair |
+| `import_mat.py` | Loads the old-dome `.mat` frames into the database |
+| `expected_levels.py` | Writes the expected level per slot for a reference antenna, for `hub.py calibrate --expected` |
+| `demo_fake.py`, `plot_slots.py` | One synthetic frame plotted; the slot positions in 3D |
+
+Every experiment prints a table or saves a figure; none touches the measurement database except `import_mat.py`.

@@ -1,16 +1,16 @@
 # Tests for the shared per-case evaluation used by the comparison scripts.
 import numpy as np
 
-from dome.evaluate import METRICS, case_errors
-from dome.synthetic import beam_db
-from dome.positions import load_positions
-from dome.metrics import hemisphere_grid, rbf
+from backend.evaluate import METRICS, case_errors
+from backend.synthetic import beam_db
+from backend.positions import load_positions
+from backend.metrics import hemisphere_grid, rbf
 
 
 # One method on one noise-free case: every metric is present and finite, the estimate has the grid's shape,
 # and RBF through noise-free samples of a cos^20 beam is close where the dome has points
 def test_case_errors():
-    pos = load_positions("slot_tables/slots_old36.csv")
+    pos = load_positions("config/slots_old36.csv")
     th = np.array([pos[k][0] for k in pos]); ph = np.array([pos[k][1] for k in pos])
     gt, gp = hemisphere_grid(2)
     truth = beam_db(gt, gp, 30, 45, 20)

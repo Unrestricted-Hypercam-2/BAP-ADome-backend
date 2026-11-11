@@ -1,0 +1,163 @@
+# Synthetic data for testing without hardware: beam shapes (cos^n, Airy), frames in the hub's format from any pattern,
+# and synthetic slot layouts for the node-count sweeps.
+import numpy as np
+from scipy.special import j1
+
+from backend.detector import ADC_MAX, V_PER_DB, VREF, dbm_to_counts
+from backend.geom import angular_distance
+
+FLOOR_DB = -60
+POL_SPLIT = 0.8       # fraction of the power seen by antenna 1
+
+
+# Gain in dB of a cos^n beam pointing at (theta0, phi0), relative to its peak
+def beam_db(theta, phi, theta0=0, phi0=0, n=20):
+    gamma = np.radians(angular_distance(theta, phi, theta0, phi0))
+    lin = np.clip(np.cos(gamma), 0, None) ** n  # no radiation behind the beam
+    return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
+
+
+# Circular-aperture (Airy) pattern in dB: main lobe plus sidelobes (first one -17.6 dB before the cos obliquity
+# factor); ka sets the beamwidth
+def airy_db(theta, phi, theta0=0, phi0=0, ka=10):
+    gamma = np.radians(angular_distance(theta, phi, theta0, phi0))
+    x = ka * np.sin(gamma)
+    lin = np.where(x < 1e-9, 1.0, (2 * j1(x) / np.where(x < 1e-9, 1.0, x)) ** 2)
+    lin = lin * np.clip(np.cos(gamma), 0, None)  # obliquity: tapers to zero at 90 degrees, nothing behind the beam
+    return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
+
+
+# Dipole doughnut: 20 log10(sin) of the angle from the dipole axis, null along the axis, 0 dB all round the
+# perpendicular plane. Default axis horizontal, so the dome sees a broad lobe at the zenith and two nulls at the horizon
+def dipole_db(theta, phi, axis_theta=90, axis_phi=0):
+    gamma = np.radians(angular_distance(theta, phi, axis_theta, axis_phi))
+    return np.maximum(20 * np.log10(np.abs(np.sin(gamma)) + 1e-12), FLOOR_DB)
+
+
+# Uniform planar array of nx by ny elements at half-wave spacing steered to (theta0, phi0), times a cos(theta) element
+# factor; first sidelobes at -13 dB. nx != ny gives a fan beam, narrow in one plane and wide in the other
+def array_db(theta, phi, theta0=0, phi0=0, nx=8, ny=8, spacing=0.5):
+    t, p, t0, p0 = (np.radians(np.asarray(a, dtype=float)) for a in (theta, phi, theta0, phi0))
+    u, v = np.sin(t) * np.cos(p) - np.sin(t0) * np.cos(p0), np.sin(t) * np.sin(p) - np.sin(t0) * np.sin(p0)
+
+    def factor(n, w):
+        psi = np.pi * spacing * w  # half the phase step between elements
+        return np.where(np.abs(np.sin(psi)) < 1e-9, 1.0, np.sin(n * psi) / (n * np.sin(np.where(np.abs(np.sin(psi)) < 1e-9, 1.0, psi))))
+
+    lin = (factor(nx, u) * factor(ny, v)) ** 2 * np.clip(np.cos(t), 0, None) / np.cos(t0)  # 0 dB at the steering direction
+    return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
+
+
+# Direction (theta, phi) expressed in the frame of an antenna whose boresight points at (theta0, phi0): the local
+# angle from boresight and the local azimuth, by rotating the direction vectors with the boresight back to the zenith
+def _local_angles(theta, phi, theta0, phi0):
+    t, p, t0, p0 = (np.radians(np.asarray(a, dtype=float)) for a in (theta, phi, theta0, phi0))
+    x, y, z = np.sin(t) * np.cos(p), np.sin(t) * np.sin(p), np.cos(t)
+    ax, ay = -np.sin(p0), np.cos(p0)  # rotation axis in the horizontal plane, perpendicular to the boresight azimuth
+    c, s_ = np.cos(-t0), np.sin(-t0)  # Rodrigues rotation by -theta0 about that axis brings the boresight to z
+    dot = ax * x + ay * y
+    xr = x * c + (ay * z) * s_ + ax * dot * (1 - c)
+    yr = y * c + (-ax * z) * s_ + ay * dot * (1 - c)
+    zr = z * c + (ax * y - ay * x) * s_
+    return np.degrees(np.arccos(np.clip(zr, -1, 1))), np.degrees(np.arctan2(yr, xr))
+
+
+# Rectangular microstrip patch (dominant mode, Balanis): two radiating slots of width w a length l apart, in
+# wavelengths, with the cos phi / cos theta sin phi polarisation factors and a smooth back lobe; about 60 degrees
+# wide. Not a cos^n shape
+def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
+    t, p = _local_angles(theta, phi, theta0, phi0)
+    t, p = np.radians(t), np.radians(p)
+    z = np.pi * w * np.sin(t) * np.sin(p)
+    slot = np.where(np.abs(z) < 1e-9, 1.0, np.sin(np.where(np.abs(z) < 1e-9, 1.0, z)) / np.where(np.abs(z) < 1e-9, 1.0, z))
+    pair = np.cos(np.pi * l * np.sin(t) * np.cos(p))
+    lin = (np.cos(p) ** 2 + (np.cos(t) * np.sin(p)) ** 2) * (slot * pair) ** 2 * ((1 + np.cos(t)) / 2) ** 2  # obliquity taper: a finite ground plane leaks a -12 dB back lobe instead of a cliff
+    return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
+
+
+# The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
+# a dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam of 30 degrees and a narrow
+# one of 20 degrees (no sidelobes), a square array with sidelobes, and a fan beam from an 8 x 2 array like the old-dome BBox
+ANTENNAS = {
+    "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
+    "patch": lambda t, p, t0, p0: patch_db(t, p, t0, p0),
+    "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
+    "narrow_horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 45),
+    "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),
+    "fan": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 2),
+}
+
+
+# Random detector errors for a slot table: one gain error per node (what calibration removes) and a smaller one per
+# channel (the within-node asymmetry we accept), both in dB, reproducible from the seed
+def draw_node_errors(positions, node_db=2.0, channel_db=0.5, seed=0):
+    rng = np.random.default_rng(seed)
+    node = {p: float(rng.normal(0, node_db)) for p in positions}
+    chan = {p: tuple(float(x) for x in rng.normal(0, channel_db, 2)) for p in positions}
+    return node, chan
+
+
+# Build measurement_data in Tytus' format: {pogo_id: {"pogo_ID", "node_ID", "antenna_1_avg", ...}}
+def synthetic_frame(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3, missing=(), seed=0, active=None, pattern=None,
+                     node_offsets=None, channel_offsets=None, pol_split=POL_SPLIT):  # {pogo_id: dB} per node, {pogo_id: (dB, dB)} per channel, see draw_node_errors
+    rng = np.random.default_rng(seed)
+    if pattern is None:
+        pattern = lambda t, p: beam_db(t, p, theta0, phi0, n)  # default: cos^n beam; any (theta, phi) -> dB works
+    pol_db = 10 * np.log10([pol_split, 1 - pol_split])  # how the power splits over the node's two antennas
+    data = {}
+    for node_id, (pogo_id, (theta, phi)) in enumerate(positions.items(), start=1):
+        if pogo_id in missing or (active is not None and pogo_id not in active):  # silent node, or absorber slot
+            continue
+        gain = pattern(theta, phi)
+        dbm = (peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2) + (node_offsets or {}).get(pogo_id, 0)
+               + np.asarray((channel_offsets or {}).get(pogo_id, (0.0, 0.0))))  # one value per antenna
+        counts = np.rint(dbm_to_counts(dbm)).astype(int)
+        max_dev = int(round(3 * noise_db * V_PER_DB / VREF * ADC_MAX))
+        data[pogo_id] = {
+            "pogo_ID": pogo_id,
+            "node_ID": node_id,
+            "antenna_1_avg": int(counts[0]),
+            "antenna_2_avg": int(counts[1]),
+            "antenna_1_max_dev": max_dev,
+            "antenna_2_max_dev": max_dev,
+        }
+    return data
+
+
+# Synthetic slot layouts for the node-count sweeps: a 200-slot candidate grid and uniform / beam-centred subsets of it
+# n candidate slots evenly spread over theta <= theta_max (Fibonacci spiral on the cap), ids 1..n
+def candidate_grid(n=200, theta_max=90):
+    i = np.arange(n) + 0.5
+    z = 1 - (1 - np.cos(np.radians(theta_max))) * i / n  # equal-area steps in cos(theta)
+    theta = np.degrees(np.arccos(z))
+    phi = np.degrees(i * np.pi * (3 - np.sqrt(5))) % 360  # golden angle
+    return {k + 1: (float(t), float(p)) for k, (t, p) in enumerate(zip(theta, phi))}
+
+
+# Angular distance matrix (degrees) between all slots, in table order
+def _distances(positions):
+    th = np.array([t for t, _ in positions.values()])
+    ph = np.array([p for _, p in positions.values()])
+    return angular_distance(th[:, None], ph[:, None], th[None, :], ph[None, :])
+
+
+# k slots as evenly spread as possible: start at the top, then always add the slot farthest from the chosen ones
+def uniform_subset(positions, k):
+    ids = list(positions)
+    d = _distances(positions)
+    chosen = [int(np.argmin([t for t, _ in positions.values()]))]  # slot closest to theta = 0
+    nearest = d[chosen[0]].copy()
+    while len(chosen) < k:
+        nxt = int(np.argmax(nearest))
+        chosen.append(nxt)
+        nearest = np.minimum(nearest, d[nxt])
+    return {ids[i] for i in chosen}
+
+
+# k slots, a fraction of them the nearest to (theta0, phi0), the rest spread over what is left
+def nonuniform_subset(positions, k, theta0, phi0, dense_fraction=0.6):
+    ids = list(positions)
+    dist = np.array([angular_distance(t, p, theta0, phi0) for t, p in positions.values()])
+    dense = [ids[i] for i in np.argsort(dist)[: int(round(dense_fraction * k))]]
+    rest = {p: positions[p] for p in ids if p not in dense}
+    return set(dense) | uniform_subset(rest, k - len(dense))

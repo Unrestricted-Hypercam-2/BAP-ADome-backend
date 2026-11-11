@@ -7,7 +7,7 @@ antenna unless stated; the check on two real frames from the old dome is in the 
 
 The dome samples an antenna's radiation pattern at a few dozen fixed points on a hemisphere, and the backend has to
 turn those points into a continuous pattern. Four methods were implemented with the same call signature in
-`dome/metrics.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
+`backend/metrics.py`: the cubic interpolation of the previous dome project (a MATLAB port, `griddata` after
 rotating the pole away), a C1 cubic on a spherical triangulation (Stripy), a thin-plate-spline radial basis function
 on the unit sphere (RBF), and a regularised spherical-harmonic fit of degree 6 (SH fit). "Better" is judged the way an
 antenna engineer would: error where the dome has slots, the position and level of the peak, the half-power beamwidth,
@@ -17,7 +17,7 @@ invented sidelobes, and how well a method predicts a node it did not see.
 
 - Five test beams: cos^n with n = 5, 20, 60 (wide to narrow, no sidelobes) and Airy patterns with ka = 6 and 10
   (with sidelobes at -17.6 dB). Each pointed in 33 directions over the dome, three noise seeds, so 99 cases per beam.
-- Every method was tuned once on a separate set of directions (`experiments/tune_methods.py`); the defaults were already
+- Every method was tuned once on a separate set of directions (`scripts/tune_methods.py`); the defaults were already
   within 0.01 dB of the best setting, far below the 0.3 dB case-to-case spread, so the ranking does not depend on
   tuning. The old cubic has no settings to tune.
 - Each method runs with its own default for the horizon ring (a ring of -46 dB points added at the horizon): on for
@@ -26,8 +26,8 @@ invented sidelobes, and how well a method predicts a node it did not see.
 - Metrics are defined in `docs/method_comparison.md`. The headline is the area-weighted RMS error in dB over the part
   of the dome that has slots (theta <= 60), clipped at -40 dB.
 
-Reproduce: `python experiments/sweep_methods.py --seeds 3`, `python experiments/sweep_curves.py --vary noise`,
-`python experiments/sweep_curves.py --vary missing`.
+Reproduce: `python scripts/sweep_methods.py --seeds 3`, `python scripts/sweep_curves.py --vary noise`,
+`python scripts/sweep_curves.py --vary missing`.
 
 ## Results
 
@@ -67,7 +67,7 @@ error grows more slowly with missing nodes than the others.
 
 ## Verdict
 
-**RBF is the default reconstruction method** (`rbf` in `dome/metrics.py`, used by `process_frame`).
+**RBF is the default reconstruction method** (`rbf` in `backend/metrics.py`, used by `process_frame`).
 
 - It has the lowest error on every cos beam and on the sharper Airy beam, the best peak position and level by a clear
   margin, and the lowest leave-one-out error, which is the number that can be checked on real data.
@@ -92,7 +92,7 @@ current layout measures main lobes, not sidelobe structure. More slots, not anot
 
 ## Check on real data
 
-Two real frames from the previous dome arrived on 6 November (`measurements/old_dome/`, same 36 slots, no per-node
+Two real frames from the previous dome arrived on 6 November (`data/old_dome/`, same 36 slots, no per-node
 calibration): a WR28 open waveguide with a broad beam and a BBox phased array with a sharper one. Leave-one-out RMS in
 dB per method, computed with `loo_misses` on the measured values:
 
@@ -110,7 +110,7 @@ any two methods, which is why per-node calibration matters more than the choice 
 ranking argues against RBF as the default. The old chain bottomed out at -40.6 dBm and no node sat on the floor at
 these transmit powers, so the -40 dB clip in the metrics is reasonable.
 
-Reproduce: `python experiments/import_mat.py measurements/old_dome/*.mat`, then `hub.py reprocess --session N --frame 1 --cut`.
+Reproduce: `python scripts/import_mat.py data/old_dome/*.mat`, then `hub.py reprocess --session N --frame 1 --cut`.
 
 ## Smoothing: tried and rejected
 

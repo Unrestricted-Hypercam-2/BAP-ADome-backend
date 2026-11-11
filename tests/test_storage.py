@@ -1,7 +1,7 @@
 # Tests for the SQLite storage: session snapshot, frames, reload.
 import pytest
 
-from dome.storage import Storage
+from backend.storage import Storage
 
 POSITIONS = {1: (58.55, 272.87), 2: (42.15, 323.5), 26: (0.0, 324.0)}
 ACTIVE = {1, 26}
@@ -50,11 +50,11 @@ def test_session_snapshot_is_frozen(store):
 
 # Going through storage and back gives the same reconstruction as processing directly
 def test_reprocessing_matches_direct(store):
-    from dome.detector import total_power_db
-    from dome.synthetic import synthetic_frame
-    from dome.positions import load_positions, locate
-    from dome.metrics import hemisphere_grid, rbf
-    positions = load_positions("slot_tables/slots_old36.csv")
+    from backend.detector import total_power_db
+    from backend.synthetic import synthetic_frame
+    from backend.positions import load_positions, locate
+    from backend.metrics import hemisphere_grid, rbf
+    positions = load_positions("config/slots_old36.csv")
     data = synthetic_frame(positions, 30, 45, missing=[3, 17])
     session = store.new_session(positions, set(positions), note="e2e")
     store.add_frame(session, 1, data)

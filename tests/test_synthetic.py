@@ -2,9 +2,9 @@
 import numpy as np
 import pytest
 
-from dome.detector import counts_to_dbm, dbm_to_counts
-from dome.geom import angular_distance
-from dome.synthetic import airy_db, beam_db, candidate_grid, nonuniform_subset, synthetic_frame, uniform_subset
+from backend.detector import counts_to_dbm, dbm_to_counts
+from backend.geom import angular_distance
+from backend.synthetic import airy_db, beam_db, candidate_grid, nonuniform_subset, synthetic_frame, uniform_subset
 
 
 def test_angular_distance():
@@ -96,7 +96,7 @@ def test_nonuniform_subset_concentrates_near_target():
 
 # Dipole doughnut: a null along the axis, the maximum (0 dB) perpendicular to it, the same all the way round
 def test_dipole_db():
-    from dome.synthetic import dipole_db
+    from backend.synthetic import dipole_db
     assert dipole_db(90, 0, axis_theta=90, axis_phi=0) < -50          # looking along the axis
     assert dipole_db(0, 0, axis_theta=90, axis_phi=0) == pytest.approx(0, abs=1e-9)   # zenith is perpendicular to a horizontal axis
     assert dipole_db(90, 90, axis_theta=90, axis_phi=0) == pytest.approx(0, abs=1e-9)
@@ -106,8 +106,8 @@ def test_dipole_db():
 # Planar array: peak at the steering direction, first sidelobe of an 8-element uniform array near -13 dB,
 # and an 8 x 2 array is narrow in one plane and wide in the other
 def test_array_db():
-    from dome.synthetic import array_db
-    from dome.metrics import beamwidth_deg, hemisphere_grid
+    from backend.synthetic import array_db
+    from backend.metrics import beamwidth_deg, hemisphere_grid
     assert array_db(20, 60, 20, 60, 8, 8) == pytest.approx(0, abs=1e-6)
     t = np.arange(0, 60, 0.1)
     cut = array_db(t, 0, 0, 0, 8, 8)
@@ -123,9 +123,9 @@ def test_array_db():
 
 # Node and channel errors: drawn once per node, reproducible from the seed, and a channel error shows only on that channel
 def test_node_and_channel_errors():
-    from dome.synthetic import draw_node_errors
-    from dome.positions import load_positions
-    pos = load_positions("slot_tables/slots_old36.csv")
+    from backend.synthetic import draw_node_errors
+    from backend.positions import load_positions
+    pos = load_positions("config/slots_old36.csv")
     node, chan = draw_node_errors(pos, node_db=2.0, channel_db=0.5, seed=1)
     node2, chan2 = draw_node_errors(pos, node_db=2.0, channel_db=0.5, seed=1)
     assert node == node2 and chan == chan2 and set(node) == set(pos)
@@ -138,21 +138,21 @@ def test_node_and_channel_errors():
 
 # The six antenna types are callable with a pointing direction and peak at 0 dB
 def test_antenna_types():
-    from dome.synthetic import ANTENNAS
-    from dome.metrics import hemisphere_grid
+    from backend.synthetic import ANTENNAS
+    from backend.metrics import hemisphere_grid
     gt, gp = hemisphere_grid(2)
     assert list(ANTENNAS) == ["dipole", "patch", "horn", "narrow_horn", "array", "fan"]
     for name, f in ANTENNAS.items():
         z = f(gt, gp, 20, 45)
         assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name
-    from dome.metrics import beamwidth_deg
+    from backend.metrics import beamwidth_deg
     assert beamwidth_deg(ANTENNAS["narrow_horn"](gt, gp, 0, 0), gt, gp) == pytest.approx(20, abs=2.5)  # fills the gap between horn (30) and array (13)
 
 
 # Microstrip patch: 0 dB at its boresight wherever it points, 60 to 100 degrees wide, nothing behind it
 def test_patch_db():
-    from dome.synthetic import patch_db
-    from dome.metrics import beamwidth_deg, hemisphere_grid
+    from backend.synthetic import patch_db
+    from backend.metrics import beamwidth_deg, hemisphere_grid
     gt, gp = hemisphere_grid(1)
     for t0, p0 in ((0, 0), (30, 120)):
         z = patch_db(gt, gp, t0, p0)
@@ -164,7 +164,7 @@ def test_patch_db():
 
 # The polarisation split is a parameter: an equal split puts the same power on both channels
 def test_pol_split():
-    from dome.positions import load_positions
-    pos = load_positions("slot_tables/slots_old36.csv")
+    from backend.positions import load_positions
+    pos = load_positions("config/slots_old36.csv")
     f = synthetic_frame(pos, 30, 45, 20, noise_db=0, pol_split=0.5)
     assert f[5]["antenna_1_avg"] == f[5]["antenna_2_avg"]

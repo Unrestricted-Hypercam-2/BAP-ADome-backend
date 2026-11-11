@@ -3,4 +3,4 @@ name = "antenna-dome"
 version = "0.1"
 
 [tool.setuptools]
-packages = ["dome"]
+packages = ["backend"]

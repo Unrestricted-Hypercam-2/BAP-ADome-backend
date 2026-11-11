@@ -6,18 +6,18 @@ import sys
 import matplotlib
 import pytest
 
-from dome.synthetic import synthetic_frame
-from dome.positions import load_positions
-from dome.storage import Storage
+from backend.synthetic import synthetic_frame
+from backend.positions import load_positions
+from backend.storage import Storage
 
 matplotlib.use("Agg")
-HUB = ["hub/hub.py"]
+HUB = ["scripts/hub.py"]
 
 
 # A database with one session holding two fake frames
 @pytest.fixture
 def db(tmp_path):
-    pos = load_positions("slot_tables/slots_old36.csv")
+    pos = load_positions("config/slots_old36.csv")
     store = Storage(tmp_path / "t.db")
     session = store.new_session(pos, set(pos), "test")
     store.add_frame(session, 7, synthetic_frame(pos, 30, 45, 20))
@@ -48,10 +48,10 @@ def test_reprocess_unknown_frame(db):
 
 
 def test_empty_frame_not_stored(tmp_path):
-    sys.path.insert(0, "experiments" if "import_mat" in __file__ else "hub")
+    sys.path.insert(0, "scripts")
     sys.argv = ["hub", "sessions", "--db", str(tmp_path / "e.db")]  # hub.py parses argv at import; 'sessions' is harmless
     import hub
-    pos = load_positions("slot_tables/slots_old36.csv")
+    pos = load_positions("config/slots_old36.csv")
     store = Storage(tmp_path / "e.db")
     session = store.new_session(pos, set(pos))
     assert hub.handle_frame({}, 123, pos, set(pos), store, session) is None
@@ -60,7 +60,7 @@ def test_empty_frame_not_stored(tmp_path):
 
 # The node sweep runs end to end on a tiny setting and writes the CSV and the figure the advisor and the thesis use
 def test_sweep_nodes(tmp_path):
-    r = subprocess.run([sys.executable, "experiments/sweep_nodes.py", "--types", "horn", "--nodes", "15", "30", "--seeds", "1", "--step", "6", "--out", str(tmp_path)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--types", "horn", "--nodes", "15", "30", "--seeds", "1", "--step", "6", "--out", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     rows = list(csv.DictReader(open(tmp_path / "nodes_sweep.csv")))
     assert len(rows) == 2 * 4 * 2 and (tmp_path / "nodes_horn.png").exists()
@@ -70,22 +70,22 @@ def test_sweep_nodes(tmp_path):
 
 # The advisor reads the sweep's curves: a 30-degree beam needs a few tens of nodes with RBF, narrower than the references is flagged, an array with sidelobes is out of reach
 def test_advise():
-    out = subprocess.run([sys.executable, "hub/advise.py", "--beamwidth", "30", "--error", "1"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "30", "--error", "1"], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     n = int(out.stdout.split("about ")[1].split(" ")[0])
     assert 15 <= n <= 60 and "uncalibrated: not reached" in out.stdout
-    out = subprocess.run([sys.executable, "hub/advise.py", "--aperture", "4.6", "--error", "1"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--aperture", "4.6", "--error", "1"], capture_output=True, text=True)
     assert "narrower" in out.stdout and "array with sidelobes" in out.stdout and "study): not reached" in out.stdout
-    out = subprocess.run([sys.executable, "hub/advise.py", "--error", "1"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--error", "1"], capture_output=True, text=True)
     assert out.returncode != 0 and "exactly one" in out.stderr
-    out = subprocess.run([sys.executable, "hub/advise.py", "--size-cm", "2.14", "--freq-ghz", "28", "--error", "1"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--size-cm", "2.14", "--freq-ghz", "28", "--error", "1"], capture_output=True, text=True)
     assert "aperture 2.0 wavelengths, beamwidth 30 deg" in out.stdout and "spread evenly" in out.stdout  # 2.14 cm at 28 GHz is two wavelengths
     assert "fewest nodes: Lobe+RBF" in out.stdout  # the method that needs the fewest nodes is named when it is not the one asked for
 
 
 # The variants set of the sweep runs and writes its own files next to the methods' ones
 def test_sweep_variants(tmp_path):
-    r = subprocess.run([sys.executable, "experiments/sweep_nodes.py", "--set", "variants", "--types", "narrow_horn", "--nodes", "20", "--seeds", "1", "--step", "6",
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "variants", "--types", "narrow_horn", "--nodes", "20", "--seeds", "1", "--step", "6",
                         "--out", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     rows = list(csv.DictReader(open(tmp_path / "variants_sweep.csv")))

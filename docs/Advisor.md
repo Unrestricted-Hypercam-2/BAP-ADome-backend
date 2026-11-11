@@ -2,10 +2,10 @@
 
 ## Repository layout
 
-`backend/` is now `dome/`, with the interpolation methods one file each in `dome/interpolation/`. `scripts/` split into
-`hub/` (what runs on the hub) and `experiments/` (the analysis scripts). `config/` is `slot_tables/`, `data/` is
-`measurements/`, `fake.py` became `synthetic.py` plus `detector.py`, `reconstruct.py` became `metrics.py`. Every
-folder has a README. Every file carries its own description as its last commit message.
+Main's folder names: `backend/` the library, `scripts/` everything you run, `config/` the slot tables, `data/` real
+measurements, `tests/`, `docs/`. Inside `backend/` the interpolation methods are one file each in
+`backend/interpolation/`; `fake.py` became `synthetic.py` plus `detector.py`, and `reconstruct.py` became `metrics.py`.
+Every folder has a README.
 
 ## Methods
 
@@ -15,7 +15,7 @@ at 36 nodes; Lobe+RBF is exact on lobe-shaped antennas by construction and equal
 
 ## The sampling study
 
-`experiments/sweep_nodes.py`: six antenna types (dipole doughnut, microstrip patch, horn-like cos^20 of 30 degrees,
+`scripts/sweep_nodes.py`: six antenna types (dipole doughnut, microstrip patch, horn-like cos^20 of 30 degrees,
 narrow horn-like cos^45 of 20 degrees, 8x8 array with sidelobes, 8x2 fan beam), nodes from 10 to 200 spread evenly to 75 degrees, every node with a 2 dB gain error
 and 0.5 dB per channel, with and without relative calibration, four candidate methods, six beam directions, two
 draws. Figures `docs/figures/nodes_<type>.png`, every curve in `docs/figures/nodes_sweep.csv`.
@@ -39,11 +39,11 @@ worth about 1 dB on every smooth antenna: uncalibrated, no method gets below 1.1
 
 Caveats: the dipole's "peak direction" is meaningless (a ring maximum); both horns are cos^n patterns, which is
 Lobe+RBF's own model, so its numbers there are a best case; the slot grid is synthetic, the real one from subgroup 1
-goes in `slot_tables/` and the sweep reruns on it.
+goes in `config/` and the sweep reruns on it.
 
 ## Variants tested: smoothing, fitting domain, horizon ring
 
-`python experiments/sweep_nodes.py --set variants` runs the same study for options on the methods, chosen from
+`python scripts/sweep_nodes.py --set variants` runs the same study for options on the methods, chosen from
 `literature_improvements.md`. Figures `docs/figures/variants_<type>.png`, curves in `variants_sweep.csv`. Nodes
 needed for 1 dB in the main lobe, calibrated:
 
@@ -70,7 +70,7 @@ needed for 1 dB in the main lobe, calibrated:
 
 ## The advisor
 
-`python hub/advise.py --beamwidth 30 --error 1` answers "how many nodes": it reads the sweep's curves, picks the two
+`python scripts/advise.py --beamwidth 30 --error 1` answers "how many nodes": it reads the sweep's curves, picks the two
 reference antenna types that bracket the beamwidth, interpolates their error-against-nodes curves, and reports the
 smallest node count below the target, calibrated and uncalibrated. `--aperture` in wavelengths, or `--size-cm` with
 `--freq-ghz`, converts to beamwidth with the textbook 60 / aperture rule. Only the sidelobe-free types are used as
@@ -84,10 +84,10 @@ real slot table updates the advice.
 
 | Where | What |
 |---|---|
-| `dome/interpolation/` | new folder: `cubic_old`, `rbf`, `sh_fit`, `slepian`, `lobe_rbf`, `_common`; Stripy removed |
-| `dome/synthetic.py` | `dipole_db`, `patch_db`, `array_db`, `_local_angles`, `ANTENNAS`, `draw_node_errors`; `synthetic_frame` takes `channel_offsets` and `pol_split`; the slot layouts from `layouts.py` |
-| `dome/detector.py` | `dbm_to_counts`, `counts_to_dbm`, `total_power_db` and the placeholder constants, out of the old `fake.py` |
-| `dome/metrics.py` | the old `reconstruct.py` without the methods; `rms_error_db` takes `above_db` for the main lobe |
-| `experiments/sweep_nodes.py` | new: the sampling study |
-| `hub/advise.py` | new: the advisor |
+| `backend/interpolation/` | new folder: `cubic_old`, `rbf`, `sh_fit`, `slepian`, `lobe_rbf`, `_common`; Stripy removed |
+| `backend/synthetic.py` | `dipole_db`, `patch_db`, `array_db`, `_local_angles`, `ANTENNAS`, `draw_node_errors`; `synthetic_frame` takes `channel_offsets` and `pol_split`; the slot layouts from `layouts.py` |
+| `backend/detector.py` | `dbm_to_counts`, `counts_to_dbm`, `total_power_db` and the placeholder constants, out of the old `fake.py` |
+| `backend/metrics.py` | the old `reconstruct.py` without the methods; `rms_error_db` takes `above_db` for the main lobe |
+| `scripts/sweep_nodes.py` | new: the sampling study |
+| `scripts/advise.py` | new: the advisor |
 | `tests/` | `test_synthetic.py` replaces `test_fake.py` and `test_layouts.py`; tests for every new function and the sweep |
