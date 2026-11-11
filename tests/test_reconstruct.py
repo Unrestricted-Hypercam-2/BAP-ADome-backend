@@ -152,3 +152,21 @@ def test_lobe_rbf(dome):
     truth = beam_db(gt, gp, 30, 45, 20)
     from dome.metrics import rbf
     assert rms_error_db(lobe_rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) <= rms_error_db(rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) + 1e-6
+
+
+# Fitting linear power or amplitude instead of dB still passes through the samples
+@pytest.mark.parametrize("domain", ["power", "amplitude"])
+def test_rbf_domain_exact_at_samples(dome, domain):
+    values = np.random.default_rng(1).uniform(-30, 0, 36)
+    assert rbf(dome[0], dome[1], values, dome[0], dome[1], domain=domain) == pytest.approx(values, abs=1e-5)
+
+
+# With a known node error the spline misses the samples by that much, in every domain, and is closer to the truth
+@pytest.mark.parametrize("domain", ["db", "power", "amplitude"])
+def test_rbf_smoothing_matches_noise(dome, domain):
+    truth = beam_db(dome[0], dome[1], 20, 45, 4)
+    noisy = truth + np.random.default_rng(3).normal(0, 1.0, 36)
+    fitted = rbf(dome[0], dome[1], noisy, dome[0], dome[1], domain=domain, noise_db=1.0)
+    assert np.sqrt(np.mean((fitted - noisy) ** 2)) == pytest.approx(1.0, abs=0.05)
+    if domain == "db":
+        assert np.sqrt(np.mean((fitted - truth) ** 2)) < np.sqrt(np.mean((noisy - truth) ** 2))  # closer to the truth than the noisy samples
