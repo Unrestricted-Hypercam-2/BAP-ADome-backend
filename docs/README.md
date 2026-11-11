@@ -2,6 +2,7 @@
 
 | File | What it is |
 |---|---|
+| `guide.md` | Start here: the interpolation work explained from the bottom, with figures and commands |
 | `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
 | `network_setup.md` | The hub as Wi-Fi hotspot for the nodes, Windows and Linux (Tytus) |
 | `method_comparison.md` | How the interpolation methods are compared: scripts, metrics, what each method does wrong |
@@ -12,4 +13,4 @@
 | `Advisor.md` | The sampling study and the advisor: how many nodes the dome needs per antenna type, with the figures and the table |
 | `figures/` | Figures the write-up uses |
 
-Start with `interface.md` if you work on the nodes, `method_comparison.md` if you work on the processing.
+Start with `guide.md`. Then `interface.md` if you work on the nodes, `Advisor.md` if you work on the processing.
