@@ -30,6 +30,7 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 | File | Answers |
 |---|---|
 | `sweep_nodes.py` | The sampling study: error against number of nodes per antenna type, for the methods or their variants |
+| `sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? And how accurately must their positions be known? Two figures and two CSVs |
 | `explain_processing.py` | The teaching figures of `docs/data_processing.md`: one simulated measurement followed from raw counts to the beamwidth, and the worked numbers |
 | `explain_rbf.py` | The teaching figure of `docs/guide.md`: what RBF and the old cubic draw between the nodes |
 | `compare_methods.py` | One measurement, every method, as four small figures: what the dome measures, where each method is wrong, how wrong in numbers (dB and linear), and a cut. `--save PREFIX` writes them as files |
