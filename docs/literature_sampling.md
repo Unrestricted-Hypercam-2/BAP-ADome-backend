@@ -20,14 +20,14 @@ stated in the limitations.
 | 7 | Fuchs, Le Coq, Rondineau & Migliore (2017) | Antenna far fields are sparse in spherical harmonics, so a sparse-recovery fit needs far fewer samples: up to 70 % fewer than the standard approach in their experiments. Needs complex field samples. |
 | 8 | Rodríguez Varela et al. (2021) | Phaseless (magnitude-only) spherical measurements: feasibility depends on sampling rate, truncation and, fundamentally, on the type of antenna and its pattern. Direct support for a guideline per antenna type. |
 | 9 | Cano-Fácila, Pivnenko & Sierra-Castañer (2012) | Measuring only part of the sphere causes truncation errors; a Gerchberg-Papoulis iteration that uses the band-limit extends the valid far-field region up to the whole forward hemisphere. |
-| 10 | Musters, Coesoij, Migliore, Schettino & Spirito (2021) | The TU Delft Antenna Dome itself: dual linearly polarised scalar nodes, real-time acquisition without scanning, at the price of pattern resolution. The system our work continues. |
+| 10 | Musters, Coesoij, Migliore, Schettino & Spirito (2021) | The TU Delft Antenna Dome itself: dual linearly polarised scalar nodes, real-time acquisition without scanning, with interpolation between the nodes. The system our work continues. |
 
 Supporting sources:
 
 - Wahba (1981): interpolating and smoothing splines on the sphere, the origin of the thin-plate spline we use.
 - Keller & Borkowski (2019): thin-plate splines carried from the plane to the sphere for scattered data, with a closed
   solution over the whole sphere and a local one over a region.
-- Bangun & Culotta-López (2022): for compressed sensing on the sphere the sampling pattern matters; a low-coherence
+- Bangun & Culotta-López (2023): for compressed sensing on the sphere the sampling pattern matters; a low-coherence
   sensing matrix is hard to build for spherical harmonics, and optimised point sets reduce the samples needed.
 - Saff & Kuijlaars (1997) and González (2010): how to spread many points evenly on a sphere; a Fibonacci lattice gives
   each point an almost identical area and at least 40 % lower RMS error than a latitude-longitude lattice when
@@ -41,11 +41,12 @@ Franceschetti, 1989) that depends on the source only (Bucci et al., 1998). A lar
 higher bandlimit and more samples. This is the theoretical basis for stating the guideline as nodes against beamwidth.
 
 **With an ideal scheme, samples scale with the square of the bandlimit.** Between L^2 and 2L^2 complex samples over
-the full sphere recover a signal band-limited at L exactly (McEwen & Wiaux, 2011; Khalid et al., 2014), and this
+the full sphere recover a signal band-limited at L, exactly with about 2L^2 (McEwen & Wiaux, 2011) and accurately
+with L^2 (Khalid et al., 2014), and this
 carries over to antenna patterns (Ahmed & Khalid, 2019).
 
 **Fewer is possible only with extra assumptions.** Sparsity in the harmonic domain cuts the count by up to 70 %
-(Fuchs et al., 2017), provided the sampling pattern is incoherent enough (Bangun & Culotta-López, 2022).
+(Fuchs et al., 2017), provided the sampling pattern is incoherent enough (Bangun & Culotta-López, 2023).
 
 **Even spreading beats a latitude-longitude grid.** Equal-area point sets such as Fibonacci lattices use samples more
 efficiently than rings at equal angular steps (González, 2010; Saff & Kuijlaars, 1997).
@@ -63,8 +64,9 @@ has none of the three, and the literature covers each gap only in part:
 - **Fixed scattered nodes at low count.** The sampling theorems prescribe their own point sets. For arbitrary
   scattered points the tools are splines on the sphere (Wahba, 1981; Keller & Borkowski, 2019), which make no
   band-limit assumption. None of the sources compares spline interpolation against harmonic fitting at a few dozen
-  points for antenna patterns. The Antenna Dome paper accepts reduced resolution as the cost of real-time
-  measurement (Musters et al., 2021) without quantifying it against node count.
+  points for antenna patterns. The abstract of the Antenna Dome paper speaks of "accurate 2D spatial interpolation"
+  (Musters et al., 2021) and gives no accuracy against node count; that the dome trades resolution for speed is our
+  reading, not the paper's wording.
 
 That last gap is the contribution available to this thesis: a measured relation between node count, layout, antenna
 type and reconstruction error for amplitude-only scattered sampling.
@@ -81,12 +83,14 @@ confirm or correct.
 3. Amplitude only: detectors measure power, the squared magnitude of the field. The square of a function band-limited
    at L is band-limited at 2L, so the power pattern needs about (2L)^2 = 4 L^2 samples on a full sphere with an
    optimal scheme (Khalid et al., 2014, applied to the doubled bandlimit), about half of that on a hemisphere if
-   nothing radiates backward.
+   nothing radiates backward. The halving is a rule of thumb of ours, not a result from a source. The count also
+   holds for linear power; our method interpolates in dB, which is not band-limited, so this is an order of
+   magnitude to compare with, not a bound on our method.
 
 | beam (HPBW) | L | power-pattern samples, full sphere | hemisphere |
 |---|---|---|---|
 | 60 deg (patch-like) | 3 | 36 | about 20 |
-| 30 deg (horn-like) | 6 | 160 | about 80 |
+| 30 deg (horn-like) | 6.3 | 160 | about 80 |
 | 17 deg (small array) | 11 | 500 | about 250 |
 
 Read against our numbers: 36 nodes on a hemisphere are enough for a patch-like beam, marginal for a 30 to 40 degree
@@ -104,7 +108,9 @@ vary the node count through these predicted thresholds and report where the erro
 - Section 4 is a derivation by the author with AI assistance and has not been validated; one step is marked as a
   material gap.
 - AI disclosure: the search, the selection and this text were produced with an AI assistant (Claude) and checked by
-  the author. All references were verified to exist; none was generated from memory alone.
+  the author. All references were verified to exist; none was generated from memory alone. They were checked again
+  on 12 November 2026 against Crossref and arXiv records; two statements the abstracts do not support were reworded
+  (Musters et al., Khalid et al.).
 
 ## 6. Search record
 
@@ -118,7 +124,7 @@ volumes and pages. Sources without confirmable authorship were left out.
 
 Ahmed, U., & Khalid, Z. (2019). Sampling schemes for accurate reconstruction and computation of performance parameters of antenna radiation pattern. *ICASSP 2019*. https://arxiv.org/abs/1811.12637
 
-Bangun, A., & Culotta-López, C. (2022). *Optimizing sensing matrices for spherical near-field antenna measurements*. arXiv:2206.02181.
+Bangun, A., & Culotta-López, C. (2023). Optimizing sensing matrices for spherical near-field antenna measurements. *IEEE Transactions on Antennas and Propagation, 71*(2), 1716–1724. https://doi.org/10.1109/TAP.2022.3227010
 
 Bucci, O. M., & Franceschetti, G. (1989). On the degrees of freedom of scattered fields. *IEEE Transactions on Antennas and Propagation, 37*(7), 918–926.
 
