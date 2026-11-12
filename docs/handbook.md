@@ -74,7 +74,7 @@ the pattern.
 | `python scripts/hub.py live` | Measures in a loop until you press Ctrl+C | A live page with the latest pattern and which nodes answered, see below |
 | `python scripts/hub.py calibrate --expected file.csv` | One measurement of a known antenna | One correction per node, stored and applied from then on; nodes more than 20 dB below the strongest one are skipped and named |
 | `python scripts/hub.py sessions` | Lists what is stored | Session numbers and frame numbers |
-| `python scripts/hub.py reprocess --session 1 --frame 1 --cut` | Draws a stored measurement again | The pattern, and a slice through its peak |
+| `python scripts/hub.py reprocess --session 1 --frame 1 --cut --3d` | Draws a stored measurement again | The pattern, a slice through its peak, and the pattern as a 3D shape |
 | `python scripts/hub.py export --session 1` | Copies a session out | `out/session1.csv`, or a MATLAB file with `--format mat` |
 
 Add `-h` after any command to see its options, for example `python scripts/hub.py export -h`.
