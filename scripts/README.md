@@ -36,7 +36,6 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 | `compare_methods.py` | One measurement, every method, as four small figures: what the dome measures, where each method is wrong, how wrong in numbers (dB and linear), and a cut. `--save PREFIX` writes them as files |
 | `sweep_methods.py` | Averaged error per method over many beam directions and noise seeds, with a paired comparison |
 | `sweep_curves.py` | Error against noise, missing nodes, beam elevation or beam width |
-| `sweep_layouts.py` | Error against node count for uniform and beam-centred layouts |
 | `tune_methods.py` | Each method's knobs searched on held-out directions, so the comparison is fair |
 | `import_mat.py` | Loads the old-dome `.mat` frames into the database |
 | `expected_levels.py` | Writes the expected level per slot for a reference antenna, for `hub.py calibrate --expected` |
