@@ -103,6 +103,15 @@ def test_dipole_db():
     assert dipole_db(45, 90, axis_theta=90, axis_phi=0) == pytest.approx(0, abs=1e-9)  # whole ring perpendicular to the axis
 
 
+# Half-wave dipole: same nulls and ring, but the textbook 78 degree E-plane beamwidth instead of the short dipole's 90
+def test_half_wave_dipole_db():
+    from backend.synthetic import dipole_db
+    assert dipole_db(0, 0, half_wave=True) == pytest.approx(0, abs=1e-9)
+    assert dipole_db(90, 0, half_wave=True) < -50
+    assert dipole_db(39, 0, half_wave=True) == pytest.approx(-3, abs=0.1)    # 39 degrees off the ring = half of 78
+    assert dipole_db(39, 0) == pytest.approx(-2.2, abs=0.1)                   # the short dipole is wider there
+
+
 # Planar array: peak at the steering direction, first sidelobe of an 8-element uniform array near -13 dB,
 # and an 8 x 2 array is narrow in one plane and wide in the other
 def test_array_db():
@@ -141,7 +150,7 @@ def test_antenna_types():
     from backend.synthetic import ANTENNAS
     from backend.metrics import hemisphere_grid
     gt, gp = hemisphere_grid(2)
-    assert list(ANTENNAS) == ["dipole", "patch", "horn", "narrow_horn", "array", "fan"]
+    assert list(ANTENNAS) == ["dipole", "half_wave_dipole", "patch", "horn", "narrow_horn", "array", "fan"]
     for name, f in ANTENNAS.items():
         z = f(gt, gp, 20, 45)
         assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name
