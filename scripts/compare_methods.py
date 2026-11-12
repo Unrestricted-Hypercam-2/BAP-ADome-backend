@@ -115,7 +115,7 @@ for ax, key, label, scale, fmt in ((axes[0], "RMS dB <=60", "RMS error in dB", 1
 fig3.suptitle(f"How wrong, in numbers, where the dome has nodes: {title}", fontsize=11)
 
 # 4. The cut through the peak along phi0
-fig4, ax = plt.subplots(figsize=(9, 4.5), layout="constrained")
+fig4, ax = plt.subplots(figsize=(9, 5.5), subplot_kw={"projection": "polar"}, layout="constrained")
 plot_cut(ax, {name: (lambda qt, qp, f=f: f(th, ph, vals, qt, qp, **kw)) for name, f in METHODS.items()}, th, ph, vals, args.phi0, truth=pattern)
 ax.set_title("Cut through the peak")
 
