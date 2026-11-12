@@ -151,6 +151,24 @@ python scripts/advise.py --size-cm 3 --freq-ghz 28 --error 1
 For a 3 cm antenna at 28 GHz and 1 dB error this prints: about 50 evenly spread nodes with calibration, not
 reachable without. It adds how far off the beam direction and the beamwidth will be at that number.
 
+**How the answer is computed.** The antenna size is the aperture width: the width of the radiating part, for an
+array the full width of the row of elements, not the circuit board. Example: 3 cm at 28 GHz, 1 dB error.
+
+| Step | Formula | Example |
+|---|---|---|
+| 1. Wavelength | 30 / frequency in GHz, in cm (the speed of light is 30 cm x GHz) | 30 / 28 = 1.07 cm |
+| 2. Size in wavelengths | size / wavelength | 3 / 1.07 = 2.8 |
+| 3. Beamwidth | 60 degrees / size in wavelengths, at most 180 | 60 / 2.8 = 21 degrees |
+| 4. Far-field distance | 2 x size x size / wavelength | 2 x 9 / 1.07 = 17 cm |
+| 5. Number of nodes | read from the sampling study, see below | about 50 |
+
+Step 3 is the textbook rule that the beamwidth in radians is about the wavelength divided by the aperture width;
+one radian is 57 degrees, and 60 is the rounded value for a real antenna. It is good to about 15 percent, so give
+the measured beamwidth with `--beamwidth` if you know it. Step 4 is a check: if the nodes are closer to the antenna
+than this distance, the page warns that the dome does not see the far-field pattern. Step 5 takes the two test
+antennas of the study whose beamwidths lie on either side (here the 20 and the 30 degree horn), blends their curves
+of error against number of nodes, and reads off the first number of nodes where the error drops below the target.
+
 **The other way round.** If the number of nodes is fixed, ask what they can measure:
 
 ```
