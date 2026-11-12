@@ -79,6 +79,14 @@ def test_average_frames(positions):
     assert mean[3]["antenna_1_avg"] == pytest.approx(np.mean([f[3]["antenna_1_avg"] for f in frames[1:]]))
 
 
+# The line under every pattern title: test frequency and what the power is, as requirement 18 asks
+def test_frame_caption():
+    from backend.plot import frame_caption
+    assert frame_caption(28) == "28 GHz, total power of both polarisations"
+    assert frame_caption(26.5) == "26.5 GHz, total power of both polarisations"
+    assert frame_caption(None) == "frequency not recorded, total power of both polarisations"
+
+
 # Cut through the peak: the RBF curve along phi = 45 peaks at theta +30 for a beam pointing at (30, 45),
 # and the measured points near that plane are drawn
 def test_plot_cut(positions):
