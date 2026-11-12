@@ -177,3 +177,17 @@ def test_pol_split():
     pos = load_positions("config/slots_old36.csv")
     f = synthetic_frame(pos, 30, 45, 20, noise_db=0, pol_split=0.5)
     assert f[5]["antenna_1_avg"] == f[5]["antenna_2_avg"]
+
+
+# Node position errors: every node moved by a random small angle, the RMS of the moves equal to the value asked for,
+# reproducible from the seed, and nothing moves at zero
+def test_displaced():
+    from backend.synthetic import candidate_grid, displaced
+    from backend.geom import angular_distance
+    grid = candidate_grid(200, 75)
+    moved = displaced(grid, 3.0, seed=1)
+    d = np.array([angular_distance(*grid[k], *moved[k]) for k in grid])
+    assert set(moved) == set(grid) and np.sqrt(np.mean(d**2)) == pytest.approx(3.0, rel=0.15)
+    assert moved == displaced(grid, 3.0, seed=1) and moved != displaced(grid, 3.0, seed=2)
+    assert displaced(grid, 0, seed=1) == grid
+    assert all(0 <= t <= 180 and 0 <= f < 360 for t, f in moved.values())
