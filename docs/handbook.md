@@ -197,7 +197,7 @@ is known and the error can be measured.
 | `python scripts/compare_methods.py --save out/compare` | How do the five methods differ on one measurement? | Four figures and a table | seconds |
 | `python scripts/sweep_curves.py --vary noise --save out/noise.png` | How does each method cope with noise? | One figure | 2 minutes |
 | `python scripts/sweep_curves.py --vary missing --save out/missing.png` | And with nodes that fall silent? | One figure | 2 minutes |
-| `python scripts/sweep_layouts.py --n 20` | Is it better to spread the nodes evenly or cluster them around the beam? | A table and a figure | 20 seconds |
+| `python scripts/sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? How accurately must their positions be known? | Two figures and two tables | a minute |
 | `python scripts/sweep_methods.py --seeds 3` | Which method is best on average, on the 36 old slots? | A table with a paired comparison | 8 minutes |
 | `python scripts/tune_methods.py --seeds 2` | What are the best settings of each method? | A table | several minutes |
 | `python scripts/explain_processing.py out` | What happens to a measurement, step by step? | Five teaching figures and the worked numbers of `docs/data_processing.md` | seconds |
@@ -243,6 +243,13 @@ correction per node is enough.
 
 **Antennas with sidelobes are out of reach.** The sidelobes are narrower than any realistic distance between
 nodes. The dome still finds where such a beam points, to within about 2 degrees from 120 nodes on.
+
+**Spread the nodes evenly, unless the beam is narrow.** Clustering nodes around the beam makes beams of 30 degrees
+and wider worse. For a 20 degree beam it halves the nodes needed, from about 53 to about 28, but the beam direction
+has to be known first.
+
+**Node positions must be known to about 1 degree.** That is 9 mm on a dome of 53 cm radius. For a 30 degree beam a
+2 degree error already uses up the 1 dB budget, and more nodes do not make up for it.
 
 **In a dome like the old one, the number of nodes is the limit.** The far field allows antennas up to 5.3 cm at
 28 GHz. Forty-one nodes resolve antennas up to 2.7 cm. So more node positions are worth building.
@@ -305,8 +312,6 @@ know, with more random draws so the guideline can show a range and not a single 
 
 **Still to build on our side.**
 
-- Node position errors in the study. A node that sits a few degrees off is on the 2021 paper's list of error
-  sources and is not in our model yet.
 - A single-beam test antenna that does not match Lobe+RBF's assumption, for a fairer comparison.
 - Calibration on real hardware.
 
