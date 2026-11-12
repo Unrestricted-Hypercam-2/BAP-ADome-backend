@@ -71,7 +71,7 @@ the pattern.
 | `python scripts/hub.py measure --average 10` | Ten measurements, averaged | One picture, and how much each node varied |
 | `python scripts/hub.py measure --samples 50` | One measurement, each node averaging 50 samples | A less noisy reading per node |
 | `python scripts/hub.py live` | Measures in a loop until you press Ctrl+C | A live page with the latest pattern and which nodes answered, see below |
-| `python scripts/hub.py calibrate --expected file.csv` | One measurement of a known antenna | One correction per node, stored and applied from then on |
+| `python scripts/hub.py calibrate --expected file.csv` | One measurement of a known antenna | One correction per node, stored and applied from then on; nodes more than 20 dB below the strongest one are skipped and named |
 | `python scripts/hub.py sessions` | Lists what is stored | Session numbers and frame numbers |
 | `python scripts/hub.py reprocess --session 1 --frame 1 --cut` | Draws a stored measurement again | The pattern, and a slice through its peak |
 | `python scripts/hub.py export --session 1` | Copies a session out | `out/session1.csv`, or a MATLAB file with `--format mat` |
@@ -284,7 +284,6 @@ know, with more random draws so the guideline can show a range and not a single 
 
 - Node position errors in the study. A node that sits a few degrees off is on the 2021 paper's list of error
   sources and is not in our model yet.
-- A check during calibration for nodes that sit in a weak part of the reference antenna's pattern.
 - A single-beam test antenna that does not match Lobe+RBF's assumption, for a fairer comparison.
 - Calibration on real hardware.
 
