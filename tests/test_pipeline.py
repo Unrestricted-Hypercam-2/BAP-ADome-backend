@@ -87,9 +87,11 @@ def test_plot_cut(positions):
     from backend.metrics import rbf
     out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20, noise_db=0), positions, set(positions))
     th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})  # polar line plot: angle is theta along the cut, radius is dB
     plot_cut(ax, {"RBF": lambda qt, qp: rbf(th, ph, v, qt, qp)}, th, ph, v, phi0=45)
     x, y = ax.lines[0].get_xdata(), ax.lines[0].get_ydata()
-    assert abs(x[np.argmax(y)] - 30) <= 3
+    assert abs(np.degrees(x[np.nanargmax(y)]) - 30) <= 3
+    assert np.isnan(y[np.abs(np.degrees(x)) > th.max() + 1]).all()  # no curve beyond the outermost node: that would be a guess
+    assert ax.get_rmax() - ax.get_rmin() == 40 and ax.get_rmax() >= np.nanmax(y)
     assert len(ax.collections[0].get_offsets()) >= 3  # some nodes lie within 10 degrees of the cut plane
     plt.close(fig)
