@@ -2,7 +2,11 @@
 import matplotlib.pyplot as plt
 import numpy as np
 
+from backend.detector import PLACEHOLDER
 from backend.geom import sph2cart
+
+# Colour-bar and axis label of every measured level: dBm once the detector constants are the measured ones
+POWER_LABEL = "Received power (dB; detector curve not yet measured)" if PLACEHOLDER else "Received power (dBm)"
 
 # One colour and marker per method, the same in every chart (colour-blind-safe set, order matches METHODS)
 METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "RBF": ("#1baf7a", "^"),
@@ -17,7 +21,7 @@ def plot_dome(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_
     if points is not None:
         ax.scatter(np.radians(points[1]), points[0], c="white", edgecolor="black", s=25)
     ax.set_rlim(0, 90)  # radius = theta, so the centre is the top of the dome
-    ax.set_rticks([30, 60, 90])
+    ax.set_rticks([30, 60, 90]); ax.set_yticklabels(["30°", "60°", "90°"])
     ax.set_rlabel_position(200)
     if title:
         ax.set_title(title)
@@ -48,7 +52,7 @@ def plot_points(located, positions, values_db, unknown=(), active=None, title="M
                     xytext=(3, 3), textcoords="offset points")
     ax.set_rlim(0, 90)  # radius = theta, so the centre is the top of the dome
     ax.set_rlabel_position(135)
-    fig.colorbar(sc, ax=ax, label="dB", shrink=0.8)
+    fig.colorbar(sc, ax=ax, label=POWER_LABEL, shrink=0.8)
 
     ax = fig.add_subplot(1, 2, 2, projection="3d")
     tg, pg = np.meshgrid(np.linspace(0, 90, 19), np.linspace(0, 360, 37))
@@ -71,13 +75,15 @@ def frame_caption(freq_ghz):
 def draw_frame(ax, out, title):
     ax.clear()
     pattern = out["pattern"] if out["pattern"] is not None else np.full(out["theta"].shape, np.nan)
-    return plot_dome(ax, out["theta"], out["phi"], np.maximum(pattern, -40), points=(out["point_theta"], out["point_phi"]), title=title)
+    mesh = plot_dome(ax, out["theta"], out["phi"], np.maximum(pattern, -40), points=(out["point_theta"], out["point_phi"]), title=title)
+    ax.set_xlabel("The dome seen from above. Centre: straight up. Rings: angle from the top (theta).\nAround the rim: direction (phi). White dots: the nodes", fontsize=8)
+    return mesh
 
 
 # Same, but to a PNG file; `show` also opens the window and waits until it is closed
 def save_frame(out, path, title, show=False):
     fig, ax = plt.subplots(subplot_kw={"projection": "polar"}, layout="constrained")  # constrained: keeps the two-line title on the page
-    fig.colorbar(draw_frame(ax, out, title), ax=ax, label="dB")
+    fig.colorbar(draw_frame(ax, out, title), ax=ax, label=POWER_LABEL)
     fig.savefig(path, dpi=110)
     if show:
         plt.show()
@@ -106,7 +112,8 @@ def plot_cut(ax, curves, point_theta, point_phi, values_db, phi0, truth=None):
     ax.set_rticks(np.arange(top - 40, top + 1, 10)); ax.set_yticklabels([f"{d:g} dB" for d in np.arange(top - 40, top + 1, 10)])
     ax.set_rlabel_position(112.5)  # dB labels in the empty half, below the horizon
     ax.set_thetagrids(range(0, 360, 15), [f"{a if a <= 180 else a - 360}°" for a in range(0, 360, 15)])
-    ax.set_xlabel(f"theta along phi = {phi0:g} (negative: phi = {(phi0 + 180) % 360:g})")
+    ax.set_xlabel(f"Angle: degrees from the top along the cut, positive towards phi = {phi0:g}°, negative towards phi = {(phi0 + 180) % 360:g}°.\n"
+                  + "Radius: " + POWER_LABEL[0].lower() + POWER_LABEL[1:], fontsize=8)
     ax.legend(loc="center left", bbox_to_anchor=(1.12, 0.5), frameon=False)
 
 
