@@ -47,7 +47,7 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 <h2>How many nodes does the dome need?</h2>
 <p class="lead">Fill in the antenna under test and the error you accept in its main beam.</p>
 <form method="get">
-<div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
+<div><label for="size_cm">Antenna size (aperture width, cm)</label><input id="size_cm" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" name="freq_ghz" inputmode="decimal" value="{freq_ghz}" required></div>
 <div><label for="error">Acceptable error (dB)</label><input id="error" name="error" inputmode="decimal" value="{error}" required></div>
 <div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" name="distance_cm" inputmode="decimal" value="{distance_cm}" required></div>
