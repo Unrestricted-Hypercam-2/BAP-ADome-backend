@@ -4,6 +4,7 @@
 |---|---|
 | `handbook.md` | Start here: everything on this branch, the command for each part, what comes out, what is done and what is in progress |
 | `data_processing.md` | One measurement followed through every processing step, from the nodes' raw readings to the pattern, with the formula, a worked number and a figure per step |
+| `choices.md` | Every choice in the data processing: what we chose, why, the evidence, and what would change it |
 | `guide.md` | The interpolation work explained from the bottom, with figures and commands |
 | `Note on 11-Nov-2026.md` | What changed after the meeting of Monday 9 November: what was asked, what was built, where it is |
 | `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
