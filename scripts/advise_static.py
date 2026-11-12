@@ -117,7 +117,7 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <div><h2>How many nodes does the dome need?</h2>
 <p class="lead">Enter the antenna under test and the error you accept in its main beam. The answer updates as you type.</p></div>
 <div class="bench">
-<div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" inputmode="decimal" value="3"></div>
+<div><label for="size_cm">Antenna size (aperture width, cm)</label><input id="size_cm" inputmode="decimal" value="3"></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" inputmode="decimal" value="28"></div>
 <div><label for="error">Acceptable error (dB)</label><input id="error" inputmode="decimal" value="1"></div>
 <div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="53"></div>
