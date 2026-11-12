@@ -25,7 +25,7 @@ from backend import detector
 from backend.calibration import equal_expected, offsets_from_frame
 from backend.export import export_csv, export_mat
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
-from backend.plot import draw_frame, frame_caption, plot_cut, plot_lobe, save_frame
+from backend.plot import POWER_LABEL, draw_frame, frame_caption, plot_cut, plot_lobe, save_frame
 from backend.positions import load_active, load_positions
 from backend.metrics import METHODS
 from backend.storage import Storage
@@ -158,7 +158,7 @@ def cmd_live(args):
         if out is None:
             continue
         mesh = draw_frame(ax, out, f"session {session} frame {frame_id}\n{caption(storage, session)}")
-        bar = bar or fig.colorbar(mesh, ax=ax, label="dB")
+        bar = bar or fig.colorbar(mesh, ax=ax, label=POWER_LABEL)
         fig.savefig(png, dpi=110)
         if args.show:
             plt.pause(0.1)
