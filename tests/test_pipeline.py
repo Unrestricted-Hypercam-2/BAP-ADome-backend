@@ -92,6 +92,6 @@ def test_plot_cut(positions):
     x, y = ax.lines[0].get_xdata(), ax.lines[0].get_ydata()
     assert abs(np.degrees(x[np.nanargmax(y)]) - 30) <= 3
     assert np.isnan(y[np.abs(np.degrees(x)) > th.max() + 1]).all()  # no curve beyond the outermost node: that would be a guess
-    assert ax.get_rmax() - ax.get_rmin() == 40 and ax.get_rmax() >= np.nanmax(y)
+    assert ax.get_rmax() - ax.get_rmin() == 40 and ax.get_rmax() == 0  # the 0.1 dB overshoot of the fit does not add a ring
     assert len(ax.collections[0].get_offsets()) >= 3  # some nodes lie within 10 degrees of the cut plane
     plt.close(fig)
