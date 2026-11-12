@@ -12,9 +12,17 @@ mature line of work: spline interpolation and smoothing on the sphere (Wahba, 19
 the plane to the sphere with a closed solution over the whole sphere and a local one over a region (Keller &
 Borkowski, 2019), the general theory of spherical basis functions (Hubbert, Le Gia & Morton, 2015), and error
 estimates for scattered-data interpolation on spheres with locally supported kernels (Narcowich & Ward, 2002). The
-last one matters most for the guideline: the error bounds are stated in terms of the fill distance, the largest gap
-between sample points, which is exactly "how far apart may the nodes be". That is the theoretical form of the
-node-count rule for an interpolation method that makes no band-limit assumption.
+last one matters most for the guideline: error estimates of this kind are normally stated in terms of the largest
+gap between sample points, which is "how far apart may the nodes be". We read only the abstract, which confirms the
+error estimates but does not name that quantity, so this reading needs the full text before it goes into the thesis.
+
+The closest study to ours comes from acoustics. Ackermann, Brinkmann, Zotter, Kob and Weinzierl (2021) take
+magnitude-only directivity measured at 32 fixed points on a sphere and compare a thin-plate spline of Wahba's kind,
+spherical harmonics and triangular interpolation against dense reference data. They report that "the smallest
+global error on average occurs for thin plate pseudo-spline interpolation", and that the spherical-harmonic result
+depends strongly on the sampling scheme and the order. That is the same ranking we find. Two differences: their
+data are sound, not antennas, and their lowest spline order did best, where in our study the thin plate beats the
+simpler linear kernel (see `Advisor.md`).
 
 **2. Spherical harmonics with sparse recovery.** Expanding the far field in spherical harmonics and recovering few
 coefficients from few samples (Fuchs, Le Coq, Rondineau & Migliore, 2017). The reference method in antenna
@@ -35,8 +43,9 @@ rest" idea.
 
 **5. Gaussian processes for choosing where to sample.** Gaussian-process regression gives a prediction and an
 uncertainty, and recent work uses the uncertainty to decide where to measure next in spherical near-field
-measurements (an IEEE Open Journal of Antennas and Propagation article of 2026, DOI 10.1109/OJAP.2026.3652580; a
-Bayesian-optimisation variant by Lindemans, Claeys and Pissoort at imec). Relevant to a dome with many candidate
+measurements (Sukpreecha et al., 2026, who report up to 77 % fewer points than uniform sampling at over 99 %
+pattern correlation), or to find the main features of a far-field pattern quickly (Lindemans et al., 2026). Both
+measure one point at a time with a movable probe. Relevant to a dome with many candidate
 slots, where it would say which slots to populate next; not to a fixed layout, which is why the GP method was dropped
 from our comparison.
 
@@ -48,10 +57,10 @@ from our comparison.
 - Hemispherical vehicular antenna tests with far-field similarity across frequencies and a Gerchberg-Papoulis
   step against truncation (Zheng, Peng, Wang, Huang & Chen, 2025): 66 % fewer spherical samples reported. Shows the
   hemisphere-only case is an active topic, though their data are complex near-field samples.
-- Fibonacci-spiral sampling for spherical near-field measurement, reported to match equiangular accuracy with far
-  fewer points (Zhao et al., 2025, see `literature_sampling.md`).
+- Fibonacci-spiral sampling for spherical near-field measurement, reported in a conference paper to reach
+  comparable accuracy with better sampling efficiency than an equiangular grid (Zhao et al., 2025).
 - Phase retrieval from amplitude-only data keeps improving, including methods for truncated measurement surfaces
-  (see the arXiv work cited in `literature_sampling.md`), but all of it needs more data than a single surface of
+  (Rodríguez Varela et al., 2021, in `literature_sampling.md`), but all of it needs more data than a single surface of
   scalar detectors.
 - Deep-learning reconstruction from undersampled spherical near-field data exists (leads below), but every such
   method is trained on a library of patterns and is as good as that library; with four synthetic antenna types and
@@ -97,7 +106,9 @@ normalised directional power samples and is the closest in data type to our case
 
 Abstracts and bibliographic records were read, not full texts. Seven searches plus seven verification searches on
 one day with a general web search engine; not a systematic search. Produced with an AI assistant (Claude) and
-checked by the author; all references were verified to exist.
+checked by the author. On 12 November 2026 every reference was checked again against its Crossref or arXiv record:
+all exist. That check corrected one title (Valdez et al.), added three missing entries and softened two claims that
+the abstracts do not support. Claims attached to a reference were checked against abstracts only.
 
 ## References
 
@@ -111,7 +122,7 @@ Keller, W., & Borkowski, A. (2019). Thin plate spline interpolation. *Journal of
 
 Narcowich, F. J., & Ward, J. D. (2002). Scattered data interpolation on spheres: Error estimates and locally supported basis functions. *SIAM Journal on Mathematical Analysis, 33*(6), 1393–1410.
 
-Valdez, M. E., Yuffa, A. J., & Wakin, M. B. (2022). Restricted domain compressive sensing for antenna metrology. *IEEE Transactions on Signal Processing, 70*. https://doi.org/10.1109/TSP.2022.3223848
+Valdez, M. E., Yuffa, A. J., & Wakin, M. B. (2022). Compressive sensing with Wigner D-functions on subsets of the sphere. *IEEE Transactions on Signal Processing, 70*, 5652–5667. https://doi.org/10.1109/TSP.2022.3223848
 
 Wahba, G. (1981). Spline interpolation and smoothing on the sphere. *SIAM Journal on Scientific and Statistical Computing, 2*(1), 5–16. https://doi.org/10.1137/0902002
 
@@ -119,4 +130,10 @@ Werner, D. H., & Allard, R. J. (2000). The simultaneous interpolation of antenna
 
 Zheng, J., Peng, F., Wang, Z., Huang, G. L., & Chen, X. (2025). Far-field similarity-based pattern reconstruction method for hemispherical vehicular antenna tests. *IEEE Antennas and Wireless Propagation Letters, 24*(5), 1124–1128. https://doi.org/10.1109/LAWP.2025.3527059
 
-Adaptive sampling for spherical near-field antenna measurements via uncertainty-driven Gaussian process regression. (2026). *IEEE Open Journal of Antennas and Propagation*. https://doi.org/10.1109/OJAP.2026.3652580 (author list not confirmed; one author is H.-T. Chou)
+Sukpreecha, K., Phaebua, K., Lertwiriyaprapa, T., Torrungrueng, D., & Chou, H.-T. (2026). Adaptive sampling for spherical near-field antenna measurements via uncertainty-driven Gaussian process regression. *IEEE Open Journal of Antennas and Propagation, 7*(2), 483–497. https://doi.org/10.1109/OJAP.2026.3652580
+
+Ackermann, D., Brinkmann, F., Zotter, F., Kob, M., & Weinzierl, S. (2021). Comparative evaluation of interpolation methods for the directivity of musical instruments. *EURASIP Journal on Audio, Speech, and Music Processing, 2021*, 36. https://doi.org/10.1186/s13636-021-00223-6
+
+Lindemans, R., Claeys, T., Pissoort, D., Couckuyt, I., & Dhaene, T. (2026). Gaussian process kernels for efficient sequential sampling of electromagnetic radiation on spherical surfaces. *IEEE Transactions on Antennas and Propagation, 74*(3), 2640–2651. https://doi.org/10.1109/TAP.2025.3645598
+
+Zhao, Liu, Liu, Zhang, & Chen (2025). On spherical near-field antenna measurement using Fibonacci sampling scheme. *ACES-China 2025*. https://doi.org/10.23919/ACES-China66523.2025.11332791
