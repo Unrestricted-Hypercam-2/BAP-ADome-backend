@@ -27,11 +27,14 @@ def airy_db(theta, phi, theta0=0, phi0=0, ka=10):
     return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
 
 
-# Dipole doughnut: 20 log10(sin) of the angle from the dipole axis, null along the axis, 0 dB all round the
-# perpendicular plane. Default axis horizontal, so the dome sees a broad lobe at the zenith and two nulls at the horizon
-def dipole_db(theta, phi, axis_theta=90, axis_phi=0):
+# Dipole doughnut: null along the axis, 0 dB all round the perpendicular plane. Short (Hertzian) dipole sin(gamma) of
+# the angle from the axis, 90 degrees wide in the E plane; half-wave dipole cos(pi/2 cos gamma) / sin gamma, the usual
+# real antenna, 78 degrees. Default axis horizontal, so the dome sees a broad lobe at the zenith and two nulls at the horizon
+def dipole_db(theta, phi, axis_theta=90, axis_phi=0, half_wave=False):
     gamma = np.radians(angular_distance(theta, phi, axis_theta, axis_phi))
-    return np.maximum(20 * np.log10(np.abs(np.sin(gamma)) + 1e-12), FLOOR_DB)
+    s = np.abs(np.sin(gamma)) + 1e-12
+    lin = np.cos(np.pi / 2 * np.cos(gamma)) / s if half_wave else s
+    return np.maximum(20 * np.log10(lin), FLOOR_DB)
 
 
 # Uniform planar array of nx by ny elements at half-wave spacing steered to (theta0, phi0), times a cos(theta) element
@@ -76,10 +79,12 @@ def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
 
 
 # The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
-# a dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam of 30 degrees and a narrow
-# one of 20 degrees (no sidelobes), a square array with sidelobes, and a fan beam from an 8 x 2 array like the old-dome BBox
+# a short and a half-wave dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam of 30
+# degrees and a narrow one of 20 degrees (no sidelobes), a square array with sidelobes, and a fan beam from an 8 x 2
+# array like the old-dome BBox
 ANTENNAS = {
     "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
+    "half_wave_dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0, half_wave=True),
     "patch": lambda t, p, t0, p0: patch_db(t, p, t0, p0),
     "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
     "narrow_horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 45),
