@@ -21,12 +21,14 @@ from backend.plot import METHOD_STYLE
 from backend.synthetic import ANTENNAS, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
 
 SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "Slepian": slepian, "Lobe+RBF": lobe_rbf},
-        "rbf": {"RBF": rbf},  # the chosen method alone: fast, for the placement study
+        "rbf": {"RBF": rbf},
+        # the building block of the spline: the thin plate we use against the simpler linear and the stiffer cubic one
+        "kernels": {"RBF": rbf, "RBF, linear kernel": partial(rbf, kernel="linear"), "RBF, cubic kernel": partial(rbf, kernel="cubic")},  # the chosen method alone: fast, for the placement study
         # what the spline is fitted to, whether it is smoothed to the known node error, and the harmonic fit without the horizon ring
         "variants": {"RBF": rbf, "RBF, smoothed": rbf, "RBF in power": partial(rbf, domain="power"),
                      "RBF in amplitude": partial(rbf, domain="amplitude"), "RBF in amplitude, smoothed": partial(rbf, domain="amplitude"),
                      "Slepian": slepian, "Slepian, no ring": partial(slepian, pad_db=None)}}
-VARIANT_STYLE = {"RBF, smoothed": ("#1baf7a", "s"), "RBF in power": ("#2a78d6", "o"), "RBF in amplitude": ("#eda100", "D"),
+VARIANT_STYLE = {"RBF, linear kernel": ("#2a78d6", "o"), "RBF, cubic kernel": ("#eda100", "D"), "RBF, smoothed": ("#1baf7a", "s"), "RBF in power": ("#2a78d6", "o"), "RBF in amplitude": ("#eda100", "D"),
                  "RBF in amplitude, smoothed": ("#eda100", "s"), "Slepian, no ring": ("#008300", "s")}
 DIRECTIONS = [(0, 0), (20, 45), (20, 225), (40, 100), (40, 280), (55, 160)]  # where the beam points
 
