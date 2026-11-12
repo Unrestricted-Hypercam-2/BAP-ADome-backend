@@ -170,3 +170,14 @@ def test_rbf_smoothing_matches_noise(dome, domain):
     assert np.sqrt(np.mean((fitted - noisy) ** 2)) == pytest.approx(1.0, abs=0.05)
     if domain == "db":
         assert np.sqrt(np.mean((fitted - truth) ** 2)) < np.sqrt(np.mean((noisy - truth) ** 2))  # closer to the truth than the noisy samples
+
+
+# The RBF's building block can be changed; whichever is used, the surface still passes through the measured values
+@pytest.mark.parametrize("kernel", ["thin_plate_spline", "linear", "cubic"])
+def test_rbf_kernels_pass_through_samples(kernel):
+    from backend.interpolation import rbf
+    from backend.synthetic import beam_db, candidate_grid
+    pos = candidate_grid(40, 75)
+    th = np.array([t for t, _ in pos.values()]); ph = np.array([p for _, p in pos.values()])
+    v = beam_db(th, ph, 20, 45, 20)
+    assert np.allclose(rbf(th, ph, v, th, ph, kernel=kernel), v, atol=1e-6)
