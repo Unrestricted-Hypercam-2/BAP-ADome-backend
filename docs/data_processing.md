@@ -144,6 +144,37 @@ Left: the 36 calibrated values at their positions. Middle: the interpolated patt
 Right: the true pattern. The beam is in the right place and has the right size. Outside the outermost ring of
 nodes, the middle picture differs from the right one: there the method has nothing to hold on to and guesses.
 
+### The five methods we compared, and why RBF
+
+RBF was not the only candidate. Five methods were given the same measurements and scored the same way.
+
+| Method | The idea | What it assumes about the antenna | What the study found |
+|---|---|---|---|
+| Method of the previous dome | Draw triangles between the nodes on a flat (theta, phi) map and fit a cubic surface on each | Nothing radiates below the horizon | Needs up to six times more nodes than RBF; never reaches 1 dB on a very wide pattern |
+| **RBF** | The smoothest surface through all values, on the sphere | Only that the pattern is smooth | Fewest nodes of the methods that assume nothing: about 10 to 53 |
+| Spherical-harmonic fit | Add up the standard wave shapes of a sphere, fitted by least squares | The pattern is made of a limited number of such waves | Needs more nodes than RBF; the waves live on a whole sphere and we only measure a cap |
+| Slepian fit | The same waves, recombined so they live on the measured cap | As above, on the cap | About 70 to 160 nodes where RBF needs 17 to 53 |
+| Beam model plus RBF | Fit one beam (direction, width, level), then RBF on what is left | The antenna has one clean beam | Best when that is true, about 10 nodes for a horn; no gain otherwise |
+
+![Five methods on the same values](figures/processing_6_methods.png)
+
+In this one example the methods land within about 1 dB of each other, and "beam model plus RBF" wins clearly,
+because the simulated antenna is exactly the single beam it assumes. One easy example cannot separate the methods;
+the study over many antennas and node counts does (see the table further down).
+
+**Why we use RBF.**
+
+1. *It assumes the least.* The dome has to measure whatever antenna is put in it. A method that assumes a single
+   beam gives the best numbers on a horn and the wrong picture on anything else.
+2. *It needs the fewest nodes among the methods that assume nothing*, on every smooth antenna we tried.
+3. *It passes through the measured values.* What a node measured is what the picture shows at that node.
+4. *It is simple.* The fit is one library call (`scipy.interpolate.RBFInterpolator`), takes a few milliseconds per
+   frame, and has no settings to tune. We tried smoothing and other settings; none needed fewer nodes.
+
+**What RBF does not do.** It knows no physics. Outside the outermost ring of nodes it guesses, and when no node
+sits on the peak it can over- or undershoot it by a few tenths of a dB. More nodes fix both; another method does
+not.
+
 ## Step 7. Read out: what the pattern says
 
 Two numbers summarise a beam, the same two the 2021 paper on the previous dome uses:
@@ -199,6 +230,14 @@ Number of evenly spread nodes needed for an error of 1 dB in the main beam, with
   draws). At 30 nodes the horn's error is 1.00 dB with a spread of 0.14 dB, so 30 nodes is on the edge, not safely
   inside. The shaded band in the figure shows this spread.
 - **Antennas with sidelobes are not resolved** to 1 dB by any method. Their beam direction is still found.
+
+- **Spread the nodes evenly, unless the beam is narrow and you know where it points.** Clustering 60 % of the
+  nodes around a 20 degree beam halves the number needed, from about 53 to about 28. For beams of 30 degrees and
+  wider it makes the result worse.
+- **The node positions must be known to about 1 degree** for beams of 20 to 30 degrees. That is 9 mm on a dome
+  of 53 cm radius. Wide beams tolerate 3 degrees or more.
+
+The last two points come from `scripts/sweep_placement.py`; the figures and numbers are in `docs/Advisor.md`.
 
 ![The study for the 30 degree horn](figures/nodes_horn.png)
 
