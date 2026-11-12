@@ -4,7 +4,7 @@ import sqlite3
 import time
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, started REAL, note TEXT);
+CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY, started REAL, note TEXT, freq_ghz REAL);
 CREATE TABLE IF NOT EXISTS slots (session INTEGER, pogo_id INTEGER, theta REAL, phi REAL, active INTEGER,
                                   PRIMARY KEY (session, pogo_id));
 CREATE TABLE IF NOT EXISTS readings (session INTEGER, frame INTEGER, pogo_id INTEGER, received REAL, payload TEXT,
@@ -18,10 +18,12 @@ class Storage:
     def __init__(self, path):
         self.db = sqlite3.connect(path)
         self.db.executescript(SCHEMA)
+        if "freq_ghz" not in [c[1] for c in self.db.execute("PRAGMA table_info(sessions)")]:  # database from before the test frequency was stored
+            self.db.execute("ALTER TABLE sessions ADD COLUMN freq_ghz REAL")
 
     # Start a session; the position table and active set are copied so later edits don't change old data
-    def new_session(self, positions, active, note=""):
-        cur = self.db.execute("INSERT INTO sessions (started, note) VALUES (?, ?)", (time.time(), note))
+    def new_session(self, positions, active, note="", freq_ghz=None):
+        cur = self.db.execute("INSERT INTO sessions (started, note, freq_ghz) VALUES (?, ?, ?)", (time.time(), note, freq_ghz))
         session = cur.lastrowid
         self.db.executemany("INSERT INTO slots VALUES (?, ?, ?, ?, ?)",
                             [(session, p, t, f, p in active) for p, (t, f) in positions.items()])
@@ -37,11 +39,11 @@ class Storage:
                             [(session, frame_id, p, now, json.dumps(r)) for p, r in measurement_data.items()])
         self.db.commit()
 
-    # All sessions, oldest first, with how many frames each holds
+    # All sessions, oldest first, with the test frequency (None if not recorded) and how many frames each holds
     def list_sessions(self):
-        rows = self.db.execute("SELECT id, started, note, (SELECT COUNT(DISTINCT frame) FROM readings WHERE session = id)"
+        rows = self.db.execute("SELECT id, started, note, freq_ghz, (SELECT COUNT(DISTINCT frame) FROM readings WHERE session = id)"
                                " FROM sessions ORDER BY id")
-        return [{"id": i, "started": t, "note": n, "frames": f} for i, t, n, f in rows]
+        return [{"id": i, "started": t, "note": n, "freq_ghz": g, "frames": f} for i, t, n, g, f in rows]
 
     # Frame numbers stored in a session, in order
     def list_frames(self, session):
