@@ -2,7 +2,7 @@
 
 ## The sampling study
 
-`scripts/sweep_nodes.py`: six antenna types (dipole doughnut, microstrip patch, horn-like cos^20 of 30 degrees,
+`scripts/sweep_nodes.py`: seven antenna types (short dipole doughnut, half-wave dipole, microstrip patch, horn-like cos^20 of 30 degrees,
 narrow horn-like cos^45 of 20 degrees, 8x8 array with sidelobes, 8x2 fan beam), nodes from 10 to 200 spread evenly to 75 degrees, every node with a 2 dB gain error
 and 0.5 dB per channel, with and without relative calibration, four candidate methods, six beam directions, two
 draws. Figures `docs/figures/nodes_<type>.png`, every curve in `docs/figures/nodes_sweep.csv`.
@@ -11,7 +11,8 @@ Nodes needed for the main lobe (truth within 20 dB of its peak) to be right to 1
 
 | type | Old cubic | RBF | Slepian | Lobe+RBF |
 |---|---|---|---|---|
-| dipole | - | 10 | 120 | 20 |
+| dipole (short) | - | 10 | 120 | 20 |
+| half-wave dipole | - | 15 | 120 | 30 |
 | patch | 120 | 20 | 80 | 30 |
 | horn | 40 | 30 | 80 | 10 |
 | narrow horn (20 deg) | 80 | 60 | 200 | 40 |
