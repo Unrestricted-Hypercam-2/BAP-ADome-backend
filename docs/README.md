@@ -3,6 +3,7 @@
 | File | What it is |
 |---|---|
 | `handbook.md` | Start here: everything on this branch, the command for each part, what comes out, what is done and what is in progress |
+| `data_processing.md` | One measurement followed through every processing step, from the nodes' raw readings to the pattern, with the formula, a worked number and a figure per step |
 | `guide.md` | The interpolation work explained from the bottom, with figures and commands |
 | `Note on 11-Nov-2026.md` | What changed after the meeting of Monday 9 November: what was asked, what was built, where it is |
 | `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
@@ -15,4 +16,4 @@
 | `Advisor.md` | The sampling study and the advisor: how many nodes the dome needs per antenna type, with the figures and the table |
 | `figures/` | Figures the write-up uses |
 
-Start with `handbook.md`, then `guide.md`. Then `interface.md` if you work on the nodes, `Advisor.md` if you work on the processing.
+Start with `handbook.md`, then `data_processing.md` and `guide.md`. Then `interface.md` if you work on the nodes, `Advisor.md` if you work on the processing.
