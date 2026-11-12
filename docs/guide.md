@@ -55,9 +55,9 @@ nothing gained.
 
 The supervisor's recipe: take a synthetic antenna whose true pattern is known, sample it at the nodes in two
 polarisations, give every node a random error, reconstruct, and compare with the truth. Repeat for more and more
-nodes, with and without calibration. Script: `scripts/sweep_nodes.py`. Six antennas stand for the kinds of shape:
-dipole (very wide), patch (wide), horn (30 degrees), narrow horn (20 degrees), array (narrow with sidelobes), fan
-(narrow one way, wide the other).
+nodes, with and without calibration. Script: `scripts/sweep_nodes.py`. Seven antennas stand for the kinds of shape:
+short dipole and half-wave dipole (very wide), patch (wide), horn (30 degrees), narrow horn (20 degrees), array
+(narrow with sidelobes), fan (narrow one way, wide the other).
 
 The score is the RMS error in dB inside the main lobe. Figures: `docs/figures/nodes_<antenna>.png`.
 
@@ -67,7 +67,8 @@ Nodes needed for 1 dB error in the main lobe, with calibration:
 
 | Antenna | Old cubic | RBF | Slepian | Lobe+RBF |
 |---|---|---|---|---|
-| dipole | not reached | 10 | 120 | 20 |
+| dipole (short) | not reached | 10 | 120 | 20 |
+| half-wave dipole | not reached | 15 | 120 | 30 |
 | patch | 120 | 20 | 80 | 30 |
 | horn | 40 | 30 | 80 | 10 |
 | narrow horn | 80 | 60 | 200 | 40 |
