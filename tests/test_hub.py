@@ -19,7 +19,7 @@ HUB = ["scripts/hub.py"]
 def db(tmp_path):
     pos = load_positions("config/slots_old36.csv")
     store = Storage(tmp_path / "t.db")
-    session = store.new_session(pos, set(pos), "test")
+    session = store.new_session(pos, set(pos), "test", freq_ghz=28)
     store.add_frame(session, 7, synthetic_frame(pos, 30, 45, 20))
     store.add_frame(session, 8, synthetic_frame(pos, 0, 0, 20, missing=[3]))
     return tmp_path / "t.db"
@@ -34,7 +34,7 @@ def run(*argv):
 # sessions lists the session with its frame count; reprocess writes a PNG and reports the missing node
 def test_sessions_and_reprocess(db, tmp_path):
     listing = run("sessions", "--db", str(db))
-    assert "session 1" in listing and "frames 2" in listing and "frame 8  35 nodes" in listing
+    assert "session 1" in listing and "frames 2" in listing and "frame 8  35 nodes" in listing and "28 GHz" in listing
     out = run("reprocess", "--session", "1", "--frame", "8", "--method", "sh_fit", "--cut", "--db", str(db), "--out", str(tmp_path / "png"))
     assert "missing [3]" in out and "peak at theta" in out
     assert (tmp_path / "png" / "session1_frame8_sh_fit.png").exists()
