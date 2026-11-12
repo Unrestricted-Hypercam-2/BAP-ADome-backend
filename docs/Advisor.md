@@ -177,3 +177,20 @@ reported for each slot matches where the node's antennas are, which is a number 
 
 Reproduce both: `python scripts/sweep_placement.py`, about a minute. Curves in
 `docs/figures/placement_layout.csv` and `placement_position.csv`.
+
+## The building block of the spline: thin plate, linear or cubic
+
+A study of a similar problem in acoustics (Ackermann et al., 2021, in `literature_interpolation.md`) found that the
+simplest spline did best. `python scripts/sweep_nodes.py --set kernels` runs our study with three building blocks.
+Nodes needed for 1 dB in the main beam, with calibration:
+
+| Antenna | Thin plate (ours) | Linear | Cubic |
+|---|---|---|---|
+| Dipole, short | 10 | 12 | 10 |
+| Half-wave dipole | 11 | 13 | 10 |
+| Patch | 17 | 20 | 18 |
+| Horn, 30 degrees | 30 | 46 | 29 |
+| Narrow horn, 20 degrees | 54 | 94 | 61 |
+
+The linear kernel is clearly worse on beams. The cubic one is about equal, a little better on the widest patterns
+and a little worse on the narrowest. Nothing here is a reason to change, so the thin plate stays.
