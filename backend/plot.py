@@ -79,21 +79,27 @@ def save_frame(out, path, title, show=False):
     plt.close(fig)
 
 
-# Cut through the dome along the plane phi0 / phi0 + 180 (negative theta is the phi0 + 180 side) for one or more
-# reconstructions, each a callable (q_theta, q_phi) -> dB; measured points within 10 degrees of the plane as dots
+# Cut through the dome along the plane phi0 / phi0 + 180 as a polar line plot, the usual way to print a radiation
+# pattern: the angle is theta along the cut (0 is straight up, negative theta is the phi0 + 180 side), the radius is dB
+# over a 40 dB range. One line per reconstruction, each a callable (q_theta, q_phi) -> dB, drawn only as far out as the
+# outermost node, since beyond it the curve is a guess; measured points within 10 degrees of the plane as dots.
+# `ax` must be a polar axis
 def plot_cut(ax, curves, point_theta, point_phi, values_db, phi0, truth=None):
+    th, ph, v = (np.asarray(a) for a in (point_theta, point_phi, values_db))
     t_cut = np.arange(-90, 90.001, 1.0)
     q_theta, q_phi = np.abs(t_cut), np.where(t_cut >= 0, phi0, phi0 + 180) % 360
+    lines = {name: np.where(q_theta <= th.max(), f(q_theta, q_phi), np.nan) for name, f in curves.items()}
+    top = 5 * np.ceil((max(np.nanmax(y) for y in lines.values()) - 1) / 5)  # rim at the next 5 dB step; an overshoot under 1 dB does not add a ring
     if truth is not None:
-        ax.plot(t_cut, truth(q_theta, q_phi), "k", lw=2, label="True pattern")
-    for name, f in curves.items():
-        ax.plot(t_cut, f(q_theta, q_phi), color=METHOD_STYLE.get(name, (None,))[0], label=name)
-    th, ph, v = (np.asarray(a) for a in (point_theta, point_phi, values_db))
+        ax.plot(np.radians(t_cut), np.maximum(truth(q_theta, q_phi), top - 40), "k", lw=2, label="True pattern")
+    for name, y in lines.items():
+        ax.plot(np.radians(t_cut), np.maximum(y, top - 40), color=METHOD_STYLE.get(name, (None,))[0], lw=1.8, label=name)
     near = np.abs(((ph - phi0 + 90) % 180) - 90) < 10
     side = np.where(np.abs(((ph - phi0 + 180) % 360) - 180) < 90, 1, -1)
-    ax.scatter(side[near] * th[near], v[near], c="white", edgecolor="black", s=40, zorder=5, label="measured (near cut)")
-    ax.set_ylim(-45, 5)
+    ax.scatter(np.radians(side[near] * th[near]), np.maximum(v[near], top - 40), c="white", edgecolor="black", s=40, zorder=5, label="Measured, near the cut")
+    ax.set_rlim(top - 40, top)
+    ax.set_rticks(np.arange(top - 40, top + 1, 10)); ax.set_yticklabels([f"{d:g} dB" for d in np.arange(top - 40, top + 1, 10)])
+    ax.set_rlabel_position(112.5)  # dB labels in the empty half, below the horizon
+    ax.set_thetagrids(range(0, 360, 15), [f"{a if a <= 180 else a - 360}°" for a in range(0, 360, 15)])
     ax.set_xlabel(f"theta along phi = {phi0:g} (negative: phi = {(phi0 + 180) % 360:g})")
-    ax.set_ylabel("dB")
-    ax.grid(alpha=0.3)
-    ax.legend()
+    ax.legend(loc="center left", bbox_to_anchor=(1.12, 0.5), frameon=False)
