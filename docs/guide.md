@@ -67,12 +67,14 @@ Nodes needed for 1 dB error in the main lobe, with calibration:
 
 | Antenna | Old cubic | RBF | Slepian | Lobe+RBF |
 |---|---|---|---|---|
-| dipole (short) | not reached | 10 | 120 | 20 |
-| half-wave dipole | not reached | 15 | 120 | 30 |
-| patch | 120 | 20 | 80 | 30 |
-| horn | 40 | 30 | 80 | 10 |
-| narrow horn | 80 | 60 | 200 | 40 |
+| dipole (short) | not reached | 10 | 103 | 20 |
+| half-wave dipole | not reached | 11 | 101 | 26 |
+| patch | 108 | 17 | 80 | 28 |
+| horn | 40 | 30 | 72 | 10 |
+| narrow horn | 62 | 53 | 163 | 35 |
 | array, fan | not reached | not reached | not reached | not reached |
+
+The numbers are where the mean error curve crosses 1 dB, interpolated between the tested node counts. Close to the target the answer is not sharp: at 30 nodes the horn's error is 1.00 dB with a spread of 0.14 dB over beam directions and random draws, so read every number as "about".
 
 - RBF is the best general method; the old cubic needs several times more nodes.
 - Without calibration nothing gets below about 1 dB, however many nodes.
