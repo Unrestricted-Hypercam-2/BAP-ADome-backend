@@ -18,9 +18,10 @@ nodes, scattered on a hemisphere, two polarisations per node, about 0.5 dB gain 
 
 The idea of not forcing a spline through noisy samples is the oldest in the field. Reinsch (1967) defines the
 smoothing spline as the smoothest curve whose weighted squared residuals stay within a budget S; S = 0 gives the
-interpolating spline, and with a known noise level the budget follows from it. Craven and Wahba (1979) introduced
+interpolating spline, and with a known noise level the budget follows from it. Craven and Wahba (1978) introduced
 generalised cross-validation for when the noise level is not known. Wahba (1981) carried spline interpolation and
-smoothing to the sphere. Hesse, Sloan and Womersley (2017) treat exactly our setting, noisy scattered data on the
+smoothing to the sphere. Hesse, Sloan and Womersley (2017) treat a setting close to ours (their kernels are strictly positive definite and
+their noise is deterministic, where the thin-plate spline is conditionally positive definite and our noise is random), noisy scattered data on the
 sphere approximated by a regularised radial basis function, and compare Morozov's discrepancy principle (choose the
 smoothing so the residual equals the known noise) with a-priori choices; they prove an L2 error bound for each and
 the discrepancy principle gives marginally the best one.
@@ -90,11 +91,12 @@ chapter and the local-data extension from the Hesse, Sloan and Womersley line of
 
 Abstracts, bibliographic records and search summaries were read, not full texts. Eighteen web searches on one day;
 not a systematic search. "No study found" means not found by this search, not proven absent. Produced with an AI
-assistant (Claude) and to be checked by the author.
+assistant (Claude) and to be checked by the author. The references were checked on 12 November 2026 against their
+Crossref records: all exist; the year of Craven and Wahba and the scope of Hesse et al. were corrected.
 
 ## References
 
-Craven, P., & Wahba, G. (1979). Smoothing noisy data with spline functions: Estimating the correct degree of smoothing by the method of generalized cross-validation. *Numerische Mathematik, 31*, 377–403.
+Craven, P., & Wahba, G. (1978). Smoothing noisy data with spline functions: Estimating the correct degree of smoothing by the method of generalized cross-validation. *Numerische Mathematik, 31*(4), 377–403. https://doi.org/10.1007/BF01404567
 
 Duan, N. (1983). Smearing estimate: A nonparametric retransformation method. *Journal of the American Statistical Association, 78*(383), 605–610.
 
