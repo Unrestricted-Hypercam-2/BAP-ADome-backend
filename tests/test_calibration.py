@@ -16,14 +16,29 @@ def positions():
     return load_positions("config/slots_old36.csv")
 
 
-# A noise-free frame with known gain errors and the true expected level per node gives back exactly those errors
+# A noise-free frame of a wide reference antenna at the zenith, with known gain errors and the true expected level per
+# node, gives back exactly those errors
 def test_offsets_from_frame(positions):
-    frame = synthetic_frame(positions, 30, 45, 20, noise_db=0, node_offsets=ERRORS)
-    expected = {p: beam_db(t, f, 30, 45, 20) for p, (t, f) in positions.items()}  # peak_dbm = 0
+    frame = synthetic_frame(positions, 0, 0, 2, noise_db=0, node_offsets=ERRORS)
+    expected = {p: beam_db(t, f, 0, 0, 2) for p, (t, f) in positions.items()}  # peak_dbm = 0
     offsets = offsets_from_frame(frame, expected)
     assert set(offsets) == set(frame)
     assert offsets[3] == pytest.approx(2.0, abs=0.05) and offsets[17] == pytest.approx(-1.5, abs=0.05)  # ADC step ~0.03 dB
     assert max(abs(v) for p, v in offsets.items() if p not in ERRORS) < 0.05
+
+
+# Nodes in a weak part of the reference pattern (more than weak_db below the strongest expected level) get no offset:
+# there the detector floor, not the node's gain, sets the reading
+def test_weak_nodes_are_not_calibrated(positions):
+    t3, f3 = positions[3]  # a 30 degree beam aimed at node 3: 27 of the 36 slots are more than 20 dB down
+    frame = synthetic_frame(positions, t3, f3, 20, noise_db=0, node_offsets=ERRORS)
+    expected = {p: beam_db(t, f, t3, f3, 20) for p, (t, f) in positions.items()}
+    weak = {p for p, e in expected.items() if e < max(expected.values()) - 20}
+    assert len(weak) == 27 and 3 not in weak and 17 not in weak
+    offsets = offsets_from_frame(frame, expected)
+    assert set(offsets) == set(frame) - weak
+    assert offsets[3] == pytest.approx(2.0, abs=0.05)
+    assert set(offsets_from_frame(frame, expected, weak_db=None)) == set(frame)  # the check can be switched off
 
 
 # Offsets survive a round trip, a session without any gives an empty dict, latest_offsets finds the newest set
