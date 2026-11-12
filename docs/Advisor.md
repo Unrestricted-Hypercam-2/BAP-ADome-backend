@@ -106,3 +106,74 @@ separately. It also names the method that needs the fewest nodes, and states tha
 spread nodes. For a 30-degree beam at 1 dB: about 30 nodes with RBF, not reachable
 uncalibrated. For a 20-degree beam: about 50. For a 13-degree array: not reachable up to 200 nodes, as the study found. Rerunning the sweep on the
 real slot table updates the advice.
+
+
+## Where to put the nodes: evenly, or around the beam?
+
+The supervisors asked for a guideline on the distribution as well as the number. `scripts/sweep_placement.py` runs
+the study again with part of the nodes placed nearest the beam direction and the rest spread evenly over what is
+left. RBF, with calibration, five draws, six beam directions.
+
+![Even against clustered placement](figures/placement_layout.png)
+
+Error in the main beam / over the whole dome, in dB:
+
+| Antenna | Nodes | All evenly spread | 30 % around the beam | 60 % around the beam |
+|---|---|---|---|---|
+| Patch, 60 degrees | 20 | 0.86 / 1.44 | 1.11 / 2.00 | 1.45 / 2.58 |
+| Patch, 60 degrees | 40 | 0.42 / 0.88 | 0.50 / 1.00 | 0.87 / 1.73 |
+| Horn, 30 degrees | 40 | 0.67 / 0.96 | 1.10 / 1.32 | 1.20 / 1.54 |
+| Horn, 30 degrees | 80 | 0.37 / 0.45 | 0.37 / 0.57 | 0.38 / 0.84 |
+| Narrow horn, 20 degrees | 20 | 4.76 / 2.31 | 2.96 / 1.78 | 1.53 / 3.21 |
+| Narrow horn, 20 degrees | 40 | 1.38 / 0.98 | 1.18 / 0.99 | 0.50 / 0.89 |
+| Narrow horn, 20 degrees | 80 | 0.57 / 0.59 | 0.39 / 0.52 | 0.30 / 0.21 |
+| Array with sidelobes | 40 | 8.42 / 6.95 | 9.36 / 6.97 | 7.66 / 6.94 |
+
+What it says:
+
+- **Even spreading is the right default.** For the patch and the 30 degree horn, clustering makes the main beam
+  worse at every node count, and the rest of the dome worse still. Their beams are already wide compared with the
+  distance between evenly spread nodes, so the extra nodes in the beam add little and the nodes taken from the rest
+  are missed.
+- **Clustering pays for a narrow beam.** For the 20 degree beam, 60 % of the nodes around the beam reaches 1 dB
+  with about 28 nodes where even spreading needs about 53. With 40 nodes the error drops from 1.4 to 0.5 dB.
+- **It needs prior knowledge.** The nodes can only be clustered around the beam if its direction is known before
+  the measurement. For a steered beam that is the thing being measured. A workable procedure is two steps: measure
+  once with an even layout to find the beam, then move nodes towards it. The reconfigurable panels allow that.
+- **It does not rescue antennas with sidelobes.** The array stays 6 to 9 dB off whatever the placement.
+
+Rule of thumb: cluster only when the beam is narrower than about one and a half times the spacing between evenly
+spread nodes. With 40 nodes down to 75 degrees the spacing is about 20 degrees, so the limit is a beam of about 30
+degrees, which is where the table changes sign.
+
+## How accurately must the node positions be known?
+
+The processing places each reading at the position the table gives for its slot. If the node really sits somewhere
+slightly different, the reading is put in the wrong place. In the same script every node is moved by a random
+small angle while the processing keeps using the table.
+
+![Effect of node position errors](figures/placement_position.png)
+
+Error in the main beam in dB, against the RMS position error:
+
+| Antenna | Nodes | 0 degrees | 1 degree | 2 degrees | 3 degrees | 5 degrees |
+|---|---|---|---|---|---|---|
+| Patch, 60 degrees | 40 | 0.42 | 0.44 | 0.52 | 0.63 | 0.93 |
+| Horn, 30 degrees | 40 | 0.67 | 0.78 | 1.07 | 1.43 | 2.25 |
+| Horn, 30 degrees | 80 | 0.37 | 0.54 | 0.88 | 1.25 | 2.04 |
+| Narrow horn, 20 degrees | 80 | 0.57 | 0.84 | 1.37 | 1.97 | 3.31 |
+
+What it says:
+
+- **Narrow beams are sensitive.** For the 30 degree horn with 40 nodes, a 2 degree position error uses up the whole
+  1 dB budget. For the 20 degree beam, 1 degree already costs 0.3 dB and 2 degrees costs 0.8 dB.
+- **Wide beams are forgiving.** The patch stays under 1 dB up to 5 degrees.
+- **More nodes do not cure it.** At 80 nodes the horn's error with a 3 degree position error is 1.25 dB, against
+  0.37 dB with exact positions. Once the positions are the limit, adding nodes adds wrong positions.
+
+Rule of thumb: know the positions to about one twentieth of the beamwidth, so about 1 degree for the antennas this
+dome is meant for. On a dome of 53 cm radius, 1 degree is 9 mm. This is a requirement on how well the position
+reported for each slot matches where the node's antennas are, which is a number subgroup 1 needs to know.
+
+Reproduce both: `python scripts/sweep_placement.py`, about a minute. Curves in
+`docs/figures/placement_layout.csv` and `placement_position.csv`.
