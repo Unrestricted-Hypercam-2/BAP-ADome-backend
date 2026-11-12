@@ -114,6 +114,9 @@ for name in args.types:
         color, marker = METHOD_STYLE.get(m) or VARIANT_STYLE[m]
         c = sel(m, True)
         ax1.plot([r["nodes"] for r in c], [r["lobe_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
+        if m == "RBF":  # the method the dome uses: its spread over beam directions and random draws, one standard deviation each way
+            ax1.fill_between([r["nodes"] for r in c], [r["lobe_mean"] - r["lobe_std"] for r in c], [r["lobe_mean"] + r["lobe_std"] for r in c],
+                             color=color, alpha=0.2, lw=0, label="RBF, spread over directions and draws")
         ax2.plot([r["nodes"] for r in c], [r["peak_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
     u = sel("RBF", False)
     ax1.plot([r["nodes"] for r in u], [r["lobe_mean"] for r in u], "--", color="black", lw=1.2, label="RBF without calibration")
@@ -128,12 +131,24 @@ for name in args.types:
     fig.suptitle(f"{TITLE.get(name, name)}: reconstruction error against number of nodes (with calibration unless stated)", fontsize=11)
     fig.savefig(args.out / f"{prefix}_{name}.png", dpi=130); plt.close(fig)
 
+# First node count where a curve of (nodes, error) drops below the target, interpolated over log(nodes) between the two
+# tested counts on either side, as the advisor does: the first tested count alone flips when a curve sits on the target
+def crossing(curve, target):
+    for k, (n, e) in enumerate(curve):
+        if e < target:
+            if k == 0:
+                return n
+            n0, e0 = curve[k - 1]
+            return int(round(np.exp(np.log(n0) + (np.log(n) - np.log(n0)) * (e0 - target) / (e0 - e))))
+    return "-"
+
+
 for key, label in (("lobe_mean", "main-lobe RMS < 1 dB"), ("level_mean", "error level < -20 dB re peak")):
-    print(f"\nnodes needed for {label}, calibrated (- = not reached):")
+    print(f"\nnodes needed for {label}, calibrated: where the mean curve crosses the target, interpolated between the tested counts (- = not reached):")
     print(f"{'type':12}" + "".join(f"{m:>{max(11, len(m) + 2)}}" for m in CANDIDATES))
     for name in args.types:
         line = f"{name:12}"
         for m in CANDIDATES:
-            ok = [r["nodes"] for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] and r[key] < (1.0 if key == "lobe_mean" else -20.0)]
-            line += f"{min(ok) if ok else '-':>{max(11, len(m) + 2)}}"
+            curve = sorted((r["nodes"], r[key]) for r in rows if r["type"] == name and r["method"] == m and r["calibrated"])
+            line += f"{crossing(curve, 1.0 if key == 'lobe_mean' else -20.0):>{max(11, len(m) + 2)}}"
         print(line)
