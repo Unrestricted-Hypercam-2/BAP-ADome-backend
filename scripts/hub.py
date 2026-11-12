@@ -25,7 +25,7 @@ from backend import detector
 from backend.calibration import equal_expected, offsets_from_frame
 from backend.export import export_csv, export_mat
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
-from backend.plot import draw_frame, frame_caption, plot_cut, save_frame
+from backend.plot import draw_frame, frame_caption, plot_cut, plot_lobe, save_frame
 from backend.positions import load_active, load_positions
 from backend.metrics import METHODS
 from backend.storage import Storage
@@ -210,6 +210,18 @@ def cmd_reprocess(args):
         print(cut_path)
     elif args.cut:
         print("no pattern (fewer than 4 nodes), no cut")
+    if args.lobe and out["pattern"] is not None:
+        fig = plt.figure(figsize=(7, 5.5), layout="constrained")
+        plot_lobe(fig.add_subplot(projection="3d"), out["theta"], out["phi"], out["pattern"], theta_max=out["point_theta"].max(),
+                  title=f"session {args.session} frame {args.frame} ({args.method}): 3D view\n{caption(storage, args.session)}")
+        lobe_path = path.with_name(path.stem + "_3d.png")
+        fig.savefig(lobe_path, dpi=110)
+        if args.show:
+            plt.show()
+        plt.close(fig)
+        print(lobe_path)
+    elif args.lobe:
+        print("no pattern (fewer than 4 nodes), no 3D view")
 
 
 common = argparse.ArgumentParser(add_help=False)  # flags every verb takes, given after the verb
@@ -248,6 +260,7 @@ s.add_argument("--session", type=int, required=True, metavar="N", help="session 
 s.add_argument("--frame", type=int, required=True, metavar="ID", help="frame id, as listed by 'hub.py sessions'")
 s.add_argument("--method", choices=sorted(BY_NAME), default="rbf")
 s.add_argument("--cut", action="store_true", help="also draw a cut through the reconstructed peak")
+s.add_argument("--3d", dest="lobe", action="store_true", help="also draw the pattern as a 3D shape: distance from the centre is the power")
 s.set_defaults(func=cmd_reprocess)
 args = p.parse_args()
 if args.command == "calibrate" and bool(args.expected) == args.equal:
