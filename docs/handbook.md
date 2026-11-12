@@ -200,6 +200,7 @@ is known and the error can be measured.
 | `python scripts/sweep_layouts.py --n 20` | Is it better to spread the nodes evenly or cluster them around the beam? | A table and a figure | 20 seconds |
 | `python scripts/sweep_methods.py --seeds 3` | Which method is best on average, on the 36 old slots? | A table with a paired comparison | 8 minutes |
 | `python scripts/tune_methods.py --seeds 2` | What are the best settings of each method? | A table | several minutes |
+| `python scripts/explain_processing.py out` | What happens to a measurement, step by step? | Five teaching figures and the worked numbers of `docs/data_processing.md` | seconds |
 | `python scripts/explain_rbf.py out/rbf.png` | What does a method actually draw between the nodes? | One teaching figure | seconds |
 | `python scripts/demo_fake.py --theta0 30 --phi0 45` | What does one measurement look like? | A plot of the node values | seconds |
 | `python scripts/plot_slots.py` | Where do the nodes sit? | A 3D plot of the dome | seconds |
