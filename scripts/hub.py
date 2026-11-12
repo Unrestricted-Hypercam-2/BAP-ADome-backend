@@ -124,9 +124,12 @@ def cmd_calibrate(args):
     print(f"session {session}: offsets from frame {frame_id}, {len(offsets)} nodes" + ("" if args.expected else " (equal illumination assumed)"))
     for p in sorted(offsets):
         print(f"    pogo {p:>3}  {offsets[p]:+6.2f} dB")
-    silent = sorted(set(expected) - set(offsets))
+    silent = sorted(set(expected) - set(data))
     if silent:
         print(f"    no reading from {silent}, their offsets are unchanged")
+    weak = sorted(set(data) & set(expected) - set(offsets))
+    if weak:  # shortcut: a second calibrate replaces the whole set, so these stay uncalibrated until one source reaches every node
+        print(f"    {weak} sit more than 20 dB below the strongest node in this source's pattern: not calibrated, point the source at them")
 
 
 def cmd_live(args):
