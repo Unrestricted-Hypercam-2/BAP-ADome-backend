@@ -80,13 +80,14 @@ body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.55 var(--bo
 img { max-width:100%; }
 .wrap { max-width:780px; margin:0 auto; padding:28px 16px 48px; display:flex; flex-direction:column; gap:22px; }
 header { display:flex; align-items:center; gap:14px; padding-bottom:14px; border-bottom:3px solid var(--cyan); }
-header svg { flex:none; }
 h1 { font:600 2.3rem/1 var(--display); letter-spacing:.02em; text-transform:uppercase; margin:0; }
 header small { display:block; color:var(--soft); font-size:.85rem; margin-top:4px; }
 h2 { font:600 1.1rem/1.3 var(--body); margin:0; text-wrap:balance; }
 .lead { color:var(--soft); margin:4px 0 0; max-width:65ch; }
 .bench { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; background:var(--panel); border:1px solid var(--rule); padding:16px; }
 .bench > div { min-width:0; }
+details { grid-column:1 / -1; } summary { cursor:pointer; color:var(--soft); font-size:.85rem; }
+.more { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; margin-top:10px; }
 label { display:block; font-size:.74rem; letter-spacing:.07em; text-transform:uppercase; color:var(--soft); margin-bottom:5px; }
 input, select { width:100%; box-sizing:border-box; font:500 1.05rem var(--data); padding:9px 10px; border:1px solid var(--rule); border-radius:2px; background:var(--bg); color:var(--ink); }
 input:focus-visible, select:focus-visible { outline:2px solid var(--cyan); outline-offset:1px; }
@@ -109,9 +110,6 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 </style></head><body>
 <div class="wrap">
 <header>
-<svg width="60" height="40" viewBox="0 0 52 34" role="img" aria-label="Dome with nodes">
-<path d="M3 31 A23 23 0 0 1 49 31 Z" fill="none" stroke="var(--ink)" stroke-width="2.2"/>
-<g fill="var(--cyan)"><circle cx="26" cy="8" r="2.6"/><circle cx="15" cy="13" r="2.6"/><circle cx="37" cy="13" r="2.6"/><circle cx="8" cy="23" r="2.6"/><circle cx="44" cy="23" r="2.6"/><circle cx="26" cy="20" r="2.6"/></g></svg>
 <div><h1>Dome Advisor</h1><small>Wireless Reconfigurable Antenna Dome</small></div>
 </header>
 <div><h2>How many nodes does the dome need?</h2>
@@ -120,8 +118,10 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <div><label for="size_cm">Antenna size (aperture width, cm)</label><input id="size_cm" inputmode="decimal" value="3"></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" inputmode="decimal" value="28"></div>
 <div><label for="error">Acceptable error (dB)</label><input id="error" inputmode="decimal" value="1"></div>
+<details><summary>More options</summary><div class="more">
 <div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="53"></div>
 <div><label for="method">Interpolation method</label><select id="method"></select></div>
+</div></details>
 </div>
 <div class="reading" id="reading" role="status" aria-live="polite"></div>
 <ul id="notes"></ul>
@@ -197,8 +197,6 @@ function update() {
     li.append(b, `The far field of this antenna starts at ${far.toFixed(0)} cm and the nodes are at ${v.distance_cm} cm. At this distance the largest antenna is ${Math.sqrt(v.distance_cm * 29.9792458 / v.freq_ghz / 2).toFixed(1)} cm. More nodes do not fix this.`); notes.append(li); }
   const lines = [`Without calibration: ${a.uncalibrated ? "about " + a.uncalibrated + " nodes" : "not reached with up to " + top + " nodes"}.`];
   if (a.beamErrors) lines.push(`At that number of nodes the beam direction is off by about ${a.beamErrors[0].toFixed(1)} degrees and the beamwidth by about ${a.beamErrors[1].toFixed(1)} degrees.`);
-  if (a.oldDome) lines.push(`The previous dome had ${D.oldDomeNodes} nodes. That reaches this target for beams wider than about ${a.oldDome.toFixed(0)} degrees.`);
-  if (a.best) lines.push(`${a.best} needs the fewest nodes here, about ${a.bestNodes}` + (a.best === "Lobe+RBF" ? ", but it assumes the antenna has one clean beam." : "."));
   if (a.lowerBound) lines.push("This beam is narrower than any single-beam antenna in the study, so the number is a lower bound.");
   if (a.array !== null) lines.push("If the antenna is an array with sidelobes: " + (a.array ? `about ${a.array} nodes.` : `not reached with up to ${top} nodes. The dome can still find where such a beam points.`));
   for (const t of lines) { const li = document.createElement("li"); li.textContent = t; notes.append(li); }
