@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from backend.calibration import offsets_from_frame
 from backend.detector import ADC_MAX, counts_to_dbm, dbm_to_counts, total_power_db
-from backend.interpolation import rbf
+from backend.interpolation import METHODS, rbf
 from backend.metrics import hemisphere_grid, peak_error, rms_error_db
 from backend.plot import plot_dome
 from backend.positions import load_positions, locate
@@ -101,6 +101,24 @@ ax.set_xlabel(f"Angle from the top along the cut (degrees); positive towards phi
 ax.set_ylabel("Received power (dBm)"); ax.set_title("Step 7. Reading the result: the cut through the peak gives the beam direction and the beamwidth")
 fig.savefig(out / "processing_5_cut.png", dpi=130); plt.close(fig)
 
+# Step 6 in more depth: the same 36 values given to each of the five methods, next to the true pattern
+PLAIN = {"Old cubic": "Method of the previous dome (cubic)", "RBF": "RBF, the method we use", "SH fit": "Spherical-harmonic fit",
+         "Slepian": "Slepian fit", "Lobe+RBF": "Beam model plus RBF"}
+fig, axes = plt.subplots(2, 3, figsize=(12.5, 8.4), subplot_kw={"projection": "polar"}, layout="constrained")
+mesh = plot_dome(axes[0, 0], gt, gp, np.maximum(truth, PEAK - 40), title="The true pattern", **lim)
+method_err = {}
+for ax, (name, f) in zip(axes.flat[1:], METHODS.items()):
+    e = f(th, ph, cal, gt, gp)
+    method_err[name] = rms_error_db(e, truth, gt, floor=PEAK - 40, theta_max=th.max(), above_db=20)
+    plot_dome(ax, gt, gp, np.clip(e, PEAK - 40, PEAK), points=(th, ph), title=f"{PLAIN[name]}\nerror in the main beam {method_err[name]:.1f} dB", **lim)
+for ax in axes.flat:
+    ax.title.set_fontsize(10)
+fig.colorbar(mesh, ax=axes, label="Received power (dBm)", shrink=0.6, pad=0.02)
+fig.get_layout_engine().set(h_pad=0.2)
+fig.suptitle("Five ways to fill in between the same 36 measured values", fontsize=13)
+fig.supxlabel("The dome seen from above. White dots: the nodes. Rings: 30, 60 and 90 degrees from the top", fontsize=9)
+fig.savefig(out / "processing_6_methods.png", dpi=130); plt.close(fig)
+
 # The numbers the document quotes: one node near the beam followed through every step, and the end result
 k = int(np.argmax(cal)); p = ids[k]
 print(f"node at pogo {p}: theta {th[k]:.1f}, phi {ph[k]:.1f}")
@@ -111,3 +129,4 @@ for name, e in (("without calibration", est_raw), ("with calibration", est)):
     print(f"{name}: main-lobe RMS error {rms_error_db(e, truth, gt, floor=PEAK - 40, theta_max=th.max(), above_db=20):.2f} dB, "
           f"beam direction off by {peak_error(e, truth, gt, gp)[0]:.1f} degrees")
 print(f"peak found at theta {t_pk:.0f}, phi {p_pk:.0f} (true {T0}, {P0}); beamwidth on the cut {above[-1] - above[0]:.0f} degrees")
+print("error in the main beam per method: " + ", ".join(f"{n} {e:.2f} dB" for n, e in method_err.items()))
