@@ -38,7 +38,8 @@ class Advisor:
         gt, gp = hemisphere_grid(0.5)  # fine enough to tell 20 degrees from 22
         self.width = {t: beamwidth_deg(f(gt, gp, 0, 0), gt, gp) for t, f in ANTENNAS.items()}  # reference beamwidth of every type
         # the sidelobe-free references, narrowest first; a beamwidth says nothing about sidelobes
-        self.types = sorted((t for t in self.width if t not in ("array", "fan")), key=self.width.get)
+        studied = {r["type"] for r in rows}  # a type added to ANTENNAS counts only once the sweep has been run for it
+        self.types = sorted((t for t in self.width if t in studied and t not in ("array", "fan")), key=self.width.get)
 
     def _curve(self, method, t, calibrated):  # main-lobe error against nodes for one reference type
         return np.array([self.lookup[(method, t, n, str(int(calibrated)))] for n in self.nodes])
@@ -67,7 +68,7 @@ class Advisor:
     # blended between the bracketing types and interpolated over log(nodes). None for doughnut-like patterns, which have no single peak
     def beam_errors(self, method, calibrated, hpbw, n):
         lo, hi, w = self.bracket(hpbw)
-        if n is None or "dipole" in (lo, hi):
+        if n is None or any("dipole" in t for t in (lo, hi)):
             return None
         table = np.array([[(1 - w) * self.params[(method, lo, k, str(int(calibrated)))][i] + w * self.params[(method, hi, k, str(int(calibrated)))][i]
                            for k in self.nodes] for i in (0, 1)])
