@@ -79,6 +79,20 @@ def test_average_frames(positions):
     assert mean[3]["antenna_1_avg"] == pytest.approx(np.mean([f[3]["antenna_1_avg"] for f in frames[1:]]))
 
 
+# The 3D view: the pattern as a solid shape whose distance from the origin is the power over 40 dB below the peak.
+# It reaches out furthest in the beam direction, and stops at the outermost node
+def test_lobe_surface(positions):
+    from backend.plot import lobe_surface
+    out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20, noise_db=0), positions, set(positions))
+    x, y, z, r = lobe_surface(out["theta"], out["phi"], out["pattern"], theta_max=out["point_theta"].max())
+    assert r.min() >= 0 and r.max() == pytest.approx(1)
+    i = np.unravel_index(np.argmax(r), r.shape)
+    tip = np.array([x[i], y[i], z[i]])                                   # unit vector, since r is 1 there
+    beam = np.array([np.sin(np.radians(30)) * np.cos(np.radians(45)), np.sin(np.radians(30)) * np.sin(np.radians(45)), np.cos(np.radians(30))])
+    assert np.degrees(np.arccos(tip @ beam)) <= 4
+    assert np.degrees(np.arccos(np.clip(z / np.maximum(np.sqrt(x**2 + y**2 + z**2), 1e-12), -1, 1)))[r > 0].max() <= out["point_theta"].max() + 1e-6
+
+
 # The line under every pattern title: test frequency and what the power is, as requirement 18 asks
 def test_frame_caption():
     from backend.plot import frame_caption
