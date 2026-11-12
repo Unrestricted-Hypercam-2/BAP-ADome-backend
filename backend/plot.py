@@ -62,6 +62,11 @@ def plot_points(located, positions, values_db, unknown=(), active=None, title="M
     return fig
 
 
+# Second title line of every pattern: the test frequency and what the plotted power is (each node's two polarisations summed)
+def frame_caption(freq_ghz):
+    return (f"{freq_ghz:g} GHz" if freq_ghz else "frequency not recorded") + ", total power of both polarisations"
+
+
 # One processed frame (process_frame output) into a polar axis; under 4 nodes there is no pattern, so points only
 def draw_frame(ax, out, title):
     ax.clear()
@@ -71,7 +76,7 @@ def draw_frame(ax, out, title):
 
 # Same, but to a PNG file; `show` also opens the window and waits until it is closed
 def save_frame(out, path, title, show=False):
-    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"}, layout="constrained")  # constrained: keeps the two-line title on the page
     fig.colorbar(draw_frame(ax, out, title), ax=ax, label="dB")
     fig.savefig(path, dpi=110)
     if show:
