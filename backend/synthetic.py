@@ -4,7 +4,7 @@ import numpy as np
 from scipy.special import j1
 
 from backend.detector import ADC_MAX, V_PER_DB, VREF, dbm_to_counts
-from backend.geom import angular_distance
+from backend.geom import angular_distance, cart2sph, sph2cart
 
 FLOOR_DB = -60
 POL_SPLIT = 0.8       # fraction of the power seen by antenna 1
@@ -157,6 +157,22 @@ def uniform_subset(positions, k):
         chosen.append(nxt)
         nearest = np.minimum(nearest, d[nxt])
     return {ids[i] for i in chosen}
+
+
+# The same slots, each moved by a random small angle in a random direction: where the nodes really sit when they are
+# mounted `rms_deg` off (RMS angle between the true and the tabled position). Reproducible from the seed
+def displaced(positions, rms_deg, seed=0):
+    if not rms_deg:
+        return dict(positions)
+    rng = np.random.default_rng(seed)
+    out = {}
+    for k, (theta, phi) in positions.items():
+        p = np.array(sph2cart(theta, phi))
+        step = rng.normal(0, np.radians(rms_deg) / np.sqrt(2), 3)   # sqrt(2): two directions on the surface share the RMS
+        step -= step @ p * p                                          # keep only the part along the surface
+        t, f = cart2sph(*(p + step))[:2]
+        out[k] = (float(t), float(f) % 360)
+    return out
 
 
 # k slots, a fraction of them the nearest to (theta0, phi0), the rest spread over what is left
