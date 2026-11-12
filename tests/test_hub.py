@@ -169,3 +169,13 @@ def test_samples_reach_the_nodes(tmp_path, monkeypatch):
     args = hub.p.parse_args(["measure", "--samples", "50", "--active", "config/active_example.csv", "--db", str(tmp_path / "s.db"), "--out", str(tmp_path)])
     hub.cmd_measure(args)
     assert seen == [50] and hub.p.parse_args(["measure"]).samples == 10
+
+
+# The processing walkthrough draws its five figures, and in its example calibration lowers the main-lobe error
+def test_explain_processing(tmp_path):
+    import re
+    r = subprocess.run([sys.executable, "scripts/explain_processing.py", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert len(list(tmp_path.glob("processing_*.png"))) == 5
+    without, with_cal = (float(x) for x in re.findall(r"calibration: main-lobe RMS error ([0-9.]+) dB", r.stdout))
+    assert with_cal < without and with_cal < 1.0
