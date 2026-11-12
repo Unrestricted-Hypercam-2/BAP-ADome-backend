@@ -108,3 +108,26 @@ def plot_cut(ax, curves, point_theta, point_phi, values_db, phi0, truth=None):
     ax.set_thetagrids(range(0, 360, 15), [f"{a if a <= 180 else a - 360}°" for a in range(0, 360, 15)])
     ax.set_xlabel(f"theta along phi = {phi0:g} (negative: phi = {(phi0 + 180) % 360:g})")
     ax.legend(loc="center left", bbox_to_anchor=(1.12, 0.5), frameon=False)
+
+
+# The pattern as a solid shape, the classic 3D view of a radiation pattern: every direction is drawn at a distance r
+# from the origin, r = 1 at the peak and 0 at 40 dB below it. Only as far out as `theta_max`, the outermost node,
+# since beyond it the pattern is a guess. Returns x, y, z of the surface and r
+def lobe_surface(grid_theta, grid_phi, values, theta_max=90):
+    keep = grid_theta[:, 0] <= theta_max  # the grid has one row per theta
+    theta, phi, db = grid_theta[keep], grid_phi[keep], values[keep]
+    r = np.clip(db - np.nanmax(db) + 40, 0, 40) / 40
+    x, y, z = sph2cart(theta, phi)
+    return r * x, r * y, r * z, r
+
+
+# Draw that shape into a 3D axis, coloured by the same power, with a colour bar in dB below the peak
+def plot_lobe(ax, grid_theta, grid_phi, values, theta_max=90, title=None):
+    x, y, z, r = lobe_surface(grid_theta, grid_phi, values, theta_max)
+    ax.plot_surface(x, y, z, facecolors=plt.cm.viridis(r), rstride=1, cstride=1, linewidth=0, shade=False)
+    ax.set_box_aspect((1, 1, 0.6)); ax.set_xlim(-0.7, 0.7); ax.set_ylim(-0.7, 0.7); ax.set_zlim(0, 1)
+    ax.set_xticklabels([]); ax.set_yticklabels([]); ax.set_zticklabels([])
+    ax.set_xlabel("phi = 0"); ax.set_ylabel("phi = 90"); ax.set_zlabel("up")
+    bar = plt.cm.ScalarMappable(cmap="viridis"); bar.set_clim(-40, 0)
+    ax.figure.colorbar(bar, ax=ax, shrink=0.6, pad=0.12, label="dB below the peak")
+    ax.set_title(title)
