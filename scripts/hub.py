@@ -193,7 +193,7 @@ def cmd_reprocess(args):
         theta0, phi0 = out["theta"][i, j], out["phi"][i, j]
         print(f"peak at theta {theta0:.0f}, phi {phi0:.0f}, {out['pattern'][i, j]:.1f} dB")
         th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
-        fig, ax = plt.subplots(figsize=(9, 4.5))
+        fig, ax = plt.subplots(figsize=(9, 5.5), subplot_kw={"projection": "polar"}, layout="constrained")
         plot_cut(ax, {LABEL[args.method]: lambda qt, qp: BY_NAME[args.method](th, ph, v, qt, qp)}, th, ph, v, phi0)
         ax.set_title(f"session {args.session} frame {args.frame}: cut through the peak")
         cut_path = path.with_name(path.stem + "_cut.png")
