@@ -4,26 +4,28 @@
 
 `scripts/sweep_nodes.py`: seven antenna types (short dipole doughnut, half-wave dipole, microstrip patch, horn-like cos^20 of 30 degrees,
 narrow horn-like cos^45 of 20 degrees, 8x8 array with sidelobes, 8x2 fan beam), nodes from 10 to 200 spread evenly to 75 degrees, every node with a 2 dB gain error
-and 0.5 dB per channel, with and without relative calibration, four candidate methods, six beam directions, two
-draws. Figures `docs/figures/nodes_<type>.png`, every curve in `docs/figures/nodes_sweep.csv`.
+and 0.5 dB per channel, with and without relative calibration, four candidate methods, six beam directions, five
+random draws of the node errors per direction (30 cases per point). Figures `docs/figures/nodes_<type>.png`, every curve in `docs/figures/nodes_sweep.csv`.
 
 Nodes needed for the main lobe (truth within 20 dB of its peak) to be right to 1 dB RMS, calibrated:
 
 | type | Old cubic | RBF | Slepian | Lobe+RBF |
 |---|---|---|---|---|
-| dipole (short) | - | 10 | 120 | 20 |
-| half-wave dipole | - | 15 | 120 | 30 |
-| patch | 120 | 20 | 80 | 30 |
-| horn | 40 | 30 | 80 | 10 |
-| narrow horn (20 deg) | 80 | 60 | 200 | 40 |
+| dipole (short) | - | 10 | 103 | 20 |
+| half-wave dipole | - | 11 | 101 | 26 |
+| patch | 108 | 17 | 80 | 28 |
+| horn | 40 | 30 | 72 | 10 |
+| narrow horn (20 deg) | 62 | 53 | 163 | 35 |
 | array (13 deg, sidelobes) | - | - | - | - |
 | fan (13 x 50 deg) | - | - | - | - |
 
-What it says: smooth antennas need few nodes, 20 to 30 with RBF; the old cubic needs several times more; the Slepian
+The numbers are where the mean error curve crosses 1 dB, interpolated between the tested node counts. Close to the target the answer is not sharp: at 30 nodes the horn's error is 1.00 dB with a spread of 0.14 dB over beam directions and random draws, so read every number as "about".
+
+What it says: smooth antennas need few nodes, 10 to 30 with RBF; the old cubic needs several times more; the Slepian
 fit needs more nodes than RBF everywhere; Lobe+RBF wins only where the antenna is a lobe. Arrays with sidelobes are
 not resolved by any method at any count up to 200: the main lobe stays 3 to 4 dB off because the sidelobe structure
 falls between nodes, although the beam direction is found within 2 degrees from about 120 nodes. Calibration is
-worth about 1 dB on every smooth antenna: uncalibrated, no method gets below 1.1 dB regardless of node count.
+worth about 1 dB on every smooth antenna: uncalibrated, RBF stays near 1.6 dB and no method gets below 1 dB, regardless of node count.
 
 Caveats: the dipole's "peak direction" is meaningless (a ring maximum); both horns are cos^n patterns, which is
 Lobe+RBF's own model, so its numbers there are a best case; the slot grid is synthetic, the real one from subgroup 1
