@@ -69,6 +69,7 @@ the pattern.
 | `python scripts/hub.py find-nodes` | Asks the network who is there | The list of slots that answered |
 | `python scripts/hub.py measure --show` | One measurement | The pattern as a picture in `out/`, and on screen |
 | `python scripts/hub.py measure --average 10` | Ten measurements, averaged | One picture, and how much each node varied |
+| `python scripts/hub.py measure --freq-ghz 28` | One measurement in a new session at 28 GHz | The frequency is stored with the session and printed on every picture of it |
 | `python scripts/hub.py measure --samples 50` | One measurement, each node averaging 50 samples | A less noisy reading per node |
 | `python scripts/hub.py live` | Measures in a loop until you press Ctrl+C | A live page with the latest pattern and which nodes answered, see below |
 | `python scripts/hub.py calibrate --expected file.csv` | One measurement of a known antenna | One correction per node, stored and applied from then on; nodes more than 20 dB below the strongest one are skipped and named |
