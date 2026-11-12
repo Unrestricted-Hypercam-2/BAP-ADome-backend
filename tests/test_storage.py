@@ -77,6 +77,18 @@ def test_duplicate_frame_refused(store):
     assert set(store.load_frame(session, 3)) == {1}
 
 
+# The test frequency is stored with the session; a session without one, or a database made before the column existed, gives None
+def test_session_frequency(store, tmp_path):
+    import sqlite3
+    a = store.new_session(POSITIONS, ACTIVE, freq_ghz=28)
+    b = store.new_session(POSITIONS, ACTIVE)
+    assert [s["freq_ghz"] for s in store.list_sessions()] == [28, None]
+    old = sqlite3.connect(tmp_path / "old.sqlite")
+    old.execute("CREATE TABLE sessions (id INTEGER PRIMARY KEY, started REAL, note TEXT)")
+    old.execute("INSERT INTO sessions (started, note) VALUES (0, 'before')"); old.commit(); old.close()
+    assert [(s["note"], s["freq_ghz"]) for s in Storage(tmp_path / "old.sqlite").list_sessions()] == [("before", None)]
+
+
 # Sessions and their frames can be listed without knowing the numbers
 def test_list_sessions_and_frames(store):
     a = store.new_session(POSITIONS, ACTIVE, note="first")
