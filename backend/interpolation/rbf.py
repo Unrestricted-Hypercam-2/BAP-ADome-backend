@@ -22,15 +22,16 @@ def _matched_smoothing(misfit, noise_db, lo=-8.0, hi=4.0):
 
 # Thin-plate-spline RBF on the unit sphere (xyz space), no rotation trick needed. domain: fit the dB values, the
 # linear power or the field amplitude. noise_db: known error per node in dB; the spline is then smoothed until it
-# misses the samples by that much instead of passing through them
-def rbf(theta, phi, values, q_theta, q_phi, pad_db=None, smoothing=0.0, domain="db", noise_db=None):  # ring off by default: RBF extrapolates smoothly without it
+# misses the samples by that much instead of passing through them. kernel: the building block, any name scipy's
+# RBFInterpolator knows without a shape setting (thin_plate_spline, linear, cubic, quintic)
+def rbf(theta, phi, values, q_theta, q_phi, pad_db=None, smoothing=0.0, domain="db", noise_db=None, kernel="thin_plate_spline"):  # ring off by default: RBF extrapolates smoothly without it
     theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
     pts = np.column_stack(sph2cart(theta, phi))
     qts = np.column_stack(sph2cart(np.ravel(q_theta), np.ravel(q_phi)))
     k, peak = DB_PER_DECADE[domain], values.max()
     y = values if k is None else 10 ** ((values - peak) / k)
     back = (lambda v: v) if k is None else (lambda v: peak + k * np.log10(np.maximum(v, 10 ** (FLOOR_DB / k))))
-    fit = lambda s: RBFInterpolator(pts, y, kernel="thin_plate_spline", smoothing=s)
+    fit = lambda s: RBFInterpolator(pts, y, kernel=kernel, smoothing=s)
     if noise_db:
         smoothing = _matched_smoothing(lambda s: np.sqrt(np.mean((back(fit(s)(pts)) - values) ** 2)), noise_db)
     return back(fit(smoothing)(qts)).reshape(np.shape(q_theta))
