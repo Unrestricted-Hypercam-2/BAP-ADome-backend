@@ -101,7 +101,7 @@ if not args.replot:
 
 # One figure per antenna type, two panels: error in the main lobe and error of the beam direction, against the number
 # of nodes. The four methods with calibration as solid lines, RBF without calibration as the one dashed line.
-TITLE = {"dipole": "Dipole, doughnut pattern", "patch": "Patch antenna, 60 degree beam", "horn": "Horn-like antenna, 30 degree beam",
+TITLE = {"dipole": "Short dipole, doughnut pattern", "half_wave_dipole": "Half-wave dipole, doughnut pattern", "patch": "Patch antenna, 60 degree beam", "horn": "Horn-like antenna, 30 degree beam",
          "narrow_horn": "Narrow horn-like antenna, 20 degree beam",
          "array": "8 x 8 array, 13 degree beam with sidelobes", "fan": "8 x 2 array, fan beam 13 x 50 degrees"}
 for name in args.types:
