@@ -25,7 +25,7 @@ from backend import detector
 from backend.calibration import equal_expected, offsets_from_frame
 from backend.export import export_csv, export_mat
 from backend.pipeline import average_frames, process_frame, reconstruct_frame, reprocess_frame
-from backend.plot import draw_frame, plot_cut, save_frame
+from backend.plot import draw_frame, frame_caption, plot_cut, save_frame
 from backend.positions import load_active, load_positions
 from backend.metrics import METHODS
 from backend.storage import Storage
@@ -68,12 +68,17 @@ def handle_frame(data, frame_id, positions, active, storage, session):
 def open_session(args, storage, positions, active):
     if args.session:
         return args.session
-    session = storage.new_session(positions, active, args.note)
+    session = storage.new_session(positions, active, args.note, args.freq_ghz)
     source, offsets = storage.latest_offsets()
     if offsets:
         storage.set_offsets(session, offsets)
     print(f"new session {session} in {args.db}, {len(active)} active slots" + (f", offsets copied from session {source}" if offsets else ", no calibration"))
     return session
+
+
+# The line under a plot title: the session's test frequency and what the power is
+def caption(storage, session):
+    return frame_caption(next(s["freq_ghz"] for s in storage.list_sessions() if s["id"] == session))
 
 
 def cmd_find_nodes(args):
@@ -101,7 +106,7 @@ def cmd_measure(args):
         worst = max(spread, key=spread.get)
         print(f"mean of {len(frames)} frames: spread per node median {np.median(list(spread.values())):.2f} dB, worst pogo {worst} {spread[worst]:.2f} dB")
         title, path = f"session {session} mean of {len(frames)} frames", args.out / f"session{session}_mean{len(frames)}_frame{ids[0]}.png"
-    save_frame(out, path, title, show=args.show)
+    save_frame(out, path, f"{title}\n{caption(storage, session)}", show=args.show)
     print(path)
 
 
@@ -142,7 +147,7 @@ def cmd_live(args):
     print(f"Ctrl-C to stop; browser view: python -m http.server -d {args.out} 8000, then http://<hub>:8000/live.html")
     if args.show:
         plt.ion()
-    fig, ax = plt.subplots(subplot_kw={"projection": "polar"})
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"}, layout="constrained")
     bar = None
     while True:
         data, frame_id = mqtt_measure.run(active, args.samples, broker=args.broker)
@@ -152,7 +157,7 @@ def cmd_live(args):
         (args.out / "status.json").write_text(json.dumps(status))
         if out is None:
             continue
-        mesh = draw_frame(ax, out, f"session {session} frame {frame_id}")
+        mesh = draw_frame(ax, out, f"session {session} frame {frame_id}\n{caption(storage, session)}")
         bar = bar or fig.colorbar(mesh, ax=ax, label="dB")
         fig.savefig(png, dpi=110)
         if args.show:
@@ -172,7 +177,8 @@ def cmd_sessions(args):
     storage = Storage(args.db)
     for s in storage.list_sessions():
         started = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(s["started"]))
-        print(f"session {s['id']}  started {started}  frames {s['frames']}  {s['note']}")
+        freq = f"{s['freq_ghz']:g} GHz" if s["freq_ghz"] else "frequency not recorded"
+        print(f"session {s['id']}  started {started}  {freq}  frames {s['frames']}  {s['note']}")
         ids = storage.list_frames(s["id"])
         for f in ids if len(ids) <= 8 else ids[:4] + [None] + ids[-4:]:  # long live sessions: first and last four
             print(f"    frame {f}  {len(storage.load_frame(s['id'], f))} nodes" if f else f"    ... {len(ids) - 8} more")
@@ -186,7 +192,7 @@ def cmd_reprocess(args):
     out = reprocess_frame(storage, args.session, args.frame, BY_NAME[args.method])
     print(f"frame {args.frame}: {len(out['received'])} received, missing {out['missing']}, unexpected {out['unexpected']}, method {args.method}")
     path = args.out / f"session{args.session}_frame{args.frame}_{args.method}.png"
-    save_frame(out, path, f"session {args.session} frame {args.frame} ({args.method})", show=args.show)
+    save_frame(out, path, f"session {args.session} frame {args.frame} ({args.method})\n{caption(storage, args.session)}", show=args.show)
     print(path)
     if args.cut and out["pattern"] is not None:
         i, j = np.unravel_index(np.argmax(out["pattern"]), out["pattern"].shape)
@@ -195,7 +201,7 @@ def cmd_reprocess(args):
         th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
         fig, ax = plt.subplots(figsize=(9, 5.5), subplot_kw={"projection": "polar"}, layout="constrained")
         plot_cut(ax, {LABEL[args.method]: lambda qt, qp: BY_NAME[args.method](th, ph, v, qt, qp)}, th, ph, v, phi0)
-        ax.set_title(f"session {args.session} frame {args.frame}: cut through the peak")
+        ax.set_title(f"session {args.session} frame {args.frame}: cut through the peak\n{caption(storage, args.session)}")
         cut_path = path.with_name(path.stem + "_cut.png")
         fig.savefig(cut_path, dpi=110)
         if args.show:
@@ -222,6 +228,7 @@ for name, func, text in (("measure", cmd_measure, "one frame: store, reconstruct
     s = sub.add_parser(name, parents=[common], help=text)
     s.add_argument("--session", type=int, help="add to this session instead of starting a new one")
     s.add_argument("--note", default="", help="free text stored with a new session")
+    s.add_argument("--freq-ghz", type=float, metavar="F", help="test frequency of a new session, GHz; stored with it and printed on every plot")
     s.add_argument("--samples", type=int, default=10, metavar="N", help="samples each node averages inside one reading; default 10")
     s.set_defaults(func=func)
 sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames (N separate readings of all nodes), store all, reconstruct the mean")
