@@ -176,6 +176,17 @@ def test_explain_processing(tmp_path):
     import re
     r = subprocess.run([sys.executable, "scripts/explain_processing.py", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    assert len(list(tmp_path.glob("processing_*.png"))) == 5
+    assert len(list(tmp_path.glob("processing_*.png"))) == 6
     without, with_cal = (float(x) for x in re.findall(r"calibration: main-lobe RMS error ([0-9.]+) dB", r.stdout))
     assert with_cal < without and with_cal < 1.0
+
+
+# The placement study runs end to end on a small case and writes its two figures and two tables
+def test_sweep_placement(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/sweep_placement.py", "--types", "horn", "--nodes", "20", "40", "--focus", "0", "0.6",
+                        "--pos-deg", "0", "3", "--seeds", "1", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert all((tmp_path / f).exists() for f in ("placement_layout.png", "placement_position.png", "placement_layout.csv", "placement_position.csv"))
+    rows = list(csv.DictReader(open(tmp_path / "placement_position.csv")))
+    err = {(r["position_error_deg"], r["nodes"]): float(r["lobe_mean"]) for r in rows}
+    assert err[("3.0", "40")] > err[("0.0", "40")]  # nodes off their tabled position make the main beam worse
