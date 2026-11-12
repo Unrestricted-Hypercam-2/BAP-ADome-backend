@@ -222,12 +222,15 @@ Nodes needed for 1 dB error in the main beam, with calibration:
 
 | Antenna | Old method | RBF | Slepian | Lobe+RBF |
 |---|---|---|---|---|
-| Dipole, very wide | not reached | 10 | 120 | 20 |
-| Patch, 60 degrees | 120 | 20 | 80 | 30 |
-| Horn, 30 degrees | 40 | 30 | 80 | 10 |
-| Narrow horn, 20 degrees | 80 | 60 | 200 | 40 |
+| Short dipole, very wide | not reached | 10 | 103 | 20 |
+| Half-wave dipole, very wide | not reached | 11 | 101 | 26 |
+| Patch, 60 degrees | 108 | 17 | 80 | 28 |
+| Horn, 30 degrees | 40 | 30 | 72 | 10 |
+| Narrow horn, 20 degrees | 62 | 53 | 163 | 35 |
 | Array with sidelobes, 13 degrees | not reached | not reached | not reached | not reached |
 | Fan beam, 13 by 50 degrees | not reached | not reached | not reached | not reached |
+
+The numbers are where the mean error curve crosses 1 dB, interpolated between the tested node counts. Close to the target the answer is not sharp: at 30 nodes the horn's error is 1.00 dB with a spread of 0.14 dB over beam directions and random draws, so read every number as "about".
 
 **RBF is the method we use.** It needs the fewest nodes on almost every antenna and assumes nothing about the shape
 of the pattern. The old dome's method needs several times more nodes for the same result. Lobe+RBF does better on
@@ -236,7 +239,7 @@ the two horns, but only because it assumes a single clean beam, which is exactly
 **Calibration is necessary.** Without it no method gets below about 1 dB, whatever the number of nodes. One
 correction per node is enough.
 
-**Wide beams are easy, narrow beams are expensive.** A dipole needs 10 nodes, a 20 degree beam needs 60.
+**Wide beams are easy, narrow beams are expensive.** A dipole needs about 10 nodes, a 20 degree beam about 55.
 
 **Antennas with sidelobes are out of reach.** The sidelobes are narrower than any realistic distance between
 nodes. The dome still finds where such a beam points, to within about 2 degrees from 120 nodes on.
