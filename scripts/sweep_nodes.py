@@ -18,9 +18,10 @@ from backend.interpolation import cubic_old, lobe_rbf, rbf, slepian
 from backend.metrics import beamwidth_deg, hemisphere_grid, peak_error, rms_error_db, rms_error_lin
 from backend.positions import locate
 from backend.plot import METHOD_STYLE
-from backend.synthetic import ANTENNAS, beam_db, candidate_grid, draw_node_errors, synthetic_frame, uniform_subset
+from backend.synthetic import ANTENNAS, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
 
 SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "Slepian": slepian, "Lobe+RBF": lobe_rbf},
+        "rbf": {"RBF": rbf},  # the chosen method alone: fast, for the placement study
         # what the spline is fitted to, whether it is smoothed to the known node error, and the harmonic fit without the horizon ring
         "variants": {"RBF": rbf, "RBF, smoothed": rbf, "RBF in power": partial(rbf, domain="power"),
                      "RBF in amplitude": partial(rbf, domain="amplitude"), "RBF in amplitude, smoothed": partial(rbf, domain="amplitude"),
@@ -40,6 +41,8 @@ p.add_argument("--node-db", type=float, default=2.0, help="std of the gain error
 p.add_argument("--channel-db", type=float, default=0.5, help="std of the extra error per channel, dB")
 p.add_argument("--step", type=float, default=3, help="evaluation grid step, degrees")
 p.add_argument("--theta-max", type=float, default=75, help="outermost slot ring, degrees; errors are scored up to here")
+p.add_argument("--focus", type=float, default=0, help="fraction of the nodes placed nearest the beam direction; 0 = all evenly spread")
+p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node positions, degrees: where a node sits against where the table says")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 p.add_argument("--replot", action="store_true", help="skip the sweep, redraw the figures from the CSV in --out")
 args = p.parse_args()
@@ -60,10 +63,11 @@ if args.replot:
 for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
-        positions = {k: grid[k] for k in uniform_subset(grid, n)}
         err = {(m, cal): {"rms": [], "lobe": [], "level": [], "peak": [], "hpbw": []} for m in CANDIDATES for cal in (False, True)}
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the Slepian fit grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
+            chosen = nonuniform_subset(grid, n, t0, p0, args.focus) if args.focus else uniform_subset(grid, n)
+            positions = {k: grid[k] for k in sorted(chosen)}  # where the slot table says the nodes are
             truth = pattern(GT, GP, t0, p0)
             # the calibration source is a wide low-gain antenna at the zenith, as in the 2021 dome paper, so every node to 75 degrees
             # is within 12 dB of its peak and gets an offset; the antenna under test itself would leave the nodes behind its beam uncalibrated
@@ -72,8 +76,9 @@ for name in ([] if args.replot else args.types):
             for seed in range(args.seeds):
                 node_err, chan_err = draw_node_errors(positions, args.node_db, args.channel_db, seed)
                 pat = lambda t, f: pattern(t, f, t0, p0)
-                frame = synthetic_frame(positions, noise_db=args.noise, seed=seed, pattern=pat, node_offsets=node_err, channel_offsets=chan_err)
-                cal_frame = synthetic_frame(positions, noise_db=args.noise, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err,
+                real = displaced(positions, args.pos_deg, seed)  # where the nodes really are; the processing keeps using the table
+                frame = synthetic_frame(real, noise_db=args.noise, seed=seed, pattern=pat, node_offsets=node_err, channel_offsets=chan_err)
+                cal_frame = synthetic_frame(real, noise_db=args.noise, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err,
                                             pol_split=0.5)  # the calibration source is polarised differently from the antenna under test, so the channel error is only partly removed
                 offsets = offsets_from_frame(cal_frame, expected)
                 located, _ = locate(frame, positions)
