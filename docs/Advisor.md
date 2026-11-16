@@ -97,7 +97,7 @@ Read it from the antenna size on the top axis or the beamwidth on the bottom axi
 accept, across to the number of nodes. It covers 20 to 145 degrees. Narrower beams and antennas with sidelobes are
 outside it: the study could not resolve them with up to 200 nodes.
 
-`python scripts/advise.py --beamwidth 30 --error 1` answers "how many nodes": it reads the sweep's curves, picks the two
+`python scripts/advise.py --beamwidth 30` answers "how many nodes": it reads the sweep's curves, picks the two
 reference antenna types that bracket the beamwidth, interpolates their error-against-nodes curves, and reports the
 smallest node count below the target, calibrated and uncalibrated. `--aperture` in wavelengths, or `--size-cm` with
 `--freq-ghz`, converts to beamwidth with the textbook 60 / aperture rule. Only the sidelobe-free types are used as
