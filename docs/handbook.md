@@ -145,7 +145,7 @@ the guideline chart with your antenna marked on it. Stop it with Ctrl+C.
 **In the terminal:**
 
 ```
-python scripts/advise.py --size-cm 3 --freq-ghz 28 --error 1
+python scripts/advise.py --size-cm 3 --freq-ghz 28
 ```
 
 For a 3 cm antenna at 28 GHz and 1 dB error this prints: about 50 evenly spread nodes with calibration, not
@@ -172,7 +172,7 @@ of error against number of nodes, and reads off the first number of nodes where 
 **The other way round.** If the number of nodes is fixed, ask what they can measure:
 
 ```
-python scripts/advise.py --nodes 41 --error 1 --freq-ghz 28
+python scripts/advise.py --nodes 41 --freq-ghz 28
 ```
 
 With the 41 nodes of the previous dome: single beams down to about 24 degrees wide, which is an antenna of about
