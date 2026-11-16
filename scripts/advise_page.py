@@ -1,4 +1,5 @@
-# The advisor as a page: fill in the antenna size, the frequency and the error you accept, read the number of nodes.
+# The advisor as a page: fill in the antenna size, the frequency and the errors you accept in the beamwidth, the beam
+# direction and the sidelobe level, read the number of nodes.
 # Runs on the hub laptop, no internet needed. The calculation is backend/advisor.py.
 #   python scripts/advise_page.py            # opens http://localhost:8050 in the browser
 #   python scripts/advise_page.py --port 8060 --no-open
@@ -12,9 +13,9 @@ from urllib.parse import parse_qs, urlparse
 
 from backend.advisor import CM_PER_GHZ, Advisor, beamwidth_from, far_field_cm
 
-DEFAULTS = {"size_cm": "3", "freq_ghz": "28", "error": "1", "distance_cm": "53", "method": "RBF"}
-LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "error": (0.05, 20, "Acceptable error"),
-          "distance_cm": (1, 10000, "Distance to the nodes")}
+DEFAULTS = {"size_cm": "3", "freq_ghz": "28", "width": "10", "point": "10", "sll": "2", "distance_cm": "53", "method": "RBF"}
+LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "width": (1, 100, "Beamwidth error"),
+          "point": (1, 100, "Beam direction error"), "sll": (0.1, 20, "Sidelobe level error"), "distance_cm": (1, 10000, "Distance to the nodes")}
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dome Advisor</title>
@@ -44,11 +45,13 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 <div><h1>Dome Advisor</h1><small>Wireless Reconfigurable Antenna Dome</small></div>
 </header>
 <h2>How many nodes does the dome need?</h2>
-<p class="lead">Fill in the antenna under test and the error you accept in its main beam.</p>
+<p class="lead">Fill in the antenna under test and the errors you accept in its beamwidth, beam direction and sidelobe level.</p>
 <form method="get">
 <div><label for="size_cm">Antenna size (aperture width, cm)</label><input id="size_cm" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" name="freq_ghz" inputmode="decimal" value="{freq_ghz}" required></div>
-<div><label for="error">Acceptable error (dB)</label><input id="error" name="error" inputmode="decimal" value="{error}" required></div>
+<div><label for="width">Beamwidth error (%)</label><input id="width" name="width" inputmode="decimal" value="{width}" required></div>
+<div><label for="point">Beam direction error (% of beamwidth)</label><input id="point" name="point" inputmode="decimal" value="{point}" required></div>
+<div><label for="sll">Sidelobe level error (dB)</label><input id="sll" name="sll" inputmode="decimal" value="{sll}" required></div>
 <div><button type="submit">Advise</button></div>
 <details><summary>More options</summary><div class="more">
 <div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" name="distance_cm" inputmode="decimal" value="{distance_cm}" required></div>
@@ -61,7 +64,7 @@ Made by Sihan Chen and Tytus Glab.</footer>
 </main></html>"""
 
 
-# Parse the three numbers; returns (values, None) or (None, message for the user)
+# Parse the numbers; returns (values, None) or (None, message for the user)
 def read_inputs(q):
     values = {}
     for key, (lo, hi, name) in LIMITS.items():
@@ -87,13 +90,17 @@ def render(q, adv):
         hpbw = beamwidth_from(size_cm=values["size_cm"], freq_ghz=values["freq_ghz"])
         if hpbw > 180:
             hpbw = 180.0  # smaller than a third of a wavelength: as wide as a pattern gets
-        a = adv.advise(hpbw, values["error"], method)
-        n, top = a["calibrated"], a["max_nodes"]
+        targets = {k: values[k] for k in ("width", "point", "sll")}
+        a = adv.advise(hpbw, targets, method)
+        n, top, s = a["calibrated"], a["max_nodes"], a["sidelobes"]
         head = (f'<strong>{"more than" if a["lower_bound"] else "about"} {n} nodes</strong>' if n
                 else f'<strong>not reached with up to {top} nodes</strong>')
         notes = [f'Without calibration: {"about " + str(a["uncalibrated"]) + " nodes" if a["uncalibrated"] else f"not reached with up to {top} nodes"}.']
-        if a["beam_errors"]:
-            notes.append(f'At that number of nodes the beam direction is off by about {a["beam_errors"][0]:.1f} degrees and the beamwidth by about {a["beam_errors"][1]:.1f} degrees.')
+        if s:
+            notes.insert(0, "If the antenna has sidelobes: " + (f'{"more than" if s["lower_bound"] else "about"} {s["nodes"]} nodes; the sidelobe level is then off by about {s["errors"]["sll"]:.1f} dB.'
+                                                                if s["nodes"] else f"not reached with up to {top} nodes."))
+        if a["errors"]:
+            notes.append(f'At that number of nodes the beamwidth is off by about {a["errors"]["width"]:.0f} % and the beam direction by about {a["errors"]["point"] * hpbw / 100:.1f} degrees.')
         far = far_field_cm(values["size_cm"], values["freq_ghz"])
         if far > values["distance_cm"]:
             biggest = (values["distance_cm"] * CM_PER_GHZ / values["freq_ghz"] / 2) ** 0.5
@@ -101,18 +108,17 @@ def render(q, adv):
                             f'{values["distance_cm"]:g} cm. At this distance the largest antenna is {biggest:.1f} cm. More nodes do not fix this.')
         if a["lower_bound"]:
             notes.append("This beam is narrower than any single-beam antenna in the study, so the number is a lower bound.")
-        if a["array"] is not None:
-            notes.append("If the antenna is an array with sidelobes: " + (f'about {a["array"]} nodes.' if a["array"] else f"not reached with up to {top} nodes. The dome can still find where such a beam points."))
         png = io.BytesIO()
-        adv.chart(png, method, mark=(hpbw, n))
-        result = (f'<div class="answer" role="status">To keep the interpolation error in the main beam below {values["error"]:g} dB with {html.escape(method)}, use<br>{head}'
+        adv.chart(png, method, targets, mark=(hpbw, n))
+        result = (f'<div class="answer" role="status">To get the beamwidth within {targets["width"]:g} % and the beam direction within {targets["point"]:g} % of the beamwidth '
+                  f'with {html.escape(method)}, use<br>{head}'
                   f'<br><span class="muted">spread evenly over the dome, with calibration. Beamwidth of this antenna: about {hpbw:.0f} degrees '
                   f'({60.0 / hpbw:.1f} wavelengths across).</span></div><ul>' + "".join(f"<li>{x}</li>" for x in notes) + "</ul>"
-                  f'<img alt="Chart of nodes needed against antenna beamwidth for errors of 0.5, 1 and 2 dB, with this antenna marked" '
+                  f'<img alt="Chart of nodes needed against antenna beamwidth, for a single beam and for an array with sidelobes, with this antenna marked" '
                   f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
                   '<p class="muted">From the sampling study on synthetic antennas: nodes spread evenly down to 75 degrees from the top, '
                   '2 dB gain error per node before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths.</p>')
-    return PAGE.format(options=options, result=result, **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "error", "distance_cm")})
+    return PAGE.format(options=options, result=result, **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "width", "point", "sll", "distance_cm")})
 
 
 if __name__ == "__main__":
