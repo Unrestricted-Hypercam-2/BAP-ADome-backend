@@ -18,37 +18,39 @@ Current implementation: `scripts/mqtt_find_nodes.py`, `scripts/mqtt_measure.py`,
 
 All payloads are plain text. Timestamps are the hub's `time.time_ns()`, an integer, and must be echoed back exactly.
 
-| step | topic | direction | payload | QoS |
+| step | topic | direction | payload | QoS | explanation |
 |---|---|---|---|---|
-| ping | `find_nodes` | hub to all | `T: <timestamp>` | 1 |
-| ping reply | `active_location_IDs` | node to hub | `<location ID>` | 1 |
-| prepare | `prepare_measurement` | hub to all | `T: <timestamp>, S: <n_samples>` | 1 |
-| start | `start-<location ID>` | hub to the master node | `1` | 1 |
-| reply | `<location ID>` | node to hub | see below | 1 |
+| ping | `F` | hub to all | `1` | 1 | Blindly broadcast a ping to all active nodes |
+| ping reply | `A` | node to hub | `<location ID>` | 1 | Active nodes reply with their location ID |
+| prepare | `P` | hub to all | `T: <timestamp>, S: <n_samples>` | 1 | Prime all found nodes to measure |
+| start | `S_<location ID>` | hub to the master node | `1` | 1 | Ping a master node to start measuring |
+| reply | `<location ID>` | node to hub | see below | 1 | Active nodes transmit the measurement data |
 
 Reply payload, one line, six `name:value` pairs separated by `, `:
 
 ```
-timestamp:<echoed>, node_ID:<int>, antenna_1_avg:<counts>, antenna_2_avg:<counts>, antenna_1_max_dev:<counts>, antenna_2_max_dev:<counts>
+T:<echoed>, N:<int>, A1:<counts>, A2:<counts>, D1:<counts>, D2:<counts>
 ```
 
-- `antenna_1_avg`, `antenna_2_avg`: mean ADC reading of each detector channel over the sampling window, in raw
+- `T`: Timestamp as transmitted by the hub.
+- `N`: Node identifier, separate from the location ID, unique for each node.
+- `A1`, `A2`: mean ADC reading of each detector channel over the sampling window, in raw
   12-bit counts (0 to 4095). Not dBm: the hub converts.
-- `antenna_1_max_dev`, `antenna_2_max_dev`: largest deviation from that mean within the window, same units.
+- `D1`, `D2`: largest deviation from that mean within the window, same units.
 - A reply whose timestamp does not match the current frame is ignored. A reply that does not parse is ignored and logged.
 
 ## Sequence of one frame
 
 1. Hub subscribes to the topic of every location ID in the active set.
-2. Hub publishes `prepare_measurement` with a fresh timestamp and the number of samples each node must average
+2. Hub publishes `P` with a fresh timestamp and the number of samples each node must average
    (`hub.py measure --samples N`, default 10); nodes arm.
-3. Hub publishes `start-<id>` to one node, the master, chosen as the first ID in the active set. The master pulls
+3. Hub publishes `S_<id>` to one node, the master, chosen as the first ID in the active set. The master pulls
    the shared SYNC line high so all nodes sample at the same moment.
 4. Each node publishes its reply on its own topic.
 5. The hub returns as soon as every active ID has replied, or after the timeout (5 s, `msg_timeout`), whichever
    comes first. Nodes that did not reply are reported as missing by the backend.
 
-Discovery (`find_nodes` and `active_location_IDs`) runs the same way with its own 5 s timeout and no master.
+Discovery (`F` and `A`) runs the same way with its own 5 s timeout and no master.
 
 ## What the backend receives
 
