@@ -150,12 +150,22 @@ def test_antenna_types():
     from backend.synthetic import ANTENNAS
     from backend.metrics import hemisphere_grid
     gt, gp = hemisphere_grid(2)
-    assert list(ANTENNAS) == ["dipole", "half_wave_dipole", "patch", "horn", "narrow_horn", "array", "fan"]
+    assert list(ANTENNAS) == ["dipole", "half_wave_dipole", "patch", "horn", "narrow_horn", "array_4x4", "array_5x5", "array_6x6", "array", "fan"]
     for name, f in ANTENNAS.items():
         z = f(gt, gp, 20, 45)
         assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name
     from backend.metrics import beamwidth_deg
     assert beamwidth_deg(ANTENNAS["narrow_horn"](gt, gp, 0, 0), gt, gp) == pytest.approx(20, abs=2.5)  # fills the gap between horn (30) and array (13)
+    # the arrays are the types with sidelobes, about 13 dB down, from a 26 degree beam (4 x 4) to a 14 degree one (8 x 8)
+    from backend.metrics import main_lobe, sidelobe_level
+    from backend.synthetic import SIDELOBES
+    assert SIDELOBES == ("array_4x4", "array_5x5", "array_6x6", "array", "fan")
+    for name in ANTENNAS:
+        z = ANTENNAS[name](gt, gp, 0, 0)
+        level = sidelobe_level(z, main_lobe(z, gt, gp), gt, theta_max=75)
+        assert (-14.5 < level < -11) if name in SIDELOBES else np.isnan(level) or "dipole" in name, name
+    widths = [beamwidth_deg(ANTENNAS[n](gt, gp, 0, 0), gt, gp) for n in ("array_4x4", "array_5x5", "array_6x6", "array")]
+    assert widths == sorted(widths, reverse=True) and widths[0] == pytest.approx(26, abs=2)
 
 
 # Microstrip patch: 0 dB at its boresight wherever it points, 60 to 100 degrees wide, nothing behind it
