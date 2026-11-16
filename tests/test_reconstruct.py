@@ -129,6 +129,27 @@ def test_sidelobe_error():
     assert np.isnan(sidelobe_error(truth, np.full(gt.shape, -10.0), gt, gp))  # flat truth has no main lobe edge
 
 
+# Sidelobe level: the highest lobe beside the main lobe, relative to the peak. A uniform 8 x 8 array has its first
+# sidelobes 13 dB down wherever it points; a single smooth beam has none. The error compares reconstruction and truth
+# each against its own peak, so a level shift costs nothing and sidelobes drawn 3 dB too high read +3
+def test_sidelobe_level_error():
+    from backend.metrics import main_lobe, sidelobe_level, sidelobe_level_error
+    from backend.synthetic import array_db
+    gt, gp = hemisphere_grid(2)
+    for t0, p0 in ((0, 0), (20, 44)):
+        truth = array_db(gt, gp, t0, p0, 8, 8)
+        lobe = main_lobe(truth, gt, gp)
+        assert lobe[np.unravel_index(np.argmax(truth), truth.shape)] and not lobe.all()
+        assert -14.5 < sidelobe_level(truth, lobe, gt) < -11.5
+        assert sidelobe_level_error(truth, truth, gt, gp) == 0
+        assert sidelobe_level_error(truth - 2, truth, gt, gp) == pytest.approx(0, abs=1e-9)
+        assert sidelobe_level_error(np.where(lobe, truth, truth + 3), truth, gt, gp) == pytest.approx(3, abs=1e-9)
+    top = array_db(gt, gp, 0, 0, 8, 8)
+    assert np.isnan(sidelobe_level(top, main_lobe(top, gt, gp), gt, theta_max=10))  # nothing but main lobe that close to the top
+    horn = beam_db(gt, gp, 30, 44, 20)
+    assert main_lobe(horn, gt, gp).all() and np.isnan(sidelobe_level_error(horn, horn, gt, gp))
+
+
 # Slepian basis: for a hemisphere about half of the (L+1)^2 harmonics are concentrated (Shannon number), and a pattern
 # that is a degree-2 harmonic in dB is recovered by an L=2 Slepian fit, like the plain harmonic fit
 def test_slepian_basis_and_fit(dome):
@@ -155,14 +176,14 @@ def test_lobe_rbf(dome):
 
 
 # Fitting linear power or amplitude instead of dB still passes through the samples
-@pytest.mark.parametrize("domain", ["power", "amplitude"])
+@pytest.mark.parametrize("domain", ["power", "amplitude", "root_amplitude"])
 def test_rbf_domain_exact_at_samples(dome, domain):
     values = np.random.default_rng(1).uniform(-30, 0, 36)
     assert rbf(dome[0], dome[1], values, dome[0], dome[1], domain=domain) == pytest.approx(values, abs=1e-5)
 
 
 # With a known node error the spline misses the samples by that much, in every domain, and is closer to the truth
-@pytest.mark.parametrize("domain", ["db", "power", "amplitude"])
+@pytest.mark.parametrize("domain", ["db", "power", "amplitude", "root_amplitude"])
 def test_rbf_smoothing_matches_noise(dome, domain):
     truth = beam_db(dome[0], dome[1], 20, 45, 4)
     noisy = truth + np.random.default_rng(3).normal(0, 1.0, 36)
@@ -181,3 +202,17 @@ def test_rbf_kernels_pass_through_samples(kernel):
     th = np.array([t for t, _ in pos.values()]); ph = np.array([p for _, p in pos.values()])
     v = beam_db(th, ph, 20, 45, 20)
     assert np.allclose(rbf(th, ph, v, th, ph, kernel=kernel), v, atol=1e-6)
+
+
+# Pointing error: the centre of the half-power region, so a beam moved 5 degrees reads 5 whatever its level, and one
+# node reading 1 dB high on the flat top of a wide beam does not move it the way it moves the single highest cell
+def test_pointing_error():
+    from backend.metrics import beam_direction, pointing_error
+    gt, gp = hemisphere_grid(2)
+    truth = beam_db(gt, gp, 30, 120, 20)
+    t, p = beam_direction(truth, gt, gp)
+    assert (t, p) == (pytest.approx(30, abs=0.5), pytest.approx(120, abs=1))
+    assert pointing_error(beam_db(gt, gp, 35, 120, 20) - 2, truth, gt, gp) == pytest.approx(5, abs=0.5)
+    wide = beam_db(gt, gp, 30, 120, 2)                                    # 90 degrees wide
+    bumped = wide + beam_db(gt, gp, 44, 120, 400) / 40 + 1                # +1 dB in a small spot 14 degrees off the axis
+    assert peak_error(bumped, wide, gt, gp)[0] > 10 and pointing_error(bumped, wide, gt, gp) < 3
