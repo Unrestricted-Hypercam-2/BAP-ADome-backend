@@ -10,7 +10,8 @@ POWER_LABEL = "Received power (dB; detector curve not yet measured)" if PLACEHOL
 
 # One colour and marker per method, the same in every chart (colour-blind-safe set, order matches METHODS)
 METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "RBF": ("#1baf7a", "^"),
-                "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"), "Lobe+RBF": ("#e87ba4", "P")}
+                "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"), "Lobe+RBF": ("#e87ba4", "P"),
+                "RBF in dB": ("#7a5cc7", "s")}  # RBF fitted to the dB values, as it was before the root of the amplitude became the default
 
 
 # Pattern (or any grid) on the dome as a polar heatmap into a given axis, measured points as white dots; returns the mesh
