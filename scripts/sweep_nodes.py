@@ -1,7 +1,8 @@
-# The sampling study: reconstruction error against the number of evenly spread nodes, per antenna type, for the four
-# candidate methods, with every node carrying a random gain error, with and without relative calibration. One figure
-# per antenna type and a CSV of every curve, which the advisor reads. E.g.
-#   python scripts/sweep_nodes.py                       # all five types, ~5 minutes
+# The sampling study: reconstruction error against the number of evenly spread nodes, per antenna type, for the
+# candidate methods, with every node carrying a random gain error, with and without relative calibration. The errors
+# are those of the antenna measures: beam direction, beamwidth and sidelobe level. One figure per antenna type and a
+# CSV of every curve, which the advisor reads. E.g.
+#   python scripts/sweep_nodes.py                       # all types
 #   python scripts/sweep_nodes.py --types horn --nodes 20 40 80 --seeds 1
 #   python scripts/sweep_nodes.py --set variants        # the same study for the variants of RBF and Slepian
 import argparse
@@ -15,21 +16,20 @@ import numpy as np
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
 from backend.interpolation import cubic_old, lobe_rbf, rbf, slepian
-from backend.metrics import beamwidth_deg, hemisphere_grid, peak_error, rms_error_db, rms_error_lin
+from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, peak_error, pointing_error, rms_error_db, rms_error_lin, sidelobe_level
 from backend.positions import locate
 from backend.plot import METHOD_STYLE
 from backend.synthetic import ANTENNAS, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
 
-SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "Slepian": slepian, "Lobe+RBF": lobe_rbf},
+SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
         "rbf": {"RBF": rbf},
         # the building block of the spline: the thin plate we use against the simpler linear and the stiffer cubic one
         "kernels": {"RBF": rbf, "RBF, linear kernel": partial(rbf, kernel="linear"), "RBF, cubic kernel": partial(rbf, kernel="cubic")},  # the chosen method alone: fast, for the placement study
         # what the spline is fitted to, whether it is smoothed to the known node error, and the harmonic fit without the horizon ring
-        "variants": {"RBF": rbf, "RBF, smoothed": rbf, "RBF in power": partial(rbf, domain="power"),
+        "variants": {"RBF": rbf, "RBF, smoothed": rbf, "RBF in dB": partial(rbf, domain="db"), "RBF in power": partial(rbf, domain="power"),
                      "RBF in amplitude": partial(rbf, domain="amplitude"), "RBF in amplitude, smoothed": partial(rbf, domain="amplitude"),
                      "Slepian": slepian, "Slepian, no ring": partial(slepian, pad_db=None)}}
-VARIANT_STYLE = {"RBF, linear kernel": ("#2a78d6", "o"), "RBF, cubic kernel": ("#eda100", "D"), "RBF, smoothed": ("#1baf7a", "s"), "RBF in power": ("#2a78d6", "o"), "RBF in amplitude": ("#eda100", "D"),
-                 "RBF in amplitude, smoothed": ("#eda100", "s"), "Slepian, no ring": ("#008300", "s")}
+VARIANT_STYLE = {"RBF, linear kernel": ("#2a78d6", "o"), "RBF, cubic kernel": ("#eda100", "D"), "RBF, smoothed": ("#1baf7a", "s"), "RBF in power": ("#2a78d6", "o"), "RBF in amplitude": ("#eda100", "D"),                 "RBF in amplitude, smoothed": ("#eda100", "s"), "Slepian, no ring": ("#008300", "s")}
 DIRECTIONS = [(0, 0), (20, 45), (20, 225), (40, 100), (40, 280), (55, 160)]  # where the beam points
 
 p = argparse.ArgumentParser()
@@ -41,7 +41,7 @@ p.add_argument("--seeds", type=int, default=2, help="random draws of node errors
 p.add_argument("--noise", type=float, default=0.3, help="noise per reading, dB")
 p.add_argument("--node-db", type=float, default=2.0, help="std of the gain error per node, dB")
 p.add_argument("--channel-db", type=float, default=0.5, help="std of the extra error per channel, dB")
-p.add_argument("--step", type=float, default=3, help="evaluation grid step, degrees")
+p.add_argument("--step", type=float, default=2, help="evaluation grid step, degrees")
 p.add_argument("--theta-max", type=float, default=75, help="outermost slot ring, degrees; errors are scored up to here")
 p.add_argument("--focus", type=float, default=0, help="fraction of the nodes placed nearest the beam direction; 0 = all evenly spread")
 p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node positions, degrees: where a node sits against where the table says")
@@ -65,12 +65,14 @@ if args.replot:
 for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
-        err = {(m, cal): {"rms": [], "lobe": [], "level": [], "peak": [], "hpbw": []} for m in CANDIDATES for cal in (False, True)}
+        err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "peak", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the Slepian fit grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
             chosen = nonuniform_subset(grid, n, t0, p0, args.focus) if args.focus else uniform_subset(grid, n)
             positions = {k: grid[k] for k in sorted(chosen)}  # where the slot table says the nodes are
             truth = pattern(GT, GP, t0, p0)
+            width, lobe = beamwidth_deg(truth, GT, GP), main_lobe(truth, GT, GP)  # the true beamwidth, and where the true main lobe ends
+            sidelobes = sidelobe_level(truth, lobe, GT, args.theta_max)           # nan for a pattern without sidelobes
             # the calibration source is a wide low-gain antenna at the zenith, as in the 2021 dome paper, so every node to 75 degrees
             # is within 12 dB of its peak and gets an offset; the antenna under test itself would leave the nodes behind its beam uncalibrated
             reference = lambda t, f: beam_db(t, f, 0, 0, 2)
@@ -97,45 +99,47 @@ for name in ([] if args.replot else args.types):
                         err[(m, cal)]["lobe"].append(rms_error_db(est, truth, GT, theta_max=args.theta_max, above_db=20))  # main lobe only
                         err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=args.theta_max)))  # error level re peak, dB
                         err[(m, cal)]["peak"].append(peak_error(est, truth, GT, GP)[0])
-                        err[(m, cal)]["hpbw"].append(beamwidth_deg(est, GT, GP) - beamwidth_deg(truth, GT, GP))
+                        err[(m, cal)]["hpbw"].append(beamwidth_deg(est, GT, GP) - width)
+                        # the antenna measures: beam direction in degrees and in % of the beamwidth, beamwidth in %, sidelobe level in dB
+                        err[(m, cal)]["point"].append(pointing_error(est, truth, GT, GP))
+                        err[(m, cal)]["point_rel"].append(100 * err[(m, cal)]["point"][-1] / width)
+                        err[(m, cal)]["width"].append(100 * abs(err[(m, cal)]["hpbw"][-1]) / width)
+                        err[(m, cal)]["sll"].append(abs(sidelobe_level(est, lobe, GT, args.theta_max) - sidelobes))
+        over = lambda f, v: float(f(v)) if np.isfinite(v).any() else float("nan")  # a type without sidelobes has no sidelobe error to average
         for (m, cal), e in err.items():
             rows.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal),
-                         **{f"{k}_mean": float(np.mean(v)) for k, v in e.items()}, **{f"{k}_std": float(np.std(v)) for k, v in e.items()}})
-        best = min((r for r in rows if r["type"] == name and r["nodes"] == n and r["calibrated"]), key=lambda r: r["lobe_mean"])
-        print(f"{name:11} {n:4d} nodes: best main-lobe {best['method']:9} {best['lobe_mean']:.2f} dB; "
-              + "  ".join(f"{m} {np.mean(err[(m, True)]['lobe']):.2f}/{np.mean(err[(m, False)]['lobe']):.2f}" for m in CANDIDATES))
+                         **{f"{k}_mean": over(np.nanmean, v) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, v) for k, v in e.items()}})
+        print(f"{name:11} {n:4d} nodes, calibrated, beamwidth % / direction % of beamwidth / sidelobes dB:  "
+              + "  ".join(f"{m} {r['width_mean']:.0f}/{r['point_rel_mean']:.0f}/{r['sll_mean']:.1f}" for m in CANDIDATES
+                          for r in rows[-2 * len(CANDIDATES):] if r["method"] == m and r["calibrated"]))
 
 if not args.replot:
     with open(args.out / f"{prefix}_sweep.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
-# One figure per antenna type, two panels: error in the main lobe and error of the beam direction, against the number
-# of nodes. The four methods with calibration as solid lines, RBF without calibration as the one dashed line.
+# One figure per antenna type: the error of the beamwidth, of the beam direction and, for a type with sidelobes, of the
+# sidelobe level, against the number of nodes. The methods with calibration as solid lines, RBF without as the one dashed line.
 TITLE = {"dipole": "Short dipole, doughnut pattern", "half_wave_dipole": "Half-wave dipole, doughnut pattern", "patch": "Patch antenna, 60 degree beam", "horn": "Horn-like antenna, 30 degree beam",
          "narrow_horn": "Narrow horn-like antenna, 20 degree beam",
-         "array": "8 x 8 array, 13 degree beam with sidelobes", "fan": "8 x 2 array, fan beam 13 x 50 degrees"}
+         "array_4x4": "4 x 4 array, 26 degree beam with sidelobes", "array_5x5": "5 x 5 array, 22 degree beam with sidelobes", "array_6x6": "6 x 6 array, 18 degree beam with sidelobes",
+         "array": "8 x 8 array, 14 degree beam with sidelobes", "fan": "8 x 2 array, fan beam 14 x 50 degrees"}
+PANELS = [("width", "Error of the half-power beamwidth (%)"), ("point", "Error of the beam direction (degrees)"), ("sll", "Error of the sidelobe level (dB)")]
 for name in args.types:
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11, 4.2), layout="constrained")
     sel = lambda m, cal: sorted((r for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] == int(cal)), key=lambda r: r["nodes"])
-    for m in CANDIDATES:
-        color, marker = METHOD_STYLE.get(m) or VARIANT_STYLE[m]
-        c = sel(m, True)
-        ax1.plot([r["nodes"] for r in c], [r["lobe_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
-        if m == "RBF":  # the method the dome uses: its spread over beam directions and random draws, one standard deviation each way
-            ax1.fill_between([r["nodes"] for r in c], [r["lobe_mean"] - r["lobe_std"] for r in c], [r["lobe_mean"] + r["lobe_std"] for r in c],
-                             color=color, alpha=0.2, lw=0, label="RBF, spread over directions and draws")
-        ax2.plot([r["nodes"] for r in c], [r["peak_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
-    u = sel("RBF", False)
-    ax1.plot([r["nodes"] for r in u], [r["lobe_mean"] for r in u], "--", color="black", lw=1.2, label="RBF without calibration")
-    ax2.plot([r["nodes"] for r in u], [r["peak_mean"] for r in u], "--", color="black", lw=1.2, label="RBF without calibration")
-    ax1.axhline(1.0, color="gray", lw=1); ax1.text(args.nodes[-1], 1.05, "1 dB target", ha="right", va="bottom", fontsize=9, color="gray")
-    ax1.set_ylabel("RMS error in the main lobe (dB)"); ax2.set_ylabel("Error of the beam direction (degrees)")
-    ax1.set_ylim(0, min(12, ax1.get_ylim()[1])); ax2.set_ylim(0, None)
-    for ax in (ax1, ax2):
+    panels = [(k, label) for k, label in PANELS if any(np.isfinite(r[f"{k}_mean"]) for r in rows if r["type"] == name)]
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.5 * len(panels), 4.2), layout="constrained", squeeze=False)
+    for ax, (k, label) in zip(axes[0], panels):
+        for m in CANDIDATES:
+            color, marker = METHOD_STYLE.get(m) or VARIANT_STYLE[m]
+            c = sel(m, True)
+            ax.plot([r["nodes"] for r in c], [r[f"{k}_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
+        u = sel("RBF", False)
+        ax.plot([r["nodes"] for r in u], [r[f"{k}_mean"] for r in u], "--", color="black", lw=1.2, label="RBF without calibration")
+        ax.set_ylabel(label); ax.set_ylim(0, None)
         ax.set_xlabel("Number of nodes, evenly spread over the dome"); ax.set_xscale("log"); ax.set_xticks(args.nodes); ax.set_xticklabels(args.nodes)
         ax.minorticks_off(); ax.grid(alpha=0.25)
-    ax1.legend(fontsize=9, frameon=False)
-    fig.suptitle(f"{TITLE.get(name, name)}: reconstruction error against number of nodes (with calibration unless stated)", fontsize=11)
+    fig.legend(*axes[0][0].get_legend_handles_labels(), loc="outside lower center", ncol=6, fontsize=9, frameon=False)  # below the panels, clear of the curves
+    fig.suptitle(f"{TITLE.get(name, name)}: error of the antenna measures against number of nodes (with calibration unless stated)", fontsize=11)
     fig.savefig(args.out / f"{prefix}_{name}.png", dpi=130); plt.close(fig)
 
 # First node count where a curve of (nodes, error) drops below the target, interpolated over log(nodes) between the two
@@ -150,12 +154,13 @@ def crossing(curve, target):
     return "-"
 
 
-for key, label in (("lobe_mean", "main-lobe RMS < 1 dB"), ("level_mean", "error level < -20 dB re peak")):
-    print(f"\nnodes needed for {label}, calibrated: where the mean curve crosses the target, interpolated between the tested counts (- = not reached):")
+for key, target, label in (("width_mean", 10.0, "beamwidth within 10 %"), ("point_rel_mean", 10.0, "beam direction within 10 % of the beamwidth"),
+                           ("sll_mean", 2.0, "sidelobe level within 2 dB")):
+    print(f"\nnodes needed for {label}, calibrated: where the mean curve crosses the target, interpolated between the tested counts (- = not reached, n/a = no sidelobes):")
     print(f"{'type':12}" + "".join(f"{m:>{max(11, len(m) + 2)}}" for m in CANDIDATES))
     for name in args.types:
         line = f"{name:12}"
         for m in CANDIDATES:
             curve = sorted((r["nodes"], r[key]) for r in rows if r["type"] == name and r["method"] == m and r["calibrated"])
-            line += f"{crossing(curve, 1.0 if key == 'lobe_mean' else -20.0):>{max(11, len(m) + 2)}}"
+            line += f"{crossing(curve, target) if np.isfinite([e for _, e in curve]).any() else 'n/a':>{max(11, len(m) + 2)}}"
         print(line)
