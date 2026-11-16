@@ -28,5 +28,5 @@ def fit_lobe(theta, phi, values):
 def lobe_rbf(theta, phi, values, q_theta, q_phi, pad_db=None, smoothing=0.0):
     theta, phi, values = (np.asarray(a, dtype=float) for a in (theta, phi, values))
     p, floor = fit_lobe(theta, phi, values), values.min()
-    residual = rbf(theta, phi, values - _lobe(p, theta, phi, floor), q_theta, q_phi, pad_db=pad_db, smoothing=smoothing)
+    residual = rbf(theta, phi, values - _lobe(p, theta, phi, floor), q_theta, q_phi, pad_db=pad_db, smoothing=smoothing, domain="db")  # a difference in dB, not a level
     return _lobe(p, np.asarray(q_theta, dtype=float), np.asarray(q_phi, dtype=float), floor) + residual
