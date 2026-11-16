@@ -88,7 +88,7 @@ The supervisor asked for a tool that turns antenna size and acceptable error int
 
 ```
 python scripts/advise_page.py        # it opens http://localhost:8050 in the browser
-python scripts/advise.py --size-cm 3 --freq-ghz 28 --error 1   # the same in the terminal
+python scripts/advise.py --size-cm 3 --freq-ghz 28   # the same in the terminal
 ```
 
 It converts size to beamwidth (about 60 degrees divided by the size in wavelengths), reads the study's curves, and
