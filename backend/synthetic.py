@@ -80,17 +80,21 @@ def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
 
 # The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
 # a short and a half-wave dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam of 30
-# degrees and a narrow one of 20 degrees (no sidelobes), a square array with sidelobes, and a fan beam from an 8 x 2
-# array like the old-dome BBox
+# degrees and a narrow one of 20 degrees (no sidelobes), square arrays with sidelobes from 4 x 4 to 8 x 8 elements, and
+# a fan beam from an 8 x 2 array like the old-dome BBox
 ANTENNAS = {
     "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
     "half_wave_dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0, half_wave=True),
     "patch": lambda t, p, t0, p0: patch_db(t, p, t0, p0),
     "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
     "narrow_horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 45),
-    "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),
+    "array_4x4": lambda t, p, t0, p0: array_db(t, p, t0, p0, 4, 4),  # 17 dB gain, 26 degree beam
+    "array_5x5": lambda t, p, t0, p0: array_db(t, p, t0, p0, 5, 5),  # 19 dB, 22 degrees
+    "array_6x6": lambda t, p, t0, p0: array_db(t, p, t0, p0, 6, 6),  # 21 dB, 18 degrees
+    "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),      # 23 dB, 14 degrees
     "fan": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 2),
 }
+SIDELOBES = ("array_4x4", "array_5x5", "array_6x6", "array", "fan")  # the types whose pattern has sidelobes; the others are a single beam or a doughnut
 
 
 # Random detector errors for a slot table: one gain error per node (what calibration removes) and a smaller one per
