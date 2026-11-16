@@ -7,7 +7,7 @@ import threading
 
 # TODO: automatic broker detection, network based instead of hostname based
 server = 'localhost'  # specify the hub device name, 'localhost' should always work here unless an external device is being used as the broker
-msg_timeout = 5  # how long to wait on replies from nodes upon sending a measurement request
+msg_timeout = 10  # how long to wait on replies from nodes upon sending a measurement request
 
 
 def connect_mqtt(broker, port, client_id):
@@ -56,10 +56,10 @@ def start_measurement(client, topic):
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent 1 to topic 'start-{topic}'")
+			print(f"Sent 1 to topic 'S_{topic}'")
 			break
 		else:
-			print(f"Failed to send message to topic 'start-{topic}'")
+			print(f"Failed to send message to topic 'S_{topic}'")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
