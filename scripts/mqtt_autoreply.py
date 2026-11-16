@@ -44,7 +44,7 @@ def message(ID, timestamp):
 	pattern = lambda t, p: beam_db(t, p, *BEAM)
 	r = synthetic_frame(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
 	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_max_dev"], r["antenna_2_max_dev"]) if r else (0, 0, 0, 0)
-	return f"timestamp:{timestamp}, node_ID:{ID+1000}, antenna_1_avg:{a1}, antenna_2_avg:{a2}, antenna_1_max_dev:{d1}, antenna_2_max_dev:{d2}"
+	return f"T:{timestamp}, N:{ID+1000}, A1:{a1}, A2:{a2}, D1:{d1}, D2:{d2}"
 
 
 def publish(client, timestamp, n_samples, ID):
@@ -73,14 +73,14 @@ def subscribe(client: mqtt_client, ID):
 		data = msg.payload.decode()
 		print(f"Received `{data}` from `{msg.topic}` topic")
 		if msg.topic == 'find_nodes':  # the hub asks who is there: answer with the location ID
-			client.publish('active_location_IDs', str(ID), qos=1)
+			client.publish('A', str(ID), qos=1)
 			return
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
 		timestamp = contents[0][1]
 		n_samples = int(contents[1][1])
 		publish(client, timestamp, n_samples, ID)
 
-	client.subscribe([('prepare_measurement', 1), ('find_nodes', 1)])
+	client.subscribe([('P', 1), ('F', 1)])
 	client.on_message = on_message
 
 
