@@ -5,7 +5,9 @@ from scipy.interpolate import RBFInterpolator
 from backend.geom import sph2cart
 from backend.interpolation._common import _with_horizon_pad
 
-DB_PER_DECADE = {"db": None, "power": 10.0, "amplitude": 20.0}  # the quantity the spline is fitted to
+# The quantity the spline is fitted to, as the dB that make one decade of it. The root of the amplitude sits between dB,
+# which dives at every null, and the amplitude, where the low levels are too small against the peak to be followed
+DB_PER_DECADE = {"db": None, "power": 10.0, "amplitude": 20.0, "root_amplitude": 40.0}
 FLOOR_DB = -60.0  # below the peak; a spline in power or amplitude can dip under zero, which has no dB value
 
 
@@ -21,10 +23,11 @@ def _matched_smoothing(misfit, noise_db, lo=-8.0, hi=4.0):
 
 
 # Thin-plate-spline RBF on the unit sphere (xyz space), no rotation trick needed. domain: fit the dB values, the
-# linear power or the field amplitude. noise_db: known error per node in dB; the spline is then smoothed until it
+# linear power, the field amplitude or its square root; the root is the default, the best of the four on the antenna
+# measures in the sampling study. noise_db: known error per node in dB; the spline is then smoothed until it
 # misses the samples by that much instead of passing through them. kernel: the building block, any name scipy's
 # RBFInterpolator knows without a shape setting (thin_plate_spline, linear, cubic, quintic)
-def rbf(theta, phi, values, q_theta, q_phi, pad_db=None, smoothing=0.0, domain="db", noise_db=None, kernel="thin_plate_spline"):  # ring off by default: RBF extrapolates smoothly without it
+def rbf(theta, phi, values, q_theta, q_phi, pad_db=None, smoothing=0.0, domain="root_amplitude", noise_db=None, kernel="thin_plate_spline"):  # ring off by default: RBF extrapolates smoothly without it
     theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
     pts = np.column_stack(sph2cart(theta, phi))
     qts = np.column_stack(sph2cart(np.ravel(q_theta), np.ravel(q_phi)))
