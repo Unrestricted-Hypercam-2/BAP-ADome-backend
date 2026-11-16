@@ -103,6 +103,8 @@ def cmd_measure(args):
         title, path = f"session {session} mean of {len(frames)} frames", args.out / f"session{session}_mean{len(frames)}_frame{ids[0]}.png"
     save_frame(out, path, title, show=args.show)
     print(path)
+    if args.export:  # the whole session, so the file is complete when frames are added to an earlier session
+        write_session(storage, session, args.out, args.export)
 
 
 def cmd_calibrate(args):
@@ -156,13 +158,18 @@ def cmd_live(args):
             plt.pause(0.1)
 
 
+# Write a stored session (or only some of its frames) into the out folder as session<N>.csv or .mat
+def write_session(storage, session, out, fmt, frames=None):
+    path = out / f"session{session}.{fmt}"
+    n = (export_csv if fmt == "csv" else export_mat)(storage, session, path, frames)
+    print(f"{n} readings -> {path}")
+
+
 def cmd_export(args):
     storage = Storage(args.db)
     if args.session not in [s["id"] for s in storage.list_sessions()]:
         raise SystemExit(f"no session {args.session} in {args.db}")
-    path = args.out / f"session{args.session}.{args.format}"
-    n = (export_csv if args.format == "csv" else export_mat)(storage, args.session, path, args.frame)
-    print(f"{n} readings -> {path}")
+    write_session(storage, args.session, args.out, args.format, args.frame)
 
 
 def cmd_sessions(args):
@@ -222,6 +229,8 @@ for name, func, text in (("measure", cmd_measure, "one frame: store, reconstruct
     s.add_argument("--samples", type=int, default=10, metavar="N", help="samples each node averages inside one reading; default 10")
     s.set_defaults(func=func)
 sub.choices["measure"].add_argument("--average", type=int, default=1, metavar="N", help="take N frames (N separate readings of all nodes), store all, reconstruct the mean")
+sub.choices["measure"].add_argument("--export", nargs="?", const="csv", choices=["csv", "mat"], metavar="FORMAT",
+                                    help="also write the session to out/session<N>.csv straight away, like 'hub.py export'; --export mat for MATLAB")
 s.add_argument("--expected", help="CSV with pogo_id, expected_db: what each node should read with this source")
 s.add_argument("--equal", action="store_true", help="first check only: expect every node to read the frame's mean")
 sub.add_parser("sessions", parents=[common], help="list the sessions and frames stored in --db, with the ids that export and reprocess ask for").set_defaults(func=cmd_sessions)
