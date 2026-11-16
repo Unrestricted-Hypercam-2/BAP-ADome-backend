@@ -9,7 +9,7 @@ Everything you run, from the repo root. Two kinds.
 | `hub.py` | The command line: `find-nodes`, `measure`, `live`, `calibrate`, `sessions`, `reprocess`, `export`. `python scripts/hub.py <verb> -h` |
 | `advise_page.py` | The advisor as a page in the browser: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser |
 | `advise_static.py` | Writes the advisor as one self-contained page (`out/dome_advisor.html`) that needs no Python, for hosting and sharing by link |
-| `advise.py` | The advisor on the command line: antenna size (cm and GHz, wavelengths, or beamwidth) and acceptable error in, number of evenly spread nodes out |
+| `advise.py` | The advisor on the command line: antenna size (cm and GHz, wavelengths, or beamwidth) and the acceptable errors of beamwidth, beam direction and sidelobe level in, number of evenly spread nodes out |
 | `mqtt_find_nodes.py` | Pings the network, returns the location IDs that answer (Tytus) |
 | `mqtt_measure.py` | Requests one frame from the nodes over MQTT, returns the readings dict (Tytus) |
 | `mqtt_autoreply.py` | Fake nodes for testing without hardware; answer the ping and reply with counts from a beam at their slot |
@@ -29,7 +29,8 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 
 | File | Answers |
 |---|---|
-| `sweep_nodes.py` | The sampling study: error against number of nodes per antenna type, for the methods or their variants |
+| `sweep_nodes.py` | The sampling study: error of the beamwidth, the beam direction and the sidelobe level against number of nodes per antenna type, for the methods or their variants |
+| `show_case.py` | One test case from measurement to antenna measures, by default the previous dome's 36 positions and a 17 dB array with sidelobes: true and reconstructed pattern side by side with the cut through the peak |
 | `sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? And how accurately must their positions be known? Two figures and two CSVs |
 | `explain_processing.py` | The teaching figures of `docs/data_processing.md`: one simulated measurement followed from raw counts to the beamwidth, and the worked numbers |
 | `explain_rbf.py` | The teaching figure of `docs/guide.md`: what RBF and the old cubic draw between the nodes |
