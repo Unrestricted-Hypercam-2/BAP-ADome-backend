@@ -168,3 +168,24 @@ def test_samples_reach_the_nodes(tmp_path, monkeypatch):
     args = hub.p.parse_args(["measure", "--samples", "50", "--active", "config/active_example.csv", "--db", str(tmp_path / "s.db"), "--out", str(tmp_path)])
     hub.cmd_measure(args)
     assert seen == [50] and hub.p.parse_args(["measure"]).samples == 10
+
+
+# measure --export writes the session to a file straight after the measurement, CSV unless .mat is asked for, the
+# same file hub.py export would write; without the flag nothing is exported
+def test_measure_can_export_at_once(tmp_path, monkeypatch):
+    sys.path.insert(0, "scripts")
+    sys.argv = ["hub", "sessions", "--db", str(tmp_path / "s.db")]
+    import hub, mqtt_measure
+    positions = load_positions("config/slots_old36.csv")
+    monkeypatch.setattr(mqtt_measure, "run", lambda active, n_samples, broker=None: (synthetic_frame(positions, 30, 45, 20), 7))
+    common = ["--db", str(tmp_path / "s.db"), "--out", str(tmp_path)]
+    active = tmp_path / "active.csv"
+    active.write_text("pogo_id\n" + "\n".join(str(k) for k in positions))
+    hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), *common]))
+    assert not list(tmp_path.glob("session*.csv"))
+    hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), "--export", *common]))
+    rows = list(csv.DictReader(open(tmp_path / "session2.csv")))
+    assert len(rows) == 36 and rows[0]["frame"] == "7" and {"antenna_1_avg", "power_db"} <= set(rows[0])
+    hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), "--export", "mat", *common]))
+    assert (tmp_path / "session3.mat").exists()
+
