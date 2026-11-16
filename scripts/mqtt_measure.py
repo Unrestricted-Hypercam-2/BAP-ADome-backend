@@ -32,7 +32,7 @@ def prepare_measurement(client, samples, timestamp):
 	msg_count = 1
 	while True:
 		msg = "T: " + str(timestamp) + ", S: " + str(samples)
-		result = client.publish('prepare_measurement', msg, qos=1)
+		result = client.publish('P', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
@@ -52,7 +52,7 @@ def start_measurement(client, topic):
 	msg_count = 1
 	while True:
 		msg = '1'
-		result = client.publish(f'start-{topic}', msg, qos=1)
+		result = client.publish(f'S_{topic}', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
@@ -77,6 +77,8 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 		try:
 			topic = int(msg.topic)  # retrieve the specific node's location_ID
 			contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
+			if len(contents) < 5:
+				contents.append([(0, 0), (0, 0)])
 			reading = {
 				"pogo_ID": topic,
 				"node_ID": int(contents[1][1]),

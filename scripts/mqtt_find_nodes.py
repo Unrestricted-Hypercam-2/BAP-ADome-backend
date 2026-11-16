@@ -31,8 +31,8 @@ def ping_active_nodes(client, timestamp):
 	# Prototype ping signal, sends a message with the relevant topic so that the nodes will respond
 	msg_count = 1
 	while True:
-		msg = "T: " + str(timestamp)
-		result = client.publish('find_nodes', msg, qos=1)
+		msg = "1"
+		result = client.publish('F', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
@@ -79,7 +79,7 @@ def run(expected_IDs=None, broker=server):
 
 	# subscribe to the active location IDs topic
 	# listens to responses to the ping it will send out and adds the IDs to the 'nodes' set
-	subscribe(client, 'active_location_IDs', nodes, messages_received_event, expected_IDs)
+	subscribe(client, 'A', nodes, messages_received_event, expected_IDs)
 
 	# publish a ping to all nodes in the network in order to determine which are active
 	# timestamp is currently sent as the message payload but it does not do anything
