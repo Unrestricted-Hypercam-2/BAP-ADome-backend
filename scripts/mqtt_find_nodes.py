@@ -36,7 +36,7 @@ def ping_active_nodes(client, timestamp):
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent '{timestamp}' to topic 'find_nodes'")
+			print(f"Sent '1' to topic 'find_nodes'")
 			break
 		else:
 			print(f"Failed to send message to topic 'find_nodes'")
