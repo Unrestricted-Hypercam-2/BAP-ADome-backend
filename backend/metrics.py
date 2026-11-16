@@ -1,7 +1,7 @@
 # The evaluation grid, the error metrics and leave-one-out; the methods themselves live one per file in backend/interpolation.
 import numpy as np
 
-from backend.geom import angular_distance
+from backend.geom import angular_distance, cart2sph, sph2cart
 from backend.interpolation import METHODS, PAD_DB, cubic_old, lobe_rbf, rbf, sh_fit, slepian  # re-exported for the scripts and tests
 
 
@@ -35,6 +35,20 @@ def peak_error(estimate, truth, theta, phi):
     k, l = np.unravel_index(np.argmax(truth), np.shape(truth))
     angle = angular_distance(theta[i, j], phi[i, j], theta[k, l], phi[k, l])
     return float(angle), float(estimate[i, j] - truth[k, l])
+
+
+# Beam direction (theta, phi in degrees): the centre of the region within `drop_db` of the peak, weighted by solid angle.
+# The single highest cell wanders over the flat top of a beam with every node error; the centre of the half-power region does not
+def beam_direction(z, theta, phi, drop_db=3):
+    w = _cell_area(theta, phi) * (z >= np.max(z) - drop_db)
+    x, y, up = sph2cart(theta, phi)
+    t, p = cart2sph(np.sum(w * x), np.sum(w * y), np.sum(w * up))
+    return float(t), float(p)
+
+
+# Pointing error in degrees: the angle between the beam directions of the reconstruction and of the true pattern
+def pointing_error(estimate, truth, theta, phi):
+    return float(angular_distance(*beam_direction(estimate, theta, phi), *beam_direction(truth, theta, phi)))
 
 
 # Leave-one-out misses: each sample predicted from all the others, estimate minus measured in dB, both clipped at
@@ -74,3 +88,36 @@ def sidelobe_error(estimate, truth, theta, phi, rel_db=-20, floor=-40):
     dist = angular_distance(theta, phi, theta[k, l], phi[k, l])
     outside = dist >= dist[below].min()
     return float(np.maximum(estimate[outside], floor).max() - np.maximum(truth[outside], floor).max())
+
+
+# Main lobe as a mask over the grid: every cell reached from the peak without ever going uphill. Nulls and the floor
+# between the lobes belong to it, the sidelobes themselves do not, because reaching one means climbing again
+def main_lobe(z, theta, phi):
+    ring = bool(np.isclose(phi[0, -1] - phi[0, 0], 360))  # the phi = 360 column repeats phi = 0
+    v = z[:, :-1] if ring else z
+    lobe = np.zeros(v.shape, bool)
+    lobe[np.unravel_index(np.argmax(v), v.shape)] = True
+    while True:
+        level = np.pad(np.where(lobe, v, -np.inf), 1, constant_values=-np.inf)  # level of the lobe cells, with a border that never lets anything in
+        if ring:
+            level[:, 0], level[:, -1] = level[:, -2], level[:, 1]
+        if theta[0, 0] == 0 and lobe[0].any():  # the top row is one point
+            lobe[0] = True
+            level[1, :] = v[0, 0]
+        grow = ~lobe & (v <= np.max([level[:-2, 1:-1], level[2:, 1:-1], level[1:-1, :-2], level[1:-1, 2:]], axis=0))
+        if not grow.any():
+            return np.column_stack([lobe, lobe[:, 0]]) if ring else lobe
+        lobe |= grow
+
+
+# Sidelobe level in dB relative to the peak: the highest level outside the main lobe, up to theta_max; nan without sidelobes
+def sidelobe_level(z, lobe, theta, theta_max=90):
+    beside = ~lobe & (theta <= theta_max)
+    return float(z[beside].max() - z.max()) if beside.any() else float("nan")
+
+
+# Sidelobe level error in dB: the sidelobe level of the reconstruction minus that of the true pattern, both taken
+# outside the true main lobe and each relative to its own peak; nan when the true pattern has no sidelobes
+def sidelobe_level_error(estimate, truth, theta, phi, theta_max=90):
+    lobe = main_lobe(truth, theta, phi)
+    return sidelobe_level(estimate, lobe, theta, theta_max) - sidelobe_level(truth, lobe, theta, theta_max)
