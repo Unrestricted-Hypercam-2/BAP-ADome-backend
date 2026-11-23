@@ -37,6 +37,7 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 | `compare_matlab.py` | MATLAB's patterns against our own formulas: the arrays agree to 0.01 dB, the patch is close, the real horn has sidelobes |
 | `null_depth.py` | How deep a null does the dome reconstruct? Null depth found against the true null depth, for the previous dome's positions and 100, 150 and 200 nodes |
 | `explain_coordinates.py` | The teaching figure for the coordinate systems: dome angles, the u-v plane, azimuth-elevation |
+| `explain_coordinates.m` | MATLAB, not Python: the same coordinate figure drawn by MATLAB, the grid with its own `azel2uv` and the example direction with `uv2azel` |
 | `explain_array.py` | The teaching figure for pattern multiplication: element pattern times array factor, straight and steered |
 | `sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? And how accurately must their positions be known? Two figures and two CSVs |
 | `explain_processing.py` | The teaching figures of `docs/data_processing.md`: one simulated measurement followed from raw counts to the beamwidth, and the worked numbers |
