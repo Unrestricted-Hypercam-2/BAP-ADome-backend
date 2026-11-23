@@ -58,19 +58,15 @@ function narrowest(D, method, nodes, T, s) {
   return best;
 }
 function advise(D, hpbw, T, method) {
-  const reach_ = {};
-  for (const m of D.methods) reach_[m] = needed(D, m, 1, hpbw, T, false);
-  let best = null;
-  for (const m of D.methods) if (reach_[m] && (best === null || reach_[m] < reach_[best])) best = m;
-  if (!(best && best !== method && reach_[best] < (reach_[method] || Infinity))) best = null;
+  const calibrated = needed(D, method, 1, hpbw, T, false);
   let sidelobes = null;
   if (D.arrays.length && hpbw <= 1.15 * D.width[D.arrays[D.arrays.length - 1]]) {
     const n = needed(D, method, 1, hpbw, T, true);
     sidelobes = { nodes: n, errors: errorsAt(D, method, hpbw, n, true), lowerBound: hpbw < D.width[D.arrays[0]] - 0.5 };
   }
-  return { errors: errorsAt(D, method, hpbw, reach_[method], false), oldDome: narrowest(D, method, D.oldDomeNodes, T, false),
-           calibrated: reach_[method], uncalibrated: needed(D, method, 0, hpbw, T, false),
-           lowerBound: hpbw < D.width[D.types[0]] - 0.5, best: best, bestNodes: best ? reach_[best] : null,
+  return { errors: errorsAt(D, method, hpbw, calibrated, false), oldDome: narrowest(D, method, D.oldDomeNodes, T, false),
+           calibrated: calibrated, uncalibrated: needed(D, method, 0, hpbw, T, false),
+           lowerBound: hpbw < D.width[D.types[0]] - 0.5,
            sidelobes: sidelobes, maxNodes: D.nodes[D.nodes.length - 1] };
 }
 """
