@@ -99,7 +99,14 @@ class Advisor:
             best = float(h)
         return best
 
-    # Everything there is to say about one antenna and one set of targets, as a dict the command line and the pages print
+    # The answer for one kind of antenna, a single beam or an array with sidelobes, as the pages show it: nodes with and
+    # without calibration, the expected errors at that count, and whether the beam lies outside the references of its kind
+    def answer(self, hpbw, targets=TARGETS, method="RBF", sidelobes=False):
+        family, n = self._family(sidelobes), self.needed(method, True, hpbw, targets, sidelobes)
+        return {"nodes": n, "uncalibrated": self.needed(method, False, hpbw, targets, sidelobes), "errors": self.errors(method, True, hpbw, n, sidelobes),
+                "narrower": hpbw < self.width[family[0]] - 0.5, "wider": hpbw > 1.15 * self.width[family[-1]], "max_nodes": self.nodes[-1]}
+
+    # Everything there is to say about one antenna and one set of targets, as a dict the command line prints
     def advise(self, hpbw, targets=TARGETS, method="RBF"):
         lo, hi, _ = self.bracket(hpbw)
         calibrated = self.needed(method, True, hpbw, targets)
@@ -115,16 +122,18 @@ class Advisor:
                 "sidelobes": sidelobes}
 
     # The guideline as one figure: nodes needed against beamwidth for the targets, calibrated, one line for single beams
-    # and one for arrays with sidelobes; the top axis is the same thing as aperture in wavelengths. mark = (beamwidth, nodes)
-    def chart(self, out, method="RBF", targets=TARGETS, mark=None):
+    # and one for arrays with sidelobes; the top axis is the same thing as aperture in wavelengths. mark = (beamwidth, nodes).
+    # sidelobes: the kind of the marked antenna; its line keeps its colour and the other is drawn thin and grey, for comparison
+    def chart(self, out, method="RBF", targets=TARGETS, mark=None, sidelobes=None):
         width, nodes = self.width, self.nodes
         fig = Figure(figsize=(7.5, 4.6), layout="constrained")
         ax = fig.subplots()
-        for family, sidelobes, color, label in ((self.types, False, "#00a6d6", "single beam"), (self.arrays, True, "#ec6842", "array with sidelobes")):  # the page's cyan and orange
+        for family, kind, color, label in ((self.types, False, "#00a6d6", "single beam"), (self.arrays, True, "#ec6842", "array with sidelobes")):  # the page's cyan and orange
             if family:
                 widths = np.geomspace(width[family[0]], width[family[-1]], 60)
-                n = [self.needed(method, True, h, targets, sidelobes) for h in widths]
-                ax.plot(widths, [v if v else np.nan for v in n], color=color, lw=2, label=label)
+                n = [self.needed(method, True, h, targets, kind) for h in widths]
+                other = sidelobes is not None and kind != sidelobes
+                ax.plot(widths, [v if v else np.nan for v in n], color="#aab4bd" if other else color, lw=1.2 if other else 2.4, label=label + (", for comparison" if other else ""))
         ax.axhline(OLD_DOME_NODES, color="gray", lw=0.9, ls="--")
         ax.text(width[self.types[-1]], OLD_DOME_NODES * 1.04, f"previous dome, {OLD_DOME_NODES} nodes", ha="right", va="bottom", fontsize=8, color="gray")
         if mark and mark[1]:
