@@ -63,8 +63,6 @@ if s:
                                                 if s["nodes"] else f"not reached with up to {a['max_nodes']} nodes"))
 if a["old_dome"]:
     print(f"  the previous dome's {OLD_DOME_NODES} nodes reach these targets for single beams wider than about {a['old_dome']:.0f} deg")
-if a["best"]:
-    print(f"  fewest nodes: {a['best']} reaches the targets with about {a['best_nodes']}" + (" (it assumes one clean beam)" if a["best"] == "Lobe+RBF" else ""))
 print("  valid for nodes spread evenly over the dome down to 75 degrees from the top")
 if a["lower_bound"]:
     print(f"  note: narrower than the narrowest single beam of the study ({adv.types[0]}, {w[adv.types[0]]:.0f} deg), so that count is a lower bound")
