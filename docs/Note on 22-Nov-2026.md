@@ -40,6 +40,7 @@ agree to better than 0.01 dB above −30 dB.
 
 ```bash
 python scripts/explain_coordinates.py                              # docs/figures/coordinates.png
+matlab -batch "addpath('scripts'); explain_coordinates"            # the same figure by MATLAB: coordinates_matlab.png
 python scripts/explain_array.py docs/figures/array_explained.png
 ```
 
