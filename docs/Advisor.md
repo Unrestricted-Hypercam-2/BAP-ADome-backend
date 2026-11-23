@@ -32,7 +32,7 @@ Nodes needed to meet all targets, calibrated:
 | 8×2 fan beam | 26° | 374 | 181 |
 | 5×5 array | 20° | 264 | 74 |
 | 6×6 array | 17° | 350 | 110 |
-| 8×8 array | 12° | 300 | 234 |
+| 8×8 array | 12.5° | 300 or more | 234 |
 | 10×10 array | 10° | - | 184 |
 | Dish | 9° | 331 | 346 |
 | 12×12 array | 8° | - | - |
@@ -42,7 +42,7 @@ interpolated between the tested node counts, so read every number as "about".
 
 What it says:
 
-- **RBF needs three to six times fewer nodes than the old cubic** for every beam of 17° and wider.
+- **RBF needs about two to six times fewer nodes than the old cubic** for every beam of 17° and wider.
 - **The narrower the beam, the more nodes.** Rule of thumb for RBF: nodes ≈ 31 000 / beamwidth², beamwidth in degrees.
   The node spacing is then about 0.7 × the beamwidth.
 - **Arrays with sidelobes are now resolved,** given enough nodes: 42 for the 4×4 array, about 200 for 10° to 13°.
@@ -52,6 +52,10 @@ What it says:
 
 Caveats:
 
+- The old cubic's sidelobe error does not fall steadily with more nodes: it rises above the 2 dB target once more, at 120 nodes
+  for the 3×3 and 4×4 arrays, 200 for the 5×5 and 300 for the 6×6, so later for a larger array. Its counts in the table are where
+  the errors stay below the targets after that rise (the first time all targets are met is at 73, 90, 191 and 192 nodes). For the
+  8×8 array such a rise may lie beyond the 400 nodes tested, hence "300 or more". RBF shows no such rise.
 - The dipole, the open waveguide, the Vivaldi and the fan beam have uneven beams; one beamwidth says little about
   them, so they are studied but not used as references by the advisor.
 - Above 200 nodes the beamwidth error of wide beams rises again (patch: 6 % at 200 nodes, 10 % at 400), because RBF
