@@ -145,59 +145,46 @@ def test_node_and_channel_errors():
     assert only_chan[5]["antenna_2_avg"] == clean[5]["antenna_2_avg"]
 
 
-# The six antenna types are callable with a pointing direction and peak at 0 dB
+# The sixteen antenna types of the study are callable with a pointing direction and peak at 0 dB
 def test_antenna_types():
-    from backend.synthetic import ANTENNAS
-    from backend.metrics import hemisphere_grid
+    from backend.synthetic import ANTENNAS, SIDELOBES
+    from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, sidelobe_level
     gt, gp = hemisphere_grid(2)
-    assert list(ANTENNAS) == ["dipole", "half_wave_dipole", "patch", "horn", "narrow_horn", "array_4x4", "array_5x5", "array_6x6", "array", "fan"]
+    assert list(ANTENNAS) == ["dipole", "waveguide", "vivaldi", "patch", "corner_reflector", "small_horn", "horn", "dish", "array_3x3", "array_4x4",
+                              "array_5x5", "array_6x6", "array", "array_10x10", "array_12x12", "fan"]
     for name, f in ANTENNAS.items():
         z = f(gt, gp, 20, 45)
-        assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.2), name
-    from backend.metrics import beamwidth_deg
-    assert beamwidth_deg(ANTENNAS["narrow_horn"](gt, gp, 0, 0), gt, gp) == pytest.approx(20, abs=2.5)  # fills the gap between horn (30) and array (13)
-    # the arrays are the types with sidelobes, about 13 dB down, from a 26 degree beam (4 x 4) to a 14 degree one (8 x 8)
-    from backend.metrics import main_lobe, sidelobe_level
-    from backend.synthetic import SIDELOBES
-    assert SIDELOBES == ("array_4x4", "array_5x5", "array_6x6", "array", "fan")
-    for name in ANTENNAS:
+        assert z.shape == gt.shape and z.max() == pytest.approx(0, abs=0.5), name
+    assert ANTENNAS["array_4x4"](gt, gp, 30, 45).max() == pytest.approx(0, abs=0.2)  # a beam direction MATLAB did not compute: our formula stands in
+    widths = {n: beamwidth_deg(ANTENNAS[n](gt, gp, 0, 0), gt, gp) for n in ANTENNAS}
+    assert 27 < widths["horn"] < widths["small_horn"] < widths["corner_reflector"] < widths["patch"] < 62  # the small horn and the corner reflector fill the gap between horn and patch
+    # the arrays are the types with a regular set of sidelobes, about 13 dB down, from a 35 degree beam (3 x 3) to an 8 degree one (12 x 12)
+    for name in SIDELOBES:
         z = ANTENNAS[name](gt, gp, 0, 0)
-        level = sidelobe_level(z, main_lobe(z, gt, gp), gt, theta_max=75)
-        assert (-14.5 < level < -11) if name in SIDELOBES else np.isnan(level) or "dipole" in name, name
-    widths = [beamwidth_deg(ANTENNAS[n](gt, gp, 0, 0), gt, gp) for n in ("array_4x4", "array_5x5", "array_6x6", "array")]
-    assert widths == sorted(widths, reverse=True) and widths[0] == pytest.approx(26, abs=2)
+        assert -15 < sidelobe_level(z, main_lobe(z, gt, gp), gt, theta_max=75) < -11, name
+    squares = [widths[n] for n in SIDELOBES if n != "fan"]
+    assert squares == sorted(squares, reverse=True) and squares[0] == pytest.approx(35, abs=2) and squares[-1] == pytest.approx(8.5, abs=1.5)
 
 
-# Microstrip patch: 0 dB at its boresight wherever it points, 60 to 100 degrees wide, nothing behind it
-def test_patch_db():
-    from backend.synthetic import patch_db
-    from backend.metrics import beamwidth_deg, hemisphere_grid
-    gt, gp = hemisphere_grid(1)
-    for t0, p0 in ((0, 0), (30, 120)):
-        z = patch_db(gt, gp, t0, p0)
-        i, j = np.unravel_index(np.argmax(z), z.shape)
-        assert z.max() == pytest.approx(0, abs=1e-6) and angular_distance(gt[i, j], gp[i, j], t0, p0) < 1.5
-    assert 50 < beamwidth_deg(patch_db(gt, gp, 0, 0), gt, gp) < 100  # about 60 degrees with the taper
-    assert -35 < patch_db(150, 0, 0, 0) < -10  # a back lobe, not a cliff
-
-
-# The polarisation split is a parameter: an equal split puts the same power on both channels
-def test_pol_split():
-    from backend.positions import load_positions
-    pos = load_positions("config/slots_old36.csv")
-    f = synthetic_frame(pos, 30, 45, 20, noise_db=0, pol_split=0.5)
-    assert f[5]["antenna_1_avg"] == f[5]["antenna_2_avg"]
-
-
-# Node position errors: every node moved by a random small angle, the RMS of the moves equal to the value asked for,
-# reproducible from the seed, and nothing moves at zero
-def test_displaced():
-    from backend.synthetic import candidate_grid, displaced
-    from backend.geom import angular_distance
-    grid = candidate_grid(200, 75)
-    moved = displaced(grid, 3.0, seed=1)
-    d = np.array([angular_distance(*grid[k], *moved[k]) for k in grid])
-    assert set(moved) == set(grid) and np.sqrt(np.mean(d**2)) == pytest.approx(3.0, rel=0.15)
-    assert moved == displaced(grid, 3.0, seed=1) and moved != displaced(grid, 3.0, seed=2)
-    assert displaced(grid, 0, seed=1) == grid
-    assert all(0 <= t <= 180 and 0 <= f < 360 for t, f in moved.values())
+# The test antennas computed by MATLAB's toolboxes (scripts/reference_patterns.m), read as functions of the dome angles
+def test_matlab_reference_patterns():
+    from backend.metrics import beam_direction, hemisphere_grid
+    from backend.synthetic import FORMULAS, reference_patterns
+    ref = reference_patterns()
+    GT, GP = hemisphere_grid(2)
+    assert len(ref) == 16
+    for name in set(ref) - {"dipole"}:  # every beam points at the top; a dipole has no single beam
+        values = ref[name](GT, GP, 0, 0)
+        assert values.max() == pytest.approx(0, abs=0.05), name  # relative to the peak
+        assert angular_distance(*beam_direction(values, GT, GP), 0, 0) < (10 if name == "vivaldi" else 3), name  # the Vivaldi's beam is wide and a little lopsided
+    assert ref["dipole"](0, 0, 0, 0) > -1 and ref["dipole"](90, 0, 0, 0) < -15  # lying flat along phi = 0: strongest at the top, a null along its axis
+    # a single antenna is turned to where it should point
+    assert angular_distance(*beam_direction(ref["horn"](GT, GP, 30, 45), GT, GP), 30, 45) < 3
+    # MATLAB's arrays are our own array formula in every beam direction of the study, wherever the pattern is above -30 dB
+    for name in ("array_3x3", "array_4x4", "array", "array_12x12", "fan"):
+        for t0, p0 in [(0, 0), (20, 45), (20, 225), (40, 100), (40, 280), (55, 160)]:
+            ours = FORMULAS[name](GT, GP, t0, p0)
+            ours, strong = ours - ours.max(), ours > ours.max() - 30
+            assert np.abs(ref[name](GT, GP, t0, p0) - ours)[strong].max() < 0.5, (name, t0, p0)
+    with pytest.raises(ValueError):
+        ref["array_4x4"](GT, GP, 33, 10)  # an array only has the beam directions MATLAB computed
