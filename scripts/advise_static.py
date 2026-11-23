@@ -128,7 +128,7 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <input type="radio" name="kind" id="kind_array" value="array" checked><label for="kind_array">Array with sidelobes</label>
 <input type="radio" name="kind" id="kind_single" value="single"><label for="kind_single">Single beam</label>
 </div></fieldset>
-<div><label for="size_cm">Antenna size (aperture width, cm)</label><input id="size_cm" inputmode="decimal" value="3"></div>
+<div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" title="The width of the radiating part (the aperture), not the circuit board" inputmode="decimal" value="3"></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" inputmode="decimal" value="28"></div>
 <details><summary>More options: the errors you accept, the distance to the nodes, the method</summary><div class="more">
 <div><label for="width">Beamwidth error (%)</label><input id="width" inputmode="decimal" value="10"></div>
