@@ -121,3 +121,24 @@ def sidelobe_level(z, lobe, theta, theta_max=90):
 def sidelobe_level_error(estimate, truth, theta, phi, theta_max=90):
     lobe = main_lobe(truth, theta, phi)
     return sidelobe_level(estimate, lobe, theta, theta_max) - sidelobe_level(truth, lobe, theta, theta_max)
+
+
+# Angle from the top, in degrees, of the first sidelobe along the cut at azimuth phi: the first peak after the first
+# null. pattern is a callable (theta, phi) -> dB with its beam at the top; nan when the cut never climbs again
+def first_sidelobe_deg(pattern, phi, theta_max=90, step=0.25):
+    t = np.arange(0, theta_max + step / 2, step)
+    z = np.asarray(pattern(t, np.full_like(t, phi)), dtype=float)
+    rising = np.where(np.diff(z) > 0)[0]  # the first step uphill is the null
+    if not len(rising):
+        return float("nan")
+    falling = np.where(np.diff(z[rising[0]:]) < 0)[0]
+    return float(t[rising[0] + falling[0]] if len(falling) else t[-1])
+
+
+# Null depth in dB below the peak along the cut at azimuth phi: the lowest level between the beam at the top and the
+# first sidelobe at `theta_sidelobe`, an angle taken from the true pattern so that truth and reconstruction are read
+# over the same stretch. A reconstruction that fills the null in gives a number closer to zero
+def null_depth(pattern, phi, theta_sidelobe, step=0.25):
+    t = np.arange(0, theta_sidelobe + step / 2, step)
+    z = np.asarray(pattern(t, np.full_like(t, phi)), dtype=float)
+    return float(z.min() - z.max())
