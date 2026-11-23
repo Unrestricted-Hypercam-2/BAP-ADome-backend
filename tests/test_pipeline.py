@@ -117,3 +117,20 @@ def test_plot_cut(positions):
     assert ax.get_rmax() - ax.get_rmin() == 40 and ax.get_rmax() == 0  # the 0.1 dB overshoot of the fit does not add a ring
     assert len(ax.collections[0].get_offsets()) >= 3  # some nodes lie within 10 degrees of the cut plane
     plt.close(fig)
+
+
+# The same cut on ordinary axes is a graph: angle from the top across in degrees, power up over the same 40 dB range
+def test_plot_cut_as_graph(positions):
+    import matplotlib.pyplot as plt
+    from backend.plot import plot_cut
+    from backend.metrics import rbf
+    out = reconstruct_frame(synthetic_frame(positions, 30, 45, 20, noise_db=0), positions, set(positions))
+    th, ph, v = out["point_theta"], out["point_phi"], out["values_db"]
+    fig, ax = plt.subplots()
+    plot_cut(ax, {"RBF": lambda qt, qp: rbf(th, ph, v, qt, qp)}, th, ph, v, phi0=45, truth=lambda qt, qp: rbf(th, ph, v, qt, qp))
+    x, y = ax.lines[1].get_xdata(), ax.lines[1].get_ydata()   # line 0 is the true pattern
+    assert abs(x[np.nanargmax(y)] - 30) <= 3 and x.min() == -90 and x.max() == 90   # degrees, not radians
+    assert ax.get_ylim() == (-40, 0) and "degrees" in ax.get_xlabel() and "dB" in ax.get_ylabel()
+    assert len(ax.collections[0].get_offsets()) >= 3
+    plt.close(fig)
+
