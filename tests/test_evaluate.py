@@ -17,5 +17,6 @@ def test_case_errors():
     est, err = case_errors(rbf, th, ph, beam_db(th, ph, 30, 45, 20), truth, gt, gp)
     assert est.shape == gt.shape
     assert list(err) == METRICS
-    assert all(np.isfinite(v) for v in err.values())
+    assert all(np.isfinite(v) for k, v in err.items() if k != "sidelobe level err dB") and np.isnan(err["sidelobe level err dB"])  # one beam, no sidelobes
+    assert err["beamwidth err %"] < 15 and err["direction err deg"] < 3  # the antenna measures, on a 30 degree beam
     assert err["RMS dB <=60"] < 2.5 and err["peak off deg"] < 5 and abs(err["HPBW err deg"]) < 5
