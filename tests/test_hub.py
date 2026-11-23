@@ -65,29 +65,50 @@ def test_empty_frame_not_stored(tmp_path):
 # Every curve carries the antenna measures: pointing error, beamwidth error and, for a type with sidelobes, their level
 def test_sweep_nodes(tmp_path):
     from backend.advisor import Advisor
-    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--types", "horn", "array_4x4", "--nodes", "15", "30", "--seeds", "1", "--step", "6", "--out", str(tmp_path)], capture_output=True, text=True)
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--types", "patch", "array_4x4", "--nodes", "15", "30", "--seeds", "1", "--step", "6", "--out", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     rows = list(csv.DictReader(open(tmp_path / "nodes_sweep.csv")))
-    assert len(rows) == 2 * 2 * 5 * 2 and (tmp_path / "nodes_horn.png").exists() and (tmp_path / "nodes_array_4x4.png").exists()
-    assert {x["method"] for x in rows} == {"Old cubic", "RBF", "RBF in dB", "Slepian", "Lobe+RBF"}
-    rbf30 = {int(x["calibrated"]): float(x["rms_mean"]) for x in rows if x["type"] == "horn" and x["method"] == "RBF" and x["nodes"] == "30"}
+    assert len(rows) == 2 * 2 * 6 * 2 and (tmp_path / "nodes_patch.png").exists() and (tmp_path / "nodes_array_4x4.png").exists()
+    assert {x["method"] for x in rows} == {"Old cubic", "RBF", "SH fit", "RBF in dB", "Slepian", "Lobe+RBF"}
+    rbf30 = {int(x["calibrated"]): float(x["rms_mean"]) for x in rows if x["type"] == "patch" and x["method"] == "RBF" and x["nodes"] == "30"}
     assert rbf30[1] < rbf30[0]  # calibration removes the 2 dB node errors
     for x in rows:
         assert 0 <= float(x["point_mean"]) < 90 and 0 <= float(x["point_rel_mean"]) and 0 <= float(x["width_mean"])   # degrees, % of the beamwidth, %
-        assert np.isfinite(float(x["sll_mean"])) == (x["type"] == "array_4x4")                                         # dB; a horn has no sidelobes
-    assert Advisor(tmp_path / "nodes_sweep.csv").types == ["horn"]  # a type with sidelobes is no reference for a single beam
+        assert np.isfinite(float(x["sll_mean"])) == (x["type"] == "array_4x4")                                         # dB; a patch has no sidelobes
+    assert Advisor(tmp_path / "nodes_sweep.csv").types == ["patch"]  # a type with sidelobes is no reference for a single beam
+
+
+# The study also runs on a real slot table instead of its own grid of 200 positions, so the layout of the panels can
+# be tested as it is built; a node count the table cannot supply is left out
+def test_sweep_nodes_on_a_slot_table(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "15", "30", "60", "--seeds", "1", "--step", "6",
+                        "--positions", "config/slots_old36.csv", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    rows = list(csv.DictReader(open(tmp_path / "rbf_sweep.csv")))
+    assert {x["nodes"] for x in rows} == {"15", "30"} and "60" in r.stdout and "36 positions" in r.stdout  # the previous dome has 36 slots
+
+
+# From which node count a curve of errors stays below a target: not the first dip below it, since the curves wobble.
+# Between 40 nodes (11) and 80 nodes (5) the target of 10 is crossed a sixth of the way along the logarithm: 40 * 2^(1/6) = 45
+def test_reach():
+    from backend.advisor import reach
+    assert reach([10, 20, 40, 80], [12, 8, 11, 5], 10) == 45
+    assert reach([10, 20, 40, 80], [9, 8, 7, 5], 10) == 10          # below from the fewest nodes tested
+    assert reach([10, 20, 40, 80], [12, 8, 11, 10], 10) is None     # never stays below
+    assert reach([10, 20, 40], [float("nan")] * 3, 2) is None       # no curve, as the sidelobe level of a single beam
 
 
 # The advisor on the command line: a 30-degree beam needs a few tens of nodes, the targets are named in antenna terms,
 # a beam as narrow as the arrays of the study also gets the count for an antenna with sidelobes, and the reverse question works
 def test_advise(tmp_path):
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "30"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "50"], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     n = int(out.stdout.split("about ")[1].split(" ")[0])
     assert 10 <= n <= 60 and "beamwidth within 10 %" in out.stdout and "sidelobe level within 2 dB" in out.stdout
     assert "with sidelobes" not in out.stdout.split("targets:")[1].split("\n", 1)[1]  # no array that wide in the study
     out = subprocess.run([sys.executable, "scripts/advise.py", "--aperture", "4.6"], capture_output=True, text=True)
-    assert "narrower" in out.stdout and "if the antenna has sidelobes" in out.stdout  # a 13 degree beam
+    assert "narrower" not in out.stdout and "if the antenna has sidelobes" in out.stdout  # a 13 degree beam, inside the study
+    assert "narrower" in subprocess.run([sys.executable, "scripts/advise.py", "--aperture", "10"], capture_output=True, text=True).stdout  # 6 degrees is not
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "22", "--width", "25", "--pointing", "25", "--sidelobes", "4"], capture_output=True, text=True)
     loose = int(out.stdout.split("if the antenna has sidelobes: about ")[1].split(" ")[0])
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "22"], capture_output=True, text=True)
@@ -106,11 +127,11 @@ def test_advise(tmp_path):
 
 # The variants set of the sweep runs and writes its own files next to the methods' ones
 def test_sweep_variants(tmp_path):
-    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "variants", "--types", "narrow_horn", "--nodes", "20", "--seeds", "1", "--step", "6",
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "variants", "--types", "small_horn", "--nodes", "20", "--seeds", "1", "--step", "6",
                         "--out", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     rows = list(csv.DictReader(open(tmp_path / "variants_sweep.csv")))
-    assert len(rows) == 8 * 2 and (tmp_path / "variants_narrow_horn.png").exists()
+    assert len(rows) == 8 * 2 and (tmp_path / "variants_small_horn.png").exists()
 
 
 # export writes the CSV and the .mat of a session into --out, and refuses an unknown session
@@ -129,8 +150,8 @@ def test_advise_page():
     import advise_page
     from backend.advisor import Advisor
     adv = Advisor()
-    page = advise_page.render({"size_cm": "2.14", "freq_ghz": "28"}, adv)  # two wavelengths, a 30 degree beam
-    assert int(page.split("<strong>about ")[1].split(" ")[0]) == adv.advise(30.0)["calibrated"]
+    page = advise_page.render({"size_cm": "1.285", "freq_ghz": "28"}, adv)  # 1.2 wavelengths, a 50 degree beam: no array that wide in the study
+    assert int(page.split("<strong>about ")[1].split(" ")[0]) == adv.advise(60 / (1.285 * 28 / 29.9792458))["calibrated"]
     assert "data:image/png;base64," in page and "Without calibration: not reached" in page and "has sidelobes" not in page
     narrow = advise_page.render({"size_cm": "2.9", "freq_ghz": "28"}, adv)  # a 22 degree beam, as narrow as the arrays of the study
     assert f'If the antenna has sidelobes: about {adv.advise(60 / (2.9 * 28 / 29.9792458))["sidelobes"]["nodes"]} nodes' in narrow
@@ -172,6 +193,10 @@ def test_advise_static(tmp_path):
                       "console.log(JSON.stringify([140, 60, 30, 22, 18, 13].map(h => { const a = advise(D, h, {width: 10, point: 10, sll: 2}, 'RBF');"
                       " return [a.calibrated, a.uncalibrated, a.sidelobes ? a.sidelobes.nodes : null, a.oldDome === null ? null : Math.round(a.oldDome)]; })))")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
+    whole = tmp_path / "page.js"   # everything the browser runs, drawing code included: it must at least parse
+    whole.write_text(page[page.index("<script>") + 8:page.rindex("</script>")])
+    parsed = subprocess.run(["node", "--check", str(whole)], capture_output=True, text=True)
+    assert parsed.returncode == 0, parsed.stderr
     want = []
     for h in (140, 60, 30, 22, 18, 13):
         a = adv.advise(float(h))
@@ -186,19 +211,19 @@ def test_advisor_antenna_measures():
     from backend.advisor import TARGETS, Advisor, far_field_cm
     adv = Advisor()
     assert TARGETS == {"width": 10.0, "point": 10.0, "sll": 2.0}       # beamwidth %, beam direction % of the beamwidth, sidelobe level dB
-    assert adv.arrays == ["array", "array_6x6", "array_5x5", "array_4x4"] and not set(adv.arrays) & set(adv.types)
-    a = adv.advise(30.0)
-    assert 10 <= a["calibrated"] <= 60 and a["sidelobes"] is None      # a 30 degree single beam; no array that wide in the study
+    assert adv.arrays == ["array_12x12", "array_10x10", "array", "array_6x6", "array_5x5", "array_4x4", "array_3x3"]  # narrowest first
+    assert adv.types == ["dish", "horn", "small_horn", "corner_reflector", "patch"]  # the doughnut, the lopsided beams and the fan are no references
+    a = adv.advise(50.0)
+    assert 10 <= a["calibrated"] <= 60 and a["sidelobes"] is None      # a 50 degree single beam; no array that wide in the study
     assert set(a["errors"]) == {"width", "point"} and a["errors"]["width"] <= 10.5 and a["errors"]["point"] <= 10.5  # at the advised count
-    assert adv.advise(140.0)["calibrated"] <= 20 < a["calibrated"]     # a doughnut needs fewer nodes than a beam
-    assert adv.needed("RBF", True, 22.0) <= adv.needed("RBF", True, 22.0, sidelobes=True)        # sidelobes cost nodes
+    assert adv.advise(140.0)["calibrated"] <= a["calibrated"] < adv.advise(26.0)["calibrated"] < adv.advise(13.0)["calibrated"]  # a narrower beam needs more nodes
     assert adv.needed("RBF", True, 26.0, sidelobes=True) < adv.needed("RBF", True, 18.0, sidelobes=True)  # so does a narrower beam
     loose = {"width": 25.0, "point": 25.0, "sll": 4.0}
     assert adv.needed("RBF", True, 22.0, loose, sidelobes=True) < adv.needed("RBF", True, 22.0, sidelobes=True)  # and tighter targets
     assert 20 <= adv.needed("RBF", True, 26.0, sidelobes=True) <= 60   # the 4 x 4 array, 17 dB: the previous dome's 36 nodes measure such sidelobes
     s = adv.advise(22.0)["sidelobes"]
     assert s["nodes"] and set(s["errors"]) == {"width", "point", "sll"} and s["errors"]["sll"] <= 2.1
-    assert adv.advise(13.0)["lower_bound"] and not a["lower_bound"]    # narrower than any single beam in the study
+    assert adv.advise(6.0)["lower_bound"] and not a["lower_bound"]     # narrower than any single beam in the study
     assert far_field_cm(5.0, 28.0) == pytest.approx(46.7, abs=0.1)     # 2 D^2 / wavelength, wavelength 1.07 cm
     few, many = adv.narrowest("RBF", True, 20), adv.narrowest("RBF", True, 100)
     assert many < few and adv.needed("RBF", True, few) <= 20           # more nodes resolve a narrower beam
@@ -219,6 +244,127 @@ def test_show_case(tmp_path):
     assert abs(width - true_width) < 0.25 * true_width and off < 5 and abs(level - true_level) < 3
 
 
+# The same case on more nodes than the previous dome had, drawn on the u-v plane: with 100 evenly spread nodes the
+# beamwidth and the sidelobe level come out closer than a quarter of what the 36 old slots are allowed above
+def test_show_case_more_nodes_on_the_uv_plane(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/show_case.py", "--nodes", "100", "--uv", "--save", str(tmp_path / "case.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "case.png").exists() and "array_4x4 on 100 nodes" in r.stdout
+    value = lambda start: [float(x) for x in re.findall(r"(-?[0-9.]+) (?:deg|dB)", next(line for line in r.stdout.splitlines() if line.startswith(start)))[:3]]
+    (true_width, _, true_level), (width, off, level) = value("True pattern"), value("RBF ")
+    assert abs(width - true_width) < 0.1 * true_width and off < 2 and abs(level - true_level) < 1.5
+
+
+# A direction on the u-v plane: u = sin(theta) cos(phi), v = sin(theta) sin(phi); the top of the dome is the centre and
+# the horizon the unit circle. A beam at theta 30, phi 90 is drawn at u = 0, v = 0.5
+def test_plot_uv_puts_the_beam_where_it_points():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from backend.metrics import hemisphere_grid
+    from backend.plot import plot_uv
+    from backend.synthetic import beam_db
+    gt, gp = hemisphere_grid(2)
+    fig, ax = plt.subplots()
+    mesh = plot_uv(ax, gt, gp, beam_db(gt, gp, 30, 90, 20))
+    xy = mesh.get_coordinates().reshape(-1, 2)[np.argmax(mesh.get_array())]
+    assert list(xy) == pytest.approx([0.0, 0.5], abs=0.02) and ax.get_xlabel().startswith("u") and ax.get_ylabel().startswith("v")
+    plt.close(fig)
+
+
+# Azimuth and elevation as the previous dome's MATLAB code plots them (uv2azel on the dome's u and v): sin(el) = v,
+# tan(az) = u / sqrt(1 - u^2 - v^2), the top of the dome in the centre. MathWorks' own example: u = 0.5, v = 0 is az 30, el 0
+@pytest.mark.parametrize("phi0, az_el", [(0, [30.0, 0.0]), (90, [0.0, 30.0])])
+def test_plot_azel_puts_the_beam_where_it_points(phi0, az_el):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from backend.metrics import hemisphere_grid
+    from backend.plot import plot_azel
+    from backend.synthetic import beam_db
+    gt, gp = hemisphere_grid(2)
+    fig, ax = plt.subplots()
+    mesh = plot_azel(ax, gt, gp, beam_db(gt, gp, 30, phi0, 20))
+    xy = mesh.get_coordinates().reshape(-1, 2)[np.argmax(mesh.get_array())]
+    assert list(xy) == pytest.approx(az_el, abs=1.0) and "Azimuth" in ax.get_xlabel() and "Elevation" in ax.get_ylabel()
+    plt.close(fig)
+
+
+# With measured points the azimuth-elevation plot stops at the outermost node, as the previous dome's plots do
+def test_plot_azel_is_blank_beyond_the_nodes():
+    import matplotlib.pyplot as plt
+    from backend.metrics import hemisphere_grid
+    from backend.plot import plot_azel
+    from backend.synthetic import beam_db
+    gt, gp = hemisphere_grid(2)
+    full = plot_azel(plt.figure().add_subplot(), gt, gp, beam_db(gt, gp))
+    cut = plot_azel(plt.figure().add_subplot(), gt, gp, beam_db(gt, gp), points=(np.array([0.0, 40.0, 60.0]), np.array([0.0, 90.0, 200.0])))
+    assert full.get_coordinates()[..., 1].max() == pytest.approx(90) and cut.get_coordinates()[..., 1].max() == pytest.approx(60)  # highest elevation drawn
+    plt.close("all")
+
+
+def test_plot_uv_is_blank_beyond_the_nodes():
+    import matplotlib.pyplot as plt
+    from backend.metrics import hemisphere_grid
+    from backend.plot import plot_uv
+    from backend.synthetic import beam_db
+    gt, gp = hemisphere_grid(2)
+    full = plot_uv(plt.figure().add_subplot(), gt, gp, beam_db(gt, gp))
+    cut = plot_uv(plt.figure().add_subplot(), gt, gp, beam_db(gt, gp), points=(np.array([0.0, 40.0, 60.0]), np.array([0.0, 90.0, 200.0])))
+    assert full.get_coordinates()[..., 0].max() == pytest.approx(1) and cut.get_coordinates()[..., 0].max() == pytest.approx(np.sin(np.radians(60)))  # largest u drawn
+    plt.close("all")
+
+
+def test_show_case_saves_the_case_for_matlab(tmp_path):
+    from scipy.io import loadmat
+    r = subprocess.run([sys.executable, "scripts/show_case.py", "--mat", str(tmp_path / "case.mat"), "--save", str(tmp_path / "case.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    c = loadmat(tmp_path / "case.mat")
+    assert c["node_theta"].size == 36 and c["rbf_db"].shape == c["theta"].shape
+    assert c["cut_true"].max() == pytest.approx(0, abs=0.1) and c["cut_rbf"].shape == c["cut_cubic"].shape == c["cut_theta"].shape  # the true cut peaks at 0 dB
+
+
+def test_show_case_in_azimuth_and_elevation(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/show_case.py", "--azel", "--save", str(tmp_path / "case.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "case.png").stat().st_size > 10000
+
+
+# The null depth study: a null of 20 dB is filled in a little, a null of 50 dB a lot, and more nodes show a deeper one
+def test_null_depth_study(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/null_depth.py", "--depths", "20", "50", "--nodes", "200", "--seeds", "3", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    found = {(int(x["nodes"]), round(float(x["true_null_db"]), -1)): float(x["found_null_db"]) for x in csv.DictReader(open(tmp_path / "null_depth.csv")) if x["errors"] == "1"}
+    assert -20 < found[(36, -20)] < -12 and -20 < found[(36, -50)] < -13      # the previous dome's positions: nulls stop at about 16 dB
+    assert found[(200, -50)] < found[(36, -50)] - 5 and found[(200, -50)] > -40  # 200 nodes reach about 27 dB, still far from 50
+    assert (tmp_path / "null_depth.png").stat().st_size > 10000
+
+
+# The two explaining figures of the MATLAB switch: the coordinate systems, and MATLAB against our formulas, where
+# every array agrees to a hundredth of a dB
+def test_explaining_figures(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/explain_coordinates.py", "--save", str(tmp_path / "c.png")], capture_output=True, text=True)
+    assert r.returncode == 0 and (tmp_path / "c.png").stat().st_size > 10000, r.stderr
+    r = subprocess.run([sys.executable, "scripts/compare_matlab.py", "--save", str(tmp_path / "m.png")], capture_output=True, text=True)
+    assert r.returncode == 0 and (tmp_path / "m.png").stat().st_size > 10000, r.stderr
+    assert len(re.findall(r" 0\.0\d dB", r.stdout)) == 8
+
+
+# The overview of MATLAB's test antennas lists all fourteen with their gain and writes the figure
+def test_show_reference(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/show_reference.py", "--save", str(tmp_path / "ref.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert len(r.stdout.splitlines()) == 18 and re.search(r"array_4x4 +25\.\d deg +25\.\d deg +17\.0 dBi", r.stdout)  # 26 degrees and 17 dBi, as the textbook says
+    assert (tmp_path / "ref.png").stat().st_size > 10000
+
+
+# The teaching figure for pattern multiplication (element pattern times array factor) is written where asked
+def test_explain_array(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/explain_array.py", str(tmp_path / "array.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "array.png").stat().st_size > 10000
+
+
 # The hub hands the number of samples to the measurement call, which takes it as its second argument (default 10)
 def test_samples_reach_the_nodes(tmp_path, monkeypatch):
     sys.path.insert(0, "scripts")
@@ -229,6 +375,26 @@ def test_samples_reach_the_nodes(tmp_path, monkeypatch):
     args = hub.p.parse_args(["measure", "--samples", "50", "--active", "config/active_example.csv", "--db", str(tmp_path / "s.db"), "--out", str(tmp_path)])
     hub.cmd_measure(args)
     assert seen == [50] and hub.p.parse_args(["measure"]).samples == 10
+
+
+# measure --export writes the session to a file straight after the measurement, CSV unless .mat is asked for, the
+# same file hub.py export would write; without the flag nothing is exported
+def test_measure_can_export_at_once(tmp_path, monkeypatch):
+    sys.path.insert(0, "scripts")
+    sys.argv = ["hub", "sessions", "--db", str(tmp_path / "s.db")]
+    import hub, mqtt_measure
+    positions = load_positions("config/slots_old36.csv")
+    monkeypatch.setattr(mqtt_measure, "run", lambda active, n_samples, broker=None: (synthetic_frame(positions, 30, 45, 20), 7))
+    common = ["--db", str(tmp_path / "s.db"), "--out", str(tmp_path)]
+    active = tmp_path / "active.csv"
+    active.write_text("pogo_id\n" + "\n".join(str(k) for k in positions))
+    hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), *common]))
+    assert not list(tmp_path.glob("session*.csv"))
+    hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), "--export", *common]))
+    rows = list(csv.DictReader(open(tmp_path / "session2.csv")))
+    assert len(rows) == 36 and rows[0]["frame"] == "7" and {"antenna_1_avg", "power_db"} <= set(rows[0])
+    hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), "--export", "mat", *common]))
+    assert (tmp_path / "session3.mat").exists()
 
 
 # The processing walkthrough draws its five figures, and in its example calibration lowers the main-lobe error
@@ -248,5 +414,7 @@ def test_sweep_placement(tmp_path):
     assert r.returncode == 0, r.stderr
     assert all((tmp_path / f).exists() for f in ("placement_layout.png", "placement_position.png", "placement_layout.csv", "placement_position.csv"))
     rows = list(csv.DictReader(open(tmp_path / "placement_position.csv")))
-    err = {(r["position_error_deg"], r["nodes"]): float(r["lobe_mean"]) for r in rows}
-    assert err[("3.0", "40")] > err[("0.0", "40")]  # nodes off their tabled position make the main beam worse
+    err = {(r["position_error_deg"], r["nodes"]): float(r["point_mean"]) for r in rows}
+    assert err[("3.0", "40")] > err[("0.0", "40")]  # nodes off their tabled position move the beam: its direction error grows, in degrees
+    assert {"width_mean", "point_mean", "sll_mean"} <= set(rows[0])  # the antenna measures, not a dB error
+    assert "nodes needed" in r.stdout  # per placement, the count from which the targets are met
