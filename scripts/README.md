@@ -30,7 +30,14 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 | File | Answers |
 |---|---|
 | `sweep_nodes.py` | The sampling study: error of the beamwidth, the beam direction and the sidelobe level against number of nodes per antenna type, for the methods or their variants |
-| `show_case.py` | One test case from measurement to antenna measures, by default the previous dome's 36 positions and a 17 dB array with sidelobes: true and reconstructed pattern side by side with the cut through the peak |
+| `show_case.py` | One test case from measurement to antenna measures, by default the previous dome's 36 positions and a 17 dB array with sidelobes: true and reconstructed pattern side by side with the cut through the peak. `--uv` and `--azel` draw it on the u-v plane or in azimuth and elevation; `--mat` saves the case for MATLAB |
+| `show_case.m` | MATLAB, not Python: the same case drawn by MATLAB, with its own `pattern` and `uv2azel`, from the file `show_case.py --mat` wrote |
+| `reference_patterns.m` | MATLAB, not Python: computes the sixteen test antennas with MATLAB's antenna toolboxes and writes `config/dome_reference_patterns.mat`, the true patterns of every study |
+| `show_reference.py` | Those sixteen antennas side by side, with a table of their beamwidths and gains |
+| `compare_matlab.py` | MATLAB's patterns against our own formulas: the arrays agree to 0.01 dB, the patch is close, the real horn has sidelobes |
+| `null_depth.py` | How deep a null does the dome reconstruct? Null depth found against the true null depth, for the previous dome's positions and 100, 150 and 200 nodes |
+| `explain_coordinates.py` | The teaching figure for the coordinate systems: dome angles, the u-v plane, azimuth-elevation |
+| `explain_array.py` | The teaching figure for pattern multiplication: element pattern times array factor, straight and steered |
 | `sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? And how accurately must their positions be known? Two figures and two CSVs |
 | `explain_processing.py` | The teaching figures of `docs/data_processing.md`: one simulated measurement followed from raw counts to the beamwidth, and the worked numbers |
 | `explain_rbf.py` | The teaching figure of `docs/guide.md`: what RBF and the old cubic draw between the nodes |
