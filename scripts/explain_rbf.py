@@ -27,8 +27,8 @@ a.set_aspect("equal"); a.set_xlabel("degrees from the top, x direction"); a.set_
 b.plot(s, truth, color="black", lw=2, label="True pattern")
 near = np.abs(((ph - 45 + 90) % 180) - 90) < 12  # nodes close to the cut line
 b.scatter(np.where(np.cos(np.radians(ph[near] - 45)) > 0, th[near], -th[near]), np.maximum(vals[near], -40), color="black", zorder=5, s=30, label="Nodes near the cut")
-b.plot(s, np.maximum(cubic_old(th, ph, vals, ct, cp), -40), color="#2a78d6", lw=1.8, label="Old cubic")
-b.plot(s, np.maximum(rbf(th, ph, vals, ct, cp), -40), color="#1baf7a", lw=1.8, label="RBF")
+b.plot(s, np.maximum(cubic_old(th, ph, vals, ct, cp), -40), color="#e4572e", lw=1.8, label="Old cubic")  # the colours of backend.plot.METHOD_STYLE
+b.plot(s, np.maximum(rbf(th, ph, vals, ct, cp), -40), color="#1f6fd1", lw=1.8, label="RBF")
 b.set_ylim(-40, 3); b.set_xlabel("Angle along the cut (degrees, 0 = top of the dome)"); b.set_ylabel("Power relative to the peak (dB)")
 b.set_title("Along the cut", fontsize=10); b.grid(alpha=0.25); b.legend(frameon=False)
 out = Path(sys.argv[1] if len(sys.argv) > 1 else "docs/figures/rbf_explained.png")
