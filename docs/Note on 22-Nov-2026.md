@@ -102,7 +102,7 @@ level within 2 dB:
 | 4×4 array | 26° | 42 |
 | 5×5 array | 21° | 74 |
 | 6×6 array | 17° | 110 |
-| 8×8 array | 13° | 234 |
+| 8×8 array | 12.5° | 234 |
 | 10×10 array | 10° | 184 |
 | Dish | 9° | 346 |
 | 12×12 array | 8° | not reached with 400 |
