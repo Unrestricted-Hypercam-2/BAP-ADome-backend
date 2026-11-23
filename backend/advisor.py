@@ -8,6 +8,7 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from backend.metrics import beamwidth_deg, hemisphere_grid
+from backend.plot import SHOWN
 from backend.synthetic import ANTENNAS, SIDELOBES, UNEVEN
 
 CURVES = "docs/figures/nodes_sweep.csv"
@@ -47,7 +48,7 @@ class Advisor:
     # Load the study's curves once: the error of every measure per (method, antenna type, node count, calibrated or not)
     def __init__(self, curves=CURVES):
         rows = list(csv.DictReader(open(curves)))
-        self.methods = list(dict.fromkeys(r["method"] for r in rows))
+        self.methods = [m for m in dict.fromkeys(r["method"] for r in rows) if m in SHOWN]  # the previous dome's method and ours; the CSV keeps the others
         self.nodes = sorted({int(r["nodes"]) for r in rows})
         self.lookup = {(k, r["method"], r["type"], int(r["nodes"]), r["calibrated"]): float(r[c]) for r in rows for k, c in COLUMN.items()}
         gt, gp = hemisphere_grid(0.5)  # fine enough to tell 20 degrees from 22
@@ -101,20 +102,17 @@ class Advisor:
     # Everything there is to say about one antenna and one set of targets, as a dict the command line and the pages print
     def advise(self, hpbw, targets=TARGETS, method="RBF"):
         lo, hi, _ = self.bracket(hpbw)
-        reach = {m: self.needed(m, True, hpbw, targets) for m in self.methods}
-        best = min((m for m in self.methods if reach[m]), key=lambda m: reach[m], default=None)
-        if not (best and best != method and reach[best] < (reach[method] or np.inf)):
-            best = None
+        calibrated = self.needed(method, True, hpbw, targets)
         sidelobes = None  # the same antenna if its pattern has sidelobes; only for beams as narrow as the arrays of the study
         if self.arrays and hpbw <= 1.15 * self.width[self.arrays[-1]]:
             n = self.needed(method, True, hpbw, targets, True)
             sidelobes = {"nodes": n, "errors": self.errors(method, True, hpbw, n, True), "lower_bound": hpbw < self.width[self.arrays[0]] - 0.5}
         return {"hpbw": hpbw, "targets": targets, "method": method, "lo": lo, "hi": hi, "max_nodes": self.nodes[-1],
-                "calibrated": reach[method], "uncalibrated": self.needed(method, False, hpbw, targets),
-                "errors": self.errors(method, True, hpbw, reach[method]),  # expected error per measure at the advised count
+                "calibrated": calibrated, "uncalibrated": self.needed(method, False, hpbw, targets),
+                "errors": self.errors(method, True, hpbw, calibrated),  # expected error per measure at the advised count
                 "old_dome": self.narrowest(method, True, OLD_DOME_NODES, targets),  # narrowest single beam the previous dome's node count handles
                 "lower_bound": hpbw < self.width[self.types[0]] - 0.5,  # narrower than the narrowest single-beam reference
-                "best": best, "best_nodes": reach[best] if best else None, "sidelobes": sidelobes}
+                "sidelobes": sidelobes}
 
     # The guideline as one figure: nodes needed against beamwidth for the targets, calibrated, one line for single beams
     # and one for arrays with sidelobes; the top axis is the same thing as aperture in wavelengths. mark = (beamwidth, nodes)
