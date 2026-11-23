@@ -216,3 +216,15 @@ def test_pointing_error():
     wide = beam_db(gt, gp, 30, 120, 2)                                    # 90 degrees wide
     bumped = wide + beam_db(gt, gp, 44, 120, 400) / 40 + 1                # +1 dB in a small spot 14 degrees off the axis
     assert peak_error(bumped, wide, gt, gp)[0] > 10 and pointing_error(bumped, wide, gt, gp) < 3
+
+
+# Null depth along a cut: the lowest level between the beam and the first sidelobe, in dB below the peak. A made-up cut
+# that falls 1 dB per degree to a null at 30 degrees and climbs to a sidelobe of -13 dB at 45 has a 30 dB null; the
+# measure finds the sidelobe angle itself, and gives nan for a single beam, which has no sidelobe to end the null
+def test_null_depth():
+    from backend.metrics import first_sidelobe_deg, null_depth
+    cut = lambda theta, phi: np.where(theta <= 30, -theta, np.where(theta <= 45, -30 + (theta - 30) * 17 / 15, -13 - (theta - 45))).astype(float)
+    assert first_sidelobe_deg(cut, 0) == pytest.approx(45, abs=0.3)
+    assert null_depth(cut, 0, 45) == pytest.approx(-30, abs=0.3)
+    assert null_depth(lambda t, p: cut(t, p) + 7, 0, 45) == pytest.approx(-30, abs=0.3)  # relative to the peak, whatever the level
+    assert np.isnan(first_sidelobe_deg(lambda t, p: -t.astype(float), 0))
