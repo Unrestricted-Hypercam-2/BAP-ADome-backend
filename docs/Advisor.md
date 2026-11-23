@@ -53,7 +53,8 @@ interpolation relies on the nodes sitting on rings, which a reconfigurable dome 
 ## Variants tested: smoothing, fitting domain, horizon ring
 
 `python scripts/sweep_nodes.py --set variants` runs the same study for options on the methods, chosen from
-`literature_improvements.md`. Figures `docs/figures/variants_<type>.png`, curves in `variants_sweep.csv`. Nodes
+`literature_improvements.md`. Its figures and curves are not kept in the repository; a run writes them as
+`variants_<type>.png` and `variants_sweep.csv`. Nodes
 needed for 1 dB in the main lobe, calibrated:
 
 | type | RBF | RBF, smoothed | RBF in power | RBF in amplitude | Slepian | Slepian, no ring |
