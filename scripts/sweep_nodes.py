@@ -1,10 +1,12 @@
-# The sampling study: reconstruction error against the number of evenly spread nodes, per antenna type, for the
+# The sampling study: reconstruction error against the number of evenly spread nodes, per antenna type (the patterns
+# come from MATLAB, see backend/synthetic.py), for the
 # candidate methods, with every node carrying a random gain error, with and without relative calibration. The errors
 # are those of the antenna measures: beam direction, beamwidth and sidelobe level. One figure per antenna type and a
 # CSV of every curve, which the advisor reads. E.g.
 #   python scripts/sweep_nodes.py                       # all types
 #   python scripts/sweep_nodes.py --types horn --nodes 20 40 80 --seeds 1
 #   python scripts/sweep_nodes.py --set variants        # the same study for the variants of RBF and Slepian
+#   python scripts/sweep_nodes.py --positions config/slots_old36.csv   # on a real slot table instead of the study's own grid
 import argparse
 import csv
 from functools import partial
@@ -13,15 +15,16 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
+from backend.advisor import reach
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
-from backend.interpolation import cubic_old, lobe_rbf, rbf, slepian
+from backend.interpolation import cubic_old, lobe_rbf, rbf, sh_fit, slepian
 from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, peak_error, pointing_error, rms_error_db, rms_error_lin, sidelobe_level
-from backend.positions import locate
-from backend.plot import METHOD_STYLE
-from backend.synthetic import ANTENNAS, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
+from backend.positions import load_positions, locate
+from backend.plot import METHOD_STYLE, SHOWN
+from backend.synthetic import ANTENNAS, POL_SPLIT, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
 
-SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
+SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
         "rbf": {"RBF": rbf},
         # the building block of the spline: the thin plate we use against the simpler linear and the stiffer cubic one
         "kernels": {"RBF": rbf, "RBF, linear kernel": partial(rbf, kernel="linear"), "RBF, cubic kernel": partial(rbf, kernel="cubic")},  # the chosen method alone: fast, for the placement study
@@ -36,15 +39,17 @@ p = argparse.ArgumentParser()
 p.add_argument("--set", default="methods", choices=list(SETS), help="which candidates to compare")
 p.add_argument("--smooth-db", type=float, default=0.5, help="node error left after calibration, dB; the smoothed variants are matched to it")
 p.add_argument("--types", nargs="*", default=list(ANTENNAS), choices=list(ANTENNAS))
-p.add_argument("--nodes", type=int, nargs="*", default=[10, 15, 20, 30, 40, 60, 80, 120, 160, 200])
+p.add_argument("--nodes", type=int, nargs="*", default=[10, 15, 20, 30, 40, 60, 80, 120, 160, 200, 300, 400])
 p.add_argument("--seeds", type=int, default=2, help="random draws of node errors and noise per direction")
 p.add_argument("--noise", type=float, default=0.3, help="noise per reading, dB")
 p.add_argument("--node-db", type=float, default=2.0, help="std of the gain error per node, dB")
 p.add_argument("--channel-db", type=float, default=0.5, help="std of the extra error per channel, dB")
 p.add_argument("--step", type=float, default=2, help="evaluation grid step, degrees")
 p.add_argument("--theta-max", type=float, default=75, help="outermost slot ring, degrees; errors are scored up to here")
+p.add_argument("--pol-split", type=float, default=POL_SPLIT, help="fraction of the power of the antenna under test that lands on a node's first antenna; an assumption of ours, the default is 0.8")
 p.add_argument("--focus", type=float, default=0, help="fraction of the nodes placed nearest the beam direction; 0 = all evenly spread")
 p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node positions, degrees: where a node sits against where the table says")
+p.add_argument("--positions", help="slot table CSV (pogo_id, theta_deg, phi_deg) to place the nodes on, instead of the study's own 200 evenly spread positions")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 p.add_argument("--replot", action="store_true", help="skip the sweep, redraw the figures from the CSV in --out")
 args = p.parse_args()
@@ -54,6 +59,11 @@ prefix = "nodes" if args.set == "methods" else args.set  # nodes_sweep.csv, node
 
 GT, GP = hemisphere_grid(args.step)
 grid = candidate_grid(200, args.theta_max)
+if args.positions:  # a real slot table: the nodes can only sit where it has a slot, and errors are scored out to its outermost one
+    grid = load_positions(args.positions)
+    args.theta_max = max(t for t, _ in grid.values())
+    print(f"{args.positions}: {len(grid)} positions out to {args.theta_max:.0f} degrees; node counts left out: {[n for n in args.nodes if n > len(grid)]}")
+    args.nodes = [n for n in args.nodes if n <= len(grid)]
 rows = []
 if args.replot:
     rows = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / f"{prefix}_sweep.csv"))]
@@ -66,10 +76,11 @@ for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
         err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "peak", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
-        L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the Slepian fit grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
+        L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the harmonic fits grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
-            chosen = nonuniform_subset(grid, n, t0, p0, args.focus) if args.focus else uniform_subset(grid, n)
-            positions = {k: grid[k] for k in sorted(chosen)}  # where the slot table says the nodes are
+            pool = grid if n <= len(grid) else candidate_grid(n, args.theta_max)  # more nodes than the 200 candidates: that many evenly spread positions of their own
+            chosen = nonuniform_subset(pool, n, t0, p0, args.focus) if args.focus else uniform_subset(pool, n)
+            positions = {k: pool[k] for k in sorted(chosen)}  # where the slot table says the nodes are
             truth = pattern(GT, GP, t0, p0)
             width, lobe = beamwidth_deg(truth, GT, GP), main_lobe(truth, GT, GP)  # the true beamwidth, and where the true main lobe ends
             sidelobes = sidelobe_level(truth, lobe, GT, args.theta_max)           # nan for a pattern without sidelobes
@@ -81,7 +92,7 @@ for name in ([] if args.replot else args.types):
                 node_err, chan_err = draw_node_errors(positions, args.node_db, args.channel_db, seed)
                 pat = lambda t, f: pattern(t, f, t0, p0)
                 real = displaced(positions, args.pos_deg, seed)  # where the nodes really are; the processing keeps using the table
-                frame = synthetic_frame(real, noise_db=args.noise, seed=seed, pattern=pat, node_offsets=node_err, channel_offsets=chan_err)
+                frame = synthetic_frame(real, noise_db=args.noise, seed=seed, pattern=pat, node_offsets=node_err, channel_offsets=chan_err, pol_split=args.pol_split)
                 cal_frame = synthetic_frame(real, noise_db=args.noise, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err,
                                             pol_split=0.5)  # the calibration source is polarised differently from the antenna under test, so the channel error is only partly removed
                 offsets = offsets_from_frame(cal_frame, expected)
@@ -91,7 +102,7 @@ for name in ([] if args.replot else args.types):
                 for m, f in CANDIDATES.items():
                     for cal in (False, True):
                         vals = raw - [offsets[r["pogo_ID"]] for r in located] if cal else raw  # same conversion as the pipeline, on this grid
-                        kw = {"L": L} if m.startswith("Slepian") else {}
+                        kw = {"L": L} if m.startswith("Slepian") or m == "SH fit" else {}
                         if "smoothed" in m:  # the error per node the spline may miss the samples by: small after calibration, the full node error without
                             kw["noise_db"] = args.smooth_db if cal else float(np.hypot(args.node_db, args.smooth_db))
                         est = f(th, ph, vals, GT, GP, **kw)
@@ -118,18 +129,22 @@ if not args.replot:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
 
 # One figure per antenna type: the error of the beamwidth, of the beam direction and, for a type with sidelobes, of the
-# sidelobe level, against the number of nodes. The methods with calibration as solid lines, RBF without as the one dashed line.
-TITLE = {"dipole": "Short dipole, doughnut pattern", "half_wave_dipole": "Half-wave dipole, doughnut pattern", "patch": "Patch antenna, 60 degree beam", "horn": "Horn-like antenna, 30 degree beam",
-         "narrow_horn": "Narrow horn-like antenna, 20 degree beam",
-         "array_4x4": "4 x 4 array, 26 degree beam with sidelobes", "array_5x5": "5 x 5 array, 22 degree beam with sidelobes", "array_6x6": "6 x 6 array, 18 degree beam with sidelobes",
-         "array": "8 x 8 array, 14 degree beam with sidelobes", "fan": "8 x 2 array, fan beam 14 x 50 degrees"}
+# sidelobe level, against the number of nodes. The methods with calibration as solid lines, RBF without as the one dashed
+# line. Of the methods set only those of SHOWN are drawn; the CSV and the tables below keep every method.
+TITLE = {"dipole": "Dipole lying flat, doughnut pattern", "waveguide": "Open waveguide, 121 x 56 degree beam", "vivaldi": "Vivaldi antenna, 74 x 56 degree beam",
+         "patch": "Patch antenna, 58 degree beam", "corner_reflector": "Corner reflector, 50 degree beam", "small_horn": "Small horn, 41 degree beam",
+         "horn": "Horn, 29 degree beam", "dish": "Dish, 9 degree beam", "array_3x3": "3 x 3 array, 35 degree beam with sidelobes",
+         "array_4x4": "4 x 4 array, 26 degree beam with sidelobes", "array_5x5": "5 x 5 array, 21 degree beam with sidelobes", "array_6x6": "6 x 6 array, 17 degree beam with sidelobes",
+         "array": "8 x 8 array, 13 degree beam with sidelobes", "array_10x10": "10 x 10 array, 10 degree beam with sidelobes",
+         "array_12x12": "12 x 12 array, 8 degree beam with sidelobes", "fan": "8 x 2 array, fan beam 13 x 55 degrees"}
 PANELS = [("width", "Error of the half-power beamwidth (%)"), ("point", "Error of the beam direction (degrees)"), ("sll", "Error of the sidelobe level (dB)")]
 for name in args.types:
     sel = lambda m, cal: sorted((r for r in rows if r["type"] == name and r["method"] == m and r["calibrated"] == int(cal)), key=lambda r: r["nodes"])
     panels = [(k, label) for k, label in PANELS if any(np.isfinite(r[f"{k}_mean"]) for r in rows if r["type"] == name)]
     fig, axes = plt.subplots(1, len(panels), figsize=(5.5 * len(panels), 4.2), layout="constrained", squeeze=False)
+    drawn = [m for m in CANDIDATES if m in SHOWN] if args.set == "methods" else list(CANDIDATES)
     for ax, (k, label) in zip(axes[0], panels):
-        for m in CANDIDATES:
+        for m in drawn:
             color, marker = METHOD_STYLE.get(m) or VARIANT_STYLE[m]
             c = sel(m, True)
             ax.plot([r["nodes"] for r in c], [r[f"{k}_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
@@ -139,28 +154,17 @@ for name in args.types:
         ax.set_xlabel("Number of nodes, evenly spread over the dome"); ax.set_xscale("log"); ax.set_xticks(args.nodes); ax.set_xticklabels(args.nodes)
         ax.minorticks_off(); ax.grid(alpha=0.25)
     fig.legend(*axes[0][0].get_legend_handles_labels(), loc="outside lower center", ncol=6, fontsize=9, frameon=False)  # below the panels, clear of the curves
-    fig.suptitle(f"{TITLE.get(name, name)}: error of the antenna measures against number of nodes (with calibration unless stated)", fontsize=11)
+    fig.suptitle(TITLE.get(name, name), fontsize=12)
     fig.savefig(args.out / f"{prefix}_{name}.png", dpi=130); plt.close(fig)
-
-# First node count where a curve of (nodes, error) drops below the target, interpolated over log(nodes) between the two
-# tested counts on either side, as the advisor does: the first tested count alone flips when a curve sits on the target
-def crossing(curve, target):
-    for k, (n, e) in enumerate(curve):
-        if e < target:
-            if k == 0:
-                return n
-            n0, e0 = curve[k - 1]
-            return int(round(np.exp(np.log(n0) + (np.log(n) - np.log(n0)) * (e0 - target) / (e0 - e))))
-    return "-"
-
 
 for key, target, label in (("width_mean", 10.0, "beamwidth within 10 %"), ("point_rel_mean", 10.0, "beam direction within 10 % of the beamwidth"),
                            ("sll_mean", 2.0, "sidelobe level within 2 dB")):
-    print(f"\nnodes needed for {label}, calibrated: where the mean curve crosses the target, interpolated between the tested counts (- = not reached, n/a = no sidelobes):")
+    print(f"\nnodes needed for {label}, calibrated: from where the mean curve stays below the target, interpolated between the tested counts (- = not reached, n/a = no sidelobes):")
     print(f"{'type':12}" + "".join(f"{m:>{max(11, len(m) + 2)}}" for m in CANDIDATES))
     for name in args.types:
         line = f"{name:12}"
         for m in CANDIDATES:
             curve = sorted((r["nodes"], r[key]) for r in rows if r["type"] == name and r["method"] == m and r["calibrated"])
-            line += f"{crossing(curve, target) if np.isfinite([e for _, e in curve]).any() else 'n/a':>{max(11, len(m) + 2)}}"
+            need = reach([n for n, _ in curve], [e for _, e in curve], target) if np.isfinite([e for _, e in curve]).any() else "n/a"
+            line += f"{need or '-':>{max(11, len(m) + 2)}}"
         print(line)
