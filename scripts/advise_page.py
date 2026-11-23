@@ -59,7 +59,7 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 <input type="radio" name="kind" id="kind_array" value="array"{array_checked}><label for="kind_array">Array with sidelobes</label>
 <input type="radio" name="kind" id="kind_single" value="single"{single_checked}><label for="kind_single">Single beam</label>
 </div></fieldset>
-<div><label for="size_cm">Antenna size (aperture width, cm)</label><input id="size_cm" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
+<div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" title="The width of the radiating part (the aperture), not the circuit board" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" name="freq_ghz" inputmode="decimal" value="{freq_ghz}" required></div>
 <div><button type="submit">Advise</button></div>
 <details><summary>More options: the errors you accept, the distance to the nodes, the method</summary><div class="more">
