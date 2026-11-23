@@ -7,6 +7,7 @@
 | `choices.md` | Every choice in the data processing: what we chose, why, the evidence, and what would change it |
 | `guide.md` | The interpolation work explained from the bottom, with figures and commands |
 | `Note on 11-Nov-2026.md` | What changed after the meeting of Monday 9 November: what was asked, what was built, where it is |
+| `Note on 22-Nov-2026.md` | What changed after the meeting of Thursday 19 November: MATLAB test antennas, u-v and azimuth-elevation plots in Python and MATLAB, the study up to 400 nodes, null depth |
 | `interface.md` | The contract between hub, nodes and backend: topics, messages, units, sequence of a frame |
 | `network_setup.md` | The hub as Wi-Fi hotspot for the nodes, Windows and Linux (Tytus) |
 | `method_comparison.md` | How the interpolation methods are compared: scripts, metrics, what each method does wrong |
