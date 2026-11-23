@@ -8,10 +8,11 @@ from backend.geom import sph2cart
 # Colour-bar and axis label of every measured level: dBm once the detector constants are the measured ones
 POWER_LABEL = "Received power (dB; detector curve not yet measured)" if PLACEHOLDER else "Received power (dBm)"
 
-# One colour and marker per method, the same in every chart (colour-blind-safe set, order matches METHODS)
-METHOD_STYLE = {"Old cubic": ("#2a78d6", "o"), "RBF": ("#1baf7a", "^"),
+# One colour and marker per method, the same in every chart; the two that are drawn far apart: orange-red and blue
+METHOD_STYLE = {"Old cubic": ("#e4572e", "o"), "RBF": ("#1f6fd1", "^"),
                 "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"), "Lobe+RBF": ("#e87ba4", "P"),
                 "RBF in dB": ("#7a5cc7", "s")}  # RBF fitted to the dB values, as it was before the root of the amplitude became the default
+SHOWN = ("Old cubic", "RBF")  # the methods the figures draw: the previous dome's and ours; the tables keep all of them
 
 
 # Pattern (or any grid) on the dome as a polar heatmap into a given axis, measured points as white dots; returns the mesh
@@ -24,6 +25,45 @@ def plot_dome(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_
     ax.set_rlim(0, 90)  # radius = theta, so the centre is the top of the dome
     ax.set_rticks([30, 60, 90]); ax.set_yticklabels(["30°", "60°", "90°"])
     ax.set_rlabel_position(200)
+    if title:
+        ax.set_title(title)
+    return mesh
+
+
+# The same pattern on the u-v plane, the usual view for arrays: u = sin(theta) cos(phi), v = sin(theta) sin(phi). The top
+# of the dome is the centre, the horizon the unit circle; a steered beam moves over this plane without changing shape.
+# With measured points the pattern is blank beyond the outermost of them, as in plot_azel
+def plot_uv(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw):
+    uv = lambda t, p: sph2cart(t, p)[:2]
+    if points is not None:
+        inside = grid_theta[:, 0] <= np.max(points[0])  # the grid has one row per theta
+        grid_theta, grid_phi, values = grid_theta[inside], grid_phi[inside], values[inside]
+    mesh = ax.pcolormesh(*uv(grid_theta, grid_phi), values, **{"vmin": -40, "vmax": 0, "shading": "gouraud", **mesh_kw})
+    if points is not None:
+        ax.scatter(*uv(*points), c="white", edgecolor="black", s=25)
+    ax.add_patch(plt.Circle((0, 0), 1, fill=False, color="grey", lw=0.8))  # the horizon
+    ax.set_aspect("equal"); ax.set_xlim(-1.05, 1.05); ax.set_ylim(-1.05, 1.05)
+    ax.set_xlabel("u = sin(theta) cos(phi)"); ax.set_ylabel("v = sin(theta) sin(phi)")
+    if title:
+        ax.set_title(title)
+    return mesh
+
+
+# The same pattern in azimuth and elevation, drawn as the previous dome's MATLAB code does (uv2azel on the dome's u and v):
+# sin(el) = v, tan(az) = u / sqrt(1 - u^2 - v^2). The top of the dome is the centre, az = el = 0. With measured points
+# the pattern is drawn only as far out as the outermost of them and left blank beyond, where it would be a guess
+def plot_azel(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw):
+    def azel(t, p):
+        u, v, w = sph2cart(t, p)
+        return np.degrees(np.arctan2(u, w)), np.degrees(np.arcsin(np.clip(v, -1, 1)))
+    if points is not None:
+        inside = grid_theta[:, 0] <= np.max(points[0])  # the grid has one row per theta
+        grid_theta, grid_phi, values = grid_theta[inside], grid_phi[inside], values[inside]
+    mesh = ax.pcolormesh(*azel(grid_theta, grid_phi), values, **{"vmin": -40, "vmax": 0, "shading": "gouraud", **mesh_kw})
+    if points is not None:
+        ax.scatter(*azel(*points), c="white", edgecolor="black", s=25)
+    ax.set_aspect("equal"); ax.set_xlim(-95, 95); ax.set_ylim(-95, 95); ax.grid(True, lw=0.4)
+    ax.set_xlabel("Azimuth (degrees)"); ax.set_ylabel("Elevation (degrees)")
     if title:
         ax.set_title(title)
     return mesh
@@ -95,25 +135,35 @@ def save_frame(out, path, title, show=False):
 # pattern: the angle is theta along the cut (0 is straight up, negative theta is the phi0 + 180 side), the radius is dB
 # over a 40 dB range. One line per reconstruction, each a callable (q_theta, q_phi) -> dB, drawn only as far out as the
 # outermost node, since beyond it the curve is a guess; measured points within 10 degrees of the plane as dots.
-# `ax` must be a polar axis
+# On a polar axis the cut is drawn around the circle; on ordinary axes it is a graph of power against angle
 def plot_cut(ax, curves, point_theta, point_phi, values_db, phi0, truth=None):
     th, ph, v = (np.asarray(a) for a in (point_theta, point_phi, values_db))
     t_cut = np.arange(-90, 90.001, 1.0)
     q_theta, q_phi = np.abs(t_cut), np.where(t_cut >= 0, phi0, phi0 + 180) % 360
     lines = {name: np.where(q_theta <= th.max(), f(q_theta, q_phi), np.nan) for name, f in curves.items()}
     top = 5 * np.ceil((max(np.nanmax(y) for y in lines.values()) - 1) / 5)  # rim at the next 5 dB step; an overshoot under 1 dB does not add a ring
+    polar = ax.name == "polar"
+    across = np.radians if polar else (lambda d: d)  # where an angle of the cut goes: around the circle, or along the x axis in degrees
     if truth is not None:
-        ax.plot(np.radians(t_cut), np.maximum(truth(q_theta, q_phi), top - 40), "k", lw=2, label="True pattern")
+        ax.plot(across(t_cut), np.maximum(truth(q_theta, q_phi), top - 40), "k", lw=2, label="True pattern")
     for name, y in lines.items():
-        ax.plot(np.radians(t_cut), np.maximum(y, top - 40), color=METHOD_STYLE.get(name, (None,))[0], lw=1.8, label=name)
+        ax.plot(across(t_cut), np.maximum(y, top - 40), color=METHOD_STYLE.get(name, (None,))[0], lw=1.8, label=name)
     near = np.abs(((ph - phi0 + 90) % 180) - 90) < 10
     side = np.where(np.abs(((ph - phi0 + 180) % 360) - 180) < 90, 1, -1)
-    ax.scatter(np.radians(side[near] * th[near]), np.maximum(v[near], top - 40), c="white", edgecolor="black", s=40, zorder=5, label="Measured, near the cut")
+    ax.scatter(across(side[near] * th[near]), np.maximum(v[near], top - 40), c="white", edgecolor="black", s=40, zorder=5, label="Measured, near the cut")
+    where = f"positive towards phi = {phi0:g}°, negative towards phi = {(phi0 + 180) % 360:g}°"
+    if not polar:  # the same cut as an ordinary graph: angle across, power up
+        ax.set_xlim(-90, 90); ax.set_xticks(range(-90, 91, 30)); ax.set_ylim(top - 40, top); ax.grid(alpha=0.25)
+        ax.set_xlabel(f"Angle from the top along the cut (degrees), {where}", fontsize=8); ax.set_ylabel(POWER_LABEL)
+        ax.legend(frameon=False, fontsize=8, loc="upper left", borderaxespad=0.2, handlelength=1.4)  # the corner beside the peak is the empty one
+        return
     ax.set_rlim(top - 40, top)
-    ax.set_rticks(np.arange(top - 40, top + 1, 10)); ax.set_yticklabels([f"{d:g} dB" for d in np.arange(top - 40, top + 1, 10)])
-    ax.set_rlabel_position(112.5)  # dB labels in the empty half, below the horizon
-    ax.set_thetagrids(range(0, 360, 15), [f"{a if a <= 180 else a - 360}°" for a in range(0, 360, 15)])
-    ax.set_xlabel(f"Angle: degrees from the top along the cut, positive towards phi = {phi0:g}°, negative towards phi = {(phi0 + 180) % 360:g}°.\n"
+    ax.set_rticks(np.arange(top - 40, top + 1, 10)); ax.set_yticklabels([f"{d:g}" for d in np.arange(top - 40, top + 1, 10)])  # dB, named under the plot
+    ax.set_theta_zero_location("N"); ax.set_theta_direction(-1)  # the top of the dome at the top, positive angles to the right
+    ax.set_thetamin(-90); ax.set_thetamax(90)  # half a circle: below the horizon nothing is measured
+    ax.set_rlabel_position(-90)  # dB labels along the horizon
+    ax.set_thetagrids(range(-90, 91, 15))
+    ax.set_xlabel(f"Angle: degrees from the top along the cut,\n{where}.\n"
                   + "Radius: " + POWER_LABEL[0].lower() + POWER_LABEL[1:], fontsize=8)
     ax.legend(loc="center left", bbox_to_anchor=(1.12, 0.5), frameon=False)
 
