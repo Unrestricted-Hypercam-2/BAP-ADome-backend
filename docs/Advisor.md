@@ -122,7 +122,11 @@ Antenna size (or beamwidth) and the acceptable errors in; the number of evenly s
 | `python scripts/advise_static.py` | Writes `out/dome_advisor.html`, one self-contained page that needs no Python and can be hosted and opened by link |
 | `python scripts/advise.py --beamwidth 30` | The same on the command line |
 
-The calculation is `backend/advisor.py`, one `Advisor().advise(beamwidth, targets)` call that any interface can use.
+On the pages you first choose the kind of antenna, an array with sidelobes or a single beam, and get one answer for that kind:
+the number of nodes, the errors to expect at that number, and the chart with the antenna marked on the line of its kind.
+
+The calculation is `backend/advisor.py`: `Advisor().answer(beamwidth, targets, sidelobes=True)` for one kind, as the pages use it,
+and `Advisor().advise(beamwidth, targets)` for both at once, as the command line prints it.
 The static page carries the curves inside the file and is checked to give the same node counts.
 
 **How it works.** It reads the study's curves and keeps two families of reference antennas:
