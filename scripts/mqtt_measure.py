@@ -77,8 +77,8 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 		try:
 			topic = int(msg.topic)  # retrieve the specific node's location_ID
 			contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
-			if len(contents) < 5:
-				contents.append([(0, 0), (0, 0)])
+			if len(contents) == 4:  # a node may leave out the two max deviations: they count as 0
+				contents += [["D1", 0], ["D2", 0]]
 			reading = {
 				"pogo_ID": topic,
 				"node_ID": int(contents[1][1]),
