@@ -144,23 +144,28 @@ def test_export(db, tmp_path):
     assert r.returncode != 0 and "no session 9" in r.stderr
 
 
-# The advisor page: the same answer as the command line, a chart, and a plain message instead of a crash on bad input
+# The advisor page: one answer for the chosen kind of antenna (an array with sidelobes unless a single beam is chosen), the
+# same number as backend/advisor.py, the expected errors, a chart, and a plain message instead of a crash on bad input
 def test_advise_page():
     sys.path.insert(0, "scripts")
     import advise_page
     from backend.advisor import Advisor
     adv = Advisor()
-    page = advise_page.render({"size_cm": "1.285", "freq_ghz": "28"}, adv)  # 1.2 wavelengths, a 50 degree beam: no array that wide in the study
-    assert int(page.split("<strong>about ")[1].split(" ")[0]) == adv.advise(60 / (1.285 * 28 / 29.9792458))["calibrated"]
-    assert "data:image/png;base64," in page and "Without calibration: not reached" in page and "has sidelobes" not in page
-    narrow = advise_page.render({"size_cm": "2.9", "freq_ghz": "28"}, adv)  # a 22 degree beam, as narrow as the arrays of the study
-    assert f'If the antenna has sidelobes: about {adv.advise(60 / (2.9 * 28 / 29.9792458))["sidelobes"]["nodes"]} nodes' in narrow
+    hpbw = 60 / (2.9 * 28 / 29.9792458)  # 2.9 cm at 28 GHz: a 22 degree beam
+    array = advise_page.render({"size_cm": "2.9", "freq_ghz": "28"}, adv)
+    assert "For an array with sidelobes, 22 degrees wide" in array and "Sidelobe level off by" in array and 'value="array" checked' in array
+    assert int(array.split("<strong>about ")[1].split(" ")[0]) == adv.answer(hpbw, sidelobes=True)["nodes"]
+    single = advise_page.render({"size_cm": "2.9", "freq_ghz": "28", "kind": "single"}, adv)
+    assert "For a single beam, 22 degrees wide" in single and "Sidelobe level off by" not in single and 'value="single" checked' in single
+    assert int(single.split("<strong>about ")[1].split(" ")[0]) == adv.answer(hpbw)["nodes"]
+    assert "data:image/png;base64," in array and "Without calibration: not reached" in array
     loose = advise_page.render({"size_cm": "2.9", "freq_ghz": "28", "width": "25", "point": "25", "sll": "4"}, adv)
-    assert int(loose.split("<strong>about ")[1].split(" ")[0]) < int(narrow.split("<strong>about ")[1].split(" ")[0])
+    assert int(loose.split("<strong>about ")[1].split(" ")[0]) < int(array.split("<strong>about ")[1].split(" ")[0])
     assert "must be a number" in advise_page.render({"size_cm": "abc"}, adv)
     assert "must be between" in advise_page.render({"width": "-1"}, adv)
-    assert "<script>" not in advise_page.render({"size_cm": "<script>", "method": "<script>"}, adv)  # input is escaped
+    assert "<script>" not in advise_page.render({"size_cm": "<script>", "method": "<script>", "kind": "<script>"}, adv)  # input is escaped
     assert "lower bound" in advise_page.render({"size_cm": "10", "freq_ghz": "28"}, adv)  # a 6 degree beam is outside the study
+    assert "wider than any array" in advise_page.render({"size_cm": "1.285", "freq_ghz": "28"}, adv)  # a 50 degree beam: no array that wide
 
 
 # While the detector constants are placeholders, every verb that converts counts to dB says so; listing sessions does not
@@ -181,7 +186,7 @@ def test_advise_static(tmp_path):
     from backend.advisor import Advisor
     adv = Advisor()
     page = advise_static.build(adv)
-    assert "__DATA__" not in page and "__CORE__" not in page and "function advise(" in page
+    assert "__DATA__" not in page and "__CORE__" not in page and "function answer(" in page and 'id="kind_array"' in page
     d = advise_static.data(adv)
     assert d["methods"] == adv.methods and d["arrays"] == adv.arrays
     assert d["curves"]["width"]["RBF"]["horn"][1][0] == adv.lookup[("width", "RBF", "horn", adv.nodes[0], "1")]
@@ -190,17 +195,19 @@ def test_advise_static(tmp_path):
         pytest.skip("no JavaScript engine on this computer")
     script = tmp_path / "check.js"
     script.write_text(f"const D = {json.dumps(d)};{advise_static.CORE_JS}"
-                      "console.log(JSON.stringify([140, 60, 30, 22, 18, 13].map(h => { const a = advise(D, h, {width: 10, point: 10, sll: 2}, 'RBF');"
-                      " return [a.calibrated, a.uncalibrated, a.sidelobes ? a.sidelobes.nodes : null, a.oldDome === null ? null : Math.round(a.oldDome)]; })))")
+                      "const T = {width: 10, point: 10, sll: 2}; console.log(JSON.stringify([140, 60, 30, 22, 18, 13, 6].flatMap(h => [false, true].map(s => {"
+                      " const a = answer(D, h, T, 'RBF', s), o = narrowest(D, 'RBF', D.oldDomeNodes, T, s);"
+                      " return [a.nodes, a.uncalibrated, a.narrower, a.wider, a.errors ? Math.round(1000 * a.errors.width) : null, o === null ? null : Math.round(o)]; }))))")
     got = json.loads(subprocess.run(["node", str(script)], capture_output=True, text=True, check=True).stdout)
     whole = tmp_path / "page.js"   # everything the browser runs, drawing code included: it must at least parse
     whole.write_text(page[page.index("<script>") + 8:page.rindex("</script>")])
     parsed = subprocess.run(["node", "--check", str(whole)], capture_output=True, text=True)
     assert parsed.returncode == 0, parsed.stderr
     want = []
-    for h in (140, 60, 30, 22, 18, 13):
-        a = adv.advise(float(h))
-        want.append([a["calibrated"], a["uncalibrated"], a["sidelobes"]["nodes"] if a["sidelobes"] else None, None if a["old_dome"] is None else round(a["old_dome"])])
+    for h in (140, 60, 30, 22, 18, 13, 6):
+        for sidelobes in (False, True):
+            a, o = adv.answer(float(h), sidelobes=sidelobes), adv.narrowest("RBF", True, 41, sidelobes=sidelobes)
+            want.append([a["nodes"], a["uncalibrated"], bool(a["narrower"]), bool(a["wider"]), round(1000 * a["errors"]["width"]) if a["errors"] else None, None if o is None else round(o)])
     assert got == want
 
 
@@ -229,6 +236,9 @@ def test_advisor_antenna_measures():
     assert many < few and adv.needed("RBF", True, few) <= 20           # more nodes resolve a narrower beam
     assert adv.narrowest("RBF", True, 200, sidelobes=True) < adv.narrowest("RBF", True, 60, sidelobes=True)
     assert adv.narrowest("RBF", True, 15, sidelobes=True) is None      # too few nodes for even the widest array of the study
+    array, single = adv.answer(22.0, sidelobes=True), adv.answer(22.0)  # the pages' answer for one kind of antenna
+    assert array["nodes"] == adv.needed("RBF", True, 22.0, sidelobes=True) and set(array["errors"]) == {"width", "point", "sll"} and set(single["errors"]) == {"width", "point"}
+    assert adv.answer(6.0, sidelobes=True)["narrower"] and adv.answer(50.0, sidelobes=True)["wider"] and not (array["narrower"] or array["wider"])
 
 
 # The test case of the previous dome: its 36 node positions measure a 17 dB array with sidelobes. The script prints the
