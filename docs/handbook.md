@@ -138,9 +138,10 @@ many nodes to use.
 python scripts/advise_page.py
 ```
 
-A page opens at `http://localhost:8050`. Fill in the antenna size, the frequency, the acceptable errors (beamwidth, beam direction, sidelobe level) and the
-distance from the antenna to the nodes. You get the number of nodes in large type, a few lines of explanation, and
-the guideline chart with your antenna marked on it. Stop it with Ctrl+C.
+A page opens at `http://localhost:8050`. Choose the kind of antenna (an array with sidelobes, or a single beam) and fill in its size and the frequency. The
+acceptable errors (beamwidth, beam direction, sidelobe level), the distance to the nodes and the method are under
+"More options". You get the number of nodes in large type, the errors to expect at that number, and the guideline
+chart with your antenna marked on the line of its kind; the other kind is drawn in grey for comparison. Stop it with Ctrl+C.
 
 **In the terminal:**
 
