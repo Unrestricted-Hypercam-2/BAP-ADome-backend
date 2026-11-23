@@ -2,34 +2,64 @@
 
 ## The sampling study
 
-`scripts/sweep_nodes.py`: seven antenna types (short dipole doughnut, half-wave dipole, microstrip patch, horn-like cos^20 of 30 degrees,
-narrow horn-like cos^45 of 20 degrees, 8x8 array with sidelobes, 8x2 fan beam), nodes from 10 to 200 spread evenly to 75 degrees, every node with a 2 dB gain error
-and 0.5 dB per channel, with and without relative calibration, four candidate methods, six beam directions, five
-random draws of the node errors per direction (30 cases per point). Figures `docs/figures/nodes_<type>.png`, every curve in `docs/figures/nodes_sweep.csv`.
+`scripts/sweep_nodes.py`, rerun in the week of 16 November 2026 on antennas computed by MATLAB
+(`scripts/reference_patterns.m`, see `Note on 22-Nov-2026.md`).
 
-Nodes needed for the main lobe (truth within 20 dB of its peak) to be right to 1 dB RMS, calibrated:
+- **Antennas:** sixteen, at 28 GHz. Single antennas: dipole, open waveguide, Vivaldi, patch, corner reflector, small
+  horn, horn, dish. Arrays at half a wavelength: 3×3, 4×4, 5×5, 6×6, 8×8, 10×10, 12×12, and an 8×2 fan beam.
+- **Nodes:** 10 to 400, spread evenly down to 75 degrees from the top.
+- **Errors:** every node has a 2 dB gain error and 0.5 dB per channel, 0.3 dB noise per reading; with and without
+  calibration.
+- **Cases:** six beam directions, two random draws each, so 12 cases per point.
+- **What is graded:** the antenna measures read from the reconstructed pattern. Targets: beamwidth within 10 %, beam
+  direction within 10 % of the beamwidth, and for an antenna with sidelobes the sidelobe level within 2 dB.
 
-| type | Old cubic | RBF | Slepian | Lobe+RBF |
-|---|---|---|---|---|
-| dipole (short) | - | 10 | 103 | 20 |
-| half-wave dipole | - | 11 | 101 | 26 |
-| patch | 108 | 17 | 80 | 28 |
-| horn | 40 | 30 | 72 | 10 |
-| narrow horn (20 deg) | 62 | 53 | 163 | 35 |
-| array (13 deg, sidelobes) | - | - | - | - |
-| fan (13 x 50 deg) | - | - | - | - |
+Figures `docs/figures/nodes_<type>.png`, every curve (all six methods) in `docs/figures/nodes_sweep.csv`.
 
-The numbers are where the mean error curve crosses 1 dB, interpolated between the tested node counts. Close to the target the answer is not sharp: at 30 nodes the horn's error is 1.00 dB with a spread of 0.14 dB over beam directions and random draws, so read every number as "about".
+Nodes needed to meet all targets, calibrated:
 
-What it says: smooth antennas need few nodes, 10 to 30 with RBF; the old cubic needs several times more; the Slepian
-fit needs more nodes than RBF everywhere; Lobe+RBF wins only where the antenna is a lobe. Arrays with sidelobes are
-not resolved by any method at any count up to 200: the main lobe stays 3 to 4 dB off because the sidelobe structure
-falls between nodes, although the beam direction is found within 2 degrees from about 120 nodes. Calibration is
-worth about 1 dB on every smooth antenna: uncalibrated, RBF stays near 1.6 dB and no method gets below 1 dB, regardless of node count.
+| Antenna | Beamwidth | Old cubic | RBF |
+|---|---|---|---|
+| Dipole (doughnut) | 137° | - | 10 |
+| Open waveguide | 80° | - | - |
+| Vivaldi | 70° | - | 19 |
+| Patch | 59° | - | 10 |
+| Corner reflector | 50° | 112 | 17 |
+| Small horn | 41° | 104 | 20 |
+| 3×3 array | 35° | 126 | 20 |
+| Horn | 29° | 67 | 31 |
+| 4×4 array | 26° | 143 | 42 |
+| 8×2 fan beam | 26° | 374 | 181 |
+| 5×5 array | 20° | 264 | 74 |
+| 6×6 array | 17° | 350 | 110 |
+| 8×8 array | 12° | 300 | 234 |
+| 10×10 array | 10° | - | 184 |
+| Dish | 9° | 331 | 346 |
+| 12×12 array | 8° | - | - |
 
-Caveats: the dipole's "peak direction" is meaningless (a ring maximum); both horns are cos^n patterns, which is
-Lobe+RBF's own model, so its numbers there are a best case; the slot grid is synthetic, the real one from subgroup 1
-goes in `config/` and the sweep reruns on it.
+"-" means not reached with up to 400 nodes. The numbers are where the mean error curve stays below the target,
+interpolated between the tested node counts, so read every number as "about".
+
+What it says:
+
+- **RBF needs three to six times fewer nodes than the old cubic** for every beam of 17° and wider.
+- **The narrower the beam, the more nodes.** Rule of thumb for RBF: nodes ≈ 31 000 / beamwidth², beamwidth in degrees.
+  The node spacing is then about 0.7 × the beamwidth.
+- **Arrays with sidelobes are now resolved,** given enough nodes: 42 for the 4×4 array, about 200 for 10° to 13°.
+- **Calibration is necessary.** Without it RBF reaches the targets for no antenna, at any node count up to 400.
+- **Null depth is a separate limit:** with 36 nodes a null is shown no deeper than about −16 dB, with 200 nodes
+  about −27 dB (`scripts/null_depth.py`). The advisor does not grade it.
+
+Caveats:
+
+- The dipole, the open waveguide, the Vivaldi and the fan beam have uneven beams; one beamwidth says little about
+  them, so they are studied but not used as references by the advisor.
+- Above 200 nodes the beamwidth error of wide beams rises again (patch: 6 % at 200 nodes, 10 % at 400), because RBF
+  passes exactly through every node and keeps each node's leftover error. This is why the open waveguide never meets
+  the 10 % target.
+- Between 29° and 9° the single-beam references are the horn and the dish only, and the dish has a high level
+  outside its beam. Single-beam advice in that range is the weakest part.
+- The node grid is synthetic; the real one from subgroup 1 goes in `config/` and the sweep reruns on it.
 
 ## What the 2021 dome paper adds
 
@@ -40,7 +70,7 @@ previous dome. Four points from it are now in the advisor.
   varying number of points and graded on the reconstruction. Our study is that method, extended to several antenna
   types, node errors and calibration.
 - It grades a reconstruction on antenna parameters: the beamwidth and the pointing angle of the beam. The advisor
-  now reports both, in degrees, at the advised node count, next to the RMS error.
+  now reports both at the advised node count.
 - The previous dome had 41 nodes, at 53 cm from the antenna. The advisor says which beams 41 nodes can handle, the
   chart marks that level, and `advise.py --nodes N` answers the reverse question for any N.
 - At 53 cm the antenna must be small enough to be in its far field: by the usual rule 2 D^2 / wavelength, at most
@@ -51,6 +81,8 @@ The paper also interpolates the values in dB "for the best results", which match
 interpolation relies on the nodes sitting on rings, which a reconfigurable dome cannot assume.
 
 ## Variants tested: smoothing, fitting domain, horizon ring
+
+*From the earlier study on our own formula antennas (up to 200 nodes, target 1 dB in the main lobe); not rerun on the MATLAB antennas.*
 
 `python scripts/sweep_nodes.py --set variants` runs the same study for options on the methods, chosen from
 `literature_improvements.md`. Its figures and curves are not kept in the repository; a run writes them as
@@ -82,34 +114,60 @@ needed for 1 dB in the main lobe, calibrated:
 
 ## The advisor
 
-As a page: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser. Antenna size (aperture width), frequency and acceptable
-error in; the number of nodes, the caveats and the guideline chart with the antenna marked out. It runs on the hub
-laptop without internet. The calculation is `backend/advisor.py`, one `Advisor().advise(beamwidth, error)` call that
-any other interface can use. For people without the repo, `python scripts/advise_static.py` writes the same advisor as one self-contained page:
-the curves are inside the file and the calculation runs in the browser, checked to give the same node counts as
-`backend/advisor.py`. That file can be hosted anywhere and opened by link. The same on the command line:
+Antenna size (or beamwidth) and the acceptable errors in; the number of evenly spread nodes out. Three ways to use it:
 
-The guideline in one figure, for a single-beam antenna with calibration, drawn by
-`python scripts/advise.py --chart docs/figures/guideline.png`:
+| Command | What it is |
+|---|---|
+| `python scripts/advise_page.py` | A page in the browser, http://localhost:8050; runs on the hub laptop without internet |
+| `python scripts/advise_static.py` | Writes `out/dome_advisor.html`, one self-contained page that needs no Python and can be hosted and opened by link |
+| `python scripts/advise.py --beamwidth 30` | The same on the command line |
+
+The calculation is `backend/advisor.py`, one `Advisor().advise(beamwidth, targets)` call that any interface can use.
+The static page carries the curves inside the file and is checked to give the same node counts.
+
+**How it works.** It reads the study's curves and keeps two families of reference antennas:
+
+- single beams: patch, corner reflector, small horn, horn, dish (59° down to 9°);
+- arrays with sidelobes: 3×3 up to 12×12 (35° down to 8°).
+
+For a given beamwidth it takes the two references that bracket it, interpolates their error-against-nodes curves, and
+reports the smallest node count from which every target is met, calibrated and uncalibrated. For a beam as narrow as
+the arrays it also gives the answer "if the antenna has sidelobes". `--aperture` in wavelengths, or `--size-cm` with
+`--freq-ghz`, converts to beamwidth with the textbook 60 / aperture rule. The method is RBF; the old cubic can be
+chosen for comparison. The advice holds for evenly spread nodes.
+
+**Examples** (RBF, calibrated, default targets):
+
+| Antenna | Single beam | With sidelobes |
+|---|---|---|
+| 30° beam | about 30 nodes | about 30 nodes |
+| 20° beam | about 173 nodes | about 78 nodes |
+| 4 cm at 28 GHz (16° beam) | about 242 nodes | about 115 nodes |
+| 13° beam | about 319 nodes | about 222 nodes |
+
+The single-beam counts below 29° rest on the dish and are probably too high; for an array, read the right column.
+
+**The reverse question,** `python scripts/advise.py --nodes N`: the narrowest beam N nodes can handle.
+
+| Nodes | Single beam down to | Array with sidelobes down to |
+|---|---|---|
+| 41 (previous dome) | 28° | 26° |
+| 100 | 22° | 18° |
+| 200 | 17° | 14° |
+| 400 | 9° | 9° |
+
+The guideline in one figure, drawn by `python scripts/advise.py --chart docs/figures/guideline.png`:
 
 ![nodes needed against beamwidth](figures/guideline.png)
 
-Read it from the antenna size on the top axis or the beamwidth on the bottom axis, up to the line of the error you
-accept, across to the number of nodes. It covers 20 to 145 degrees. Narrower beams and antennas with sidelobes are
-outside it: the study could not resolve them with up to 200 nodes.
-
-`python scripts/advise.py --beamwidth 30` answers "how many nodes": it reads the sweep's curves, picks the two
-reference antenna types that bracket the beamwidth, interpolates their error-against-nodes curves, and reports the
-smallest node count below the target, calibrated and uncalibrated. `--aperture` in wavelengths, or `--size-cm` with
-`--freq-ghz`, converts to beamwidth with the textbook 60 / aperture rule. Only the sidelobe-free types are used as
-references, since a beamwidth says nothing about sidelobes; for narrow beams the array's result is printed
-separately. It also names the method that needs the fewest nodes, and states that the advice holds for evenly
-spread nodes. For a 30-degree beam at 1 dB: about 30 nodes with RBF, not reachable
-uncalibrated. For a 20-degree beam: about 50. For a 13-degree array: not reachable up to 200 nodes, as the study found. Rerunning the sweep on the
-real slot table updates the advice.
+Read it from the antenna size on the top axis or the beamwidth on the bottom axis, up to the line for a single beam
+or an array, across to the number of nodes. It covers 8 to 59 degrees. Rerunning the sweep on the real node table
+updates the advice.
 
 
 ## Where to put the nodes: evenly, or around the beam?
+
+*From the earlier study on our own formula antennas (cos^n horns, up to 200 nodes, target 1 dB in the main lobe); not rerun on the MATLAB antennas. The "array with sidelobes" row is the 8×8 array.*
 
 The supervisors asked for a guideline on the distribution as well as the number. `scripts/sweep_placement.py` runs
 the study again with part of the nodes placed nearest the beam direction and the rest spread evenly over what is
@@ -180,6 +238,8 @@ Reproduce both: `python scripts/sweep_placement.py`, about a minute. Curves in
 `docs/figures/placement_layout.csv` and `placement_position.csv`.
 
 ## The building block of the spline: thin plate, linear or cubic
+
+*From the earlier study on our own formula antennas (cos^n horns, up to 200 nodes, target 1 dB in the main lobe); not rerun on the MATLAB antennas. The "array with sidelobes" row is the 8×8 array.*
 
 A study of a similar problem in acoustics (Ackermann et al., 2021, in `literature_interpolation.md`) found that the
 simplest spline did best. `python scripts/sweep_nodes.py --set kernels` runs our study with three building blocks.
