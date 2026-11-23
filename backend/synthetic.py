@@ -1,5 +1,7 @@
-# Synthetic data for testing without hardware: beam shapes (cos^n, Airy), frames in the hub's format from any pattern,
-# and synthetic slot layouts for the node-count sweeps.
+# Synthetic data for testing without hardware: the test antennas (ANTENNAS, patterns computed by MATLAB; FORMULAS, our
+# own formulas beside them), frames in the hub's format from any pattern, and synthetic slot layouts for the node-count sweeps.
+from pathlib import Path
+
 import numpy as np
 from scipy.special import j1
 
@@ -78,23 +80,26 @@ def patch_db(theta, phi, theta0=0, phi0=0, w=0.5, l=0.49):
     return np.maximum(10 * np.log10(lin + 1e-12), FLOOR_DB)
 
 
-# The antenna types of the sampling study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB:
-# a short and a half-wave dipole doughnut (axis horizontal at phi0), a microstrip patch, a horn-like cos^n beam of 30
-# degrees and a narrow one of 20 degrees (no sidelobes), square arrays with sidelobes from 4 x 4 to 8 x 8 elements, and
-# a fan beam from an 8 x 2 array like the old-dome BBox
-ANTENNAS = {
+# Our own formulas for the antenna types, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB. The study takes its
+# patterns from MATLAB (ANTENNAS, at the end of this file); these stay as a second implementation: the arrays are checked
+# against MATLAB in the tests, and they stand in for an array steered to a direction MATLAB did not compute
+FORMULAS = {
     "dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0),
     "half_wave_dipole": lambda t, p, t0, p0: dipole_db(t, p, 90, p0, half_wave=True),
     "patch": lambda t, p, t0, p0: patch_db(t, p, t0, p0),
     "horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 20),
     "narrow_horn": lambda t, p, t0, p0: beam_db(t, p, t0, p0, 45),
-    "array_4x4": lambda t, p, t0, p0: array_db(t, p, t0, p0, 4, 4),  # 17 dB gain, 26 degree beam
-    "array_5x5": lambda t, p, t0, p0: array_db(t, p, t0, p0, 5, 5),  # 19 dB, 22 degrees
-    "array_6x6": lambda t, p, t0, p0: array_db(t, p, t0, p0, 6, 6),  # 21 dB, 18 degrees
-    "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),      # 23 dB, 14 degrees
+    "array_3x3": lambda t, p, t0, p0: array_db(t, p, t0, p0, 3, 3),  # 14.5 dB gain, 35 degree beam
+    "array_4x4": lambda t, p, t0, p0: array_db(t, p, t0, p0, 4, 4),  # 17 dB, 26 degrees
+    "array_5x5": lambda t, p, t0, p0: array_db(t, p, t0, p0, 5, 5),  # 19 dB, 21 degrees
+    "array_6x6": lambda t, p, t0, p0: array_db(t, p, t0, p0, 6, 6),  # 20.5 dB, 17 degrees
+    "array": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 8),      # 23 dB, 13 degrees
+    "array_10x10": lambda t, p, t0, p0: array_db(t, p, t0, p0, 10, 10),  # 25 dB, 10 degrees
+    "array_12x12": lambda t, p, t0, p0: array_db(t, p, t0, p0, 12, 12),  # 26.5 dB, 8 degrees
     "fan": lambda t, p, t0, p0: array_db(t, p, t0, p0, 8, 2),
 }
-SIDELOBES = ("array_4x4", "array_5x5", "array_6x6", "array", "fan")  # the types whose pattern has sidelobes; the others are a single beam or a doughnut
+SIDELOBES = ("array_3x3", "array_4x4", "array_5x5", "array_6x6", "array", "array_10x10", "array_12x12", "fan")  # the arrays: a beam with a regular set of sidelobes; the others are a single beam or a doughnut
+UNEVEN = ("dipole", "waveguide", "vivaldi", "fan")  # much wider in one plane than in the other, so one beamwidth says little: studied, but no reference for the guideline
 
 
 # Random detector errors for a slot table: one gain error per node (what calibration removes) and a smaller one per
@@ -186,3 +191,62 @@ def nonuniform_subset(positions, k, theta0, phi0, dense_fraction=0.6):
     dense = [ids[i] for i in np.argsort(dist)[: int(round(dense_fraction * k))]]
     rest = {p: positions[p] for p in ids if p not in dense}
     return set(dense) | uniform_subset(rest, k - len(dense))
+
+
+# The test antennas computed by MATLAB's antenna toolboxes (scripts/reference_patterns.m): a truth we did not write
+# ourselves. {name: pattern}, each (theta, phi, theta0, phi0) -> dB relative to its peak like the entries of ANTENNAS,
+# read from the file's azimuth-elevation tables by linear interpolation. An array is steered electronically, so it only
+# has the beam directions MATLAB computed; the other antennas are turned to (theta0, phi0)
+def reference_patterns(path="config/dome_reference_patterns.mat"):
+    from scipy.interpolate import RegularGridInterpolator
+    from scipy.io import loadmat
+    mat = loadmat(path)
+    az, el = mat["az"].ravel().astype(float), mat["el"].ravel().astype(float)
+    directions = [tuple(d) for d in mat["directions"]]
+    along_x = ("horn", "small_horn", "waveguide", "vivaldi", "dipole")  # MATLAB draws these along x (the dipole along z): turned so that they point at the top
+
+    def table(values):  # rows are elevation, columns azimuth
+        return RegularGridInterpolator((el, az), np.maximum(values - values.max(), FLOOR_DB).astype(float))
+
+    def read(tab, theta, phi, turn=False):
+        x, y, z = sph2cart(theta, phi)
+        if turn:
+            x, z = z, -x  # the dome's z axis is the antenna's x axis
+        return tab((np.degrees(np.arcsin(np.clip(z, -1, 1))), np.degrees(np.arctan2(y, x))))
+
+    def array(key):
+        tabs = {d: table(mat[key][:, :, i]) for i, d in enumerate(directions)}
+        def pattern(theta, phi, theta0=0, phi0=0):
+            if (theta0, phi0) not in tabs:
+                raise ValueError(f"{key} was not computed for the beam at theta {theta0}, phi {phi0}; add it to scripts/reference_patterns.m")
+            return read(tabs[(theta0, phi0)], theta, phi)
+        return pattern
+
+    def single(key):
+        tab = table(mat[key])
+        return lambda theta, phi, theta0=0, phi0=0: read(tab, *_local_angles(theta, phi, theta0, phi0), turn=key in along_x)
+
+    return {k: (array if mat[k].ndim == 3 else single)(k) for k in mat if not k.startswith("__") and k not in ("fc", "az", "el", "directions")}
+
+
+# The antenna types of the study, each (theta, phi, theta0, phi0) -> dB with the peak at 0 dB, all computed by MATLAB:
+# a dipole lying flat (doughnut), an open waveguide, a Vivaldi, a patch, a corner reflector, a small horn and a horn, a
+# dish, square arrays from 3 x 3 to 12 x 12 elements and a fan beam from an 8 x 2 array. Widest first, then the arrays
+def _study_antennas():
+    ref = reference_patterns(Path(__file__).parent.parent / "config" / "dome_reference_patterns.mat")
+
+    def array(name):  # MATLAB's table where it has the beam direction, our formula (the same to 0.1 dB) elsewhere
+        def pattern(t, p, t0=0, p0=0):
+            try:
+                return ref[name](t, p, t0, p0)
+            except ValueError:
+                return FORMULAS[name](t, p, t0, p0)
+        return pattern
+
+    out = {"dipole": lambda t, p, t0=0, p0=0: ref["dipole"](t, np.asarray(p, dtype=float) - p0)}  # stays flat, turned about the vertical only
+    out.update({n: ref[n] for n in ("waveguide", "vivaldi", "patch", "corner_reflector", "small_horn", "horn", "dish")})
+    out.update({n: array(n) for n in SIDELOBES})
+    return out
+
+
+ANTENNAS = _study_antennas()
