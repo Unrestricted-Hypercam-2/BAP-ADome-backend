@@ -129,7 +129,7 @@ by using the `python scripts/hub.py find-nodes` command.
 
 ## 5. The Dome Advisor
 
-This is the tool the supervisors asked for. You give it the antenna and the error you accept, and it tells you how
+This is the tool the supervisors asked for. You give it the antenna and the errors you accept, and it tells you how
 many nodes to use.
 
 **In the browser:**
@@ -138,7 +138,7 @@ many nodes to use.
 python scripts/advise_page.py
 ```
 
-A page opens at `http://localhost:8050`. Fill in the antenna size, the frequency, the acceptable error and the
+A page opens at `http://localhost:8050`. Fill in the antenna size, the frequency, the acceptable errors (beamwidth, beam direction, sidelobe level) and the
 distance from the antenna to the nodes. You get the number of nodes in large type, a few lines of explanation, and
 the guideline chart with your antenna marked on it. Stop it with Ctrl+C.
 
@@ -148,11 +148,13 @@ the guideline chart with your antenna marked on it. Stop it with Ctrl+C.
 python scripts/advise.py --size-cm 3 --freq-ghz 28
 ```
 
-For a 3 cm antenna at 28 GHz and 1 dB error this prints: about 50 evenly spread nodes with calibration, not
-reachable without. It adds how far off the beam direction and the beamwidth will be at that number.
+For a 3 cm antenna at 28 GHz this prints: about 137 evenly spread nodes with calibration for a single beam, about 68
+if the antenna is an array with sidelobes, and not reachable without calibration. It adds how far off the beamwidth,
+the beam direction and the sidelobe level will be at that number. The default targets are: beamwidth within 10 %,
+beam direction within 10 % of the beamwidth, sidelobe level within 2 dB.
 
 **How the answer is computed.** The antenna size is the aperture width: the width of the radiating part, for an
-array the full width of the row of elements, not the circuit board. Example: 3 cm at 28 GHz, 1 dB error.
+array the full width of the row of elements, not the circuit board. Example: 3 cm at 28 GHz, an array.
 
 | Step | Formula | Example |
 |---|---|---|
@@ -160,14 +162,15 @@ array the full width of the row of elements, not the circuit board. Example: 3 c
 | 2. Size in wavelengths | size / wavelength | 3 / 1.07 = 2.8 |
 | 3. Beamwidth | 60 degrees / size in wavelengths, at most 180 | 60 / 2.8 = 21 degrees |
 | 4. Far-field distance | 2 x size x size / wavelength | 2 x 9 / 1.07 = 17 cm |
-| 5. Number of nodes | read from the sampling study, see below | about 50 |
+| 5. Number of nodes | read from the sampling study, see below | about 68 |
 
 Step 3 is the textbook rule that the beamwidth in radians is about the wavelength divided by the aperture width;
 one radian is 57 degrees, and 60 is the rounded value for a real antenna. It is good to about 15 percent, so give
 the measured beamwidth with `--beamwidth` if you know it. Step 4 is a check: if the nodes are closer to the antenna
 than this distance, the page warns that the dome does not see the far-field pattern. Step 5 takes the two test
-antennas of the study whose beamwidths lie on either side (here the 20 and the 30 degree horn), blends their curves
-of error against number of nodes, and reads off the first number of nodes where the error drops below the target.
+antennas of the study whose beamwidths lie on either side (here the 5×5 and the 4×4 array, 20 and 26 degrees), blends
+their curves of error against number of nodes, and reads off the number of nodes from which every error stays below
+its target. The test antennas are computed by MATLAB; single beams and arrays with sidelobes are two separate sets.
 
 **The other way round.** If the number of nodes is fixed, ask what they can measure:
 
@@ -175,15 +178,15 @@ of error against number of nodes, and reads off the first number of nodes where 
 python scripts/advise.py --nodes 41 --freq-ghz 28
 ```
 
-With the 41 nodes of the previous dome: single beams down to about 24 degrees wide, which is an antenna of about
-2.7 cm at 28 GHz.
+With the 41 nodes of the previous dome: single beams down to about 28 degrees wide, which is an antenna of about
+2.3 cm at 28 GHz, and arrays with sidelobes down to about 26 degrees.
 
 **As a file to share.** `python scripts/advise_static.py` writes `out/dome_advisor.html`. That one file works on
 any computer by double-clicking it. Nothing has to be installed, and it can be put on any web host.
 
 **What the advisor warns about.** Two things. An antenna that is too large for the dome is not in its far field,
-and more nodes do not fix that. At 53 cm and 28 GHz the limit is 5.3 cm. And an antenna with sidelobes, such as an
-array, is beyond what the dome resolved in our study, even with 200 nodes.
+and more nodes do not fix that. At 53 cm and 28 GHz the limit is 5.3 cm. And a beam narrower than the narrowest test antenna (8 to 9 degrees)
+is outside the study: the answer is then a lower bound. The advisor does not grade null depth; see `Note on 22-Nov-2026.md`.
 
 ## 6. The experiments
 
