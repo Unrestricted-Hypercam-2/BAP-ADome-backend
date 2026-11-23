@@ -8,7 +8,7 @@ import numpy as np
 from matplotlib.figure import Figure
 
 from backend.metrics import beamwidth_deg, hemisphere_grid
-from backend.synthetic import ANTENNAS, SIDELOBES
+from backend.synthetic import ANTENNAS, SIDELOBES, UNEVEN
 
 CURVES = "docs/figures/nodes_sweep.csv"
 CM_PER_GHZ = 29.9792458  # wavelength in cm = this / frequency in GHz
@@ -29,6 +29,20 @@ def far_field_cm(size_cm, freq_ghz):
     return 2 * size_cm ** 2 * freq_ghz / CM_PER_GHZ
 
 
+# Node count from which a curve of errors stays below the target, log-interpolated between the tested counts; None if it
+# never does. Stays below, not first dips below: the curves are averages over a few cases and wobble
+def reach(nodes, errors, target):
+    e = np.asarray(errors, dtype=float)
+    above = np.where(~(e < target))[0]
+    if not len(above):
+        return nodes[0]
+    i = above[-1] + 1
+    if i == len(e):
+        return None
+    x0, x1 = np.log(nodes[i - 1]), np.log(nodes[i])
+    return int(round(np.exp(x0 + (x1 - x0) * (e[i - 1] - target) / (e[i - 1] - e[i]))))
+
+
 class Advisor:
     # Load the study's curves once: the error of every measure per (method, antenna type, node count, calibrated or not)
     def __init__(self, curves=CURVES):
@@ -39,10 +53,10 @@ class Advisor:
         gt, gp = hemisphere_grid(0.5)  # fine enough to tell 20 degrees from 22
         self.width = {t: beamwidth_deg(f(gt, gp, 0, 0), gt, gp) for t, f in ANTENNAS.items()}  # reference beamwidth of every type
         studied = {r["type"] for r in rows}  # a type added to ANTENNAS counts only once the sweep has been run for it
-        # two families of references, narrowest first: single beams and doughnuts, and the square arrays with sidelobes.
-        # The fan beam is in neither: it is narrow in one plane only, so its beamwidth says little
-        self.types = sorted((t for t in self.width if t in studied and t not in SIDELOBES), key=self.width.get)
-        self.arrays = sorted((t for t in SIDELOBES if t in studied and t != "fan"), key=self.width.get)
+        # two families of references, narrowest first: single beams, and the square arrays with sidelobes. The antennas
+        # of UNEVEN (the doughnut, the lopsided beams and the fan beam) are in neither: their one beamwidth says little
+        self.types = sorted((t for t in self.width if t in studied and t not in SIDELOBES and t not in UNEVEN), key=self.width.get)
+        self.arrays = sorted((t for t in SIDELOBES if t in studied and t not in UNEVEN), key=self.width.get)
 
     def _family(self, sidelobes):
         return self.arrays if sidelobes else self.types
@@ -62,21 +76,9 @@ class Advisor:
         one = lambda t: np.array([self.lookup[(measure, method, t, n, str(int(calibrated)))] for n in self.nodes])
         return (1 - w) * one(lo) + w * one(hi)
 
-    # Node count from which a curve stays below the target, log-interpolated between the tested counts; None if it never
-    # does. Stays below, not first dips below: the curves are averages over a few cases and wobble
-    def _reach(self, e, target):
-        above = np.where(~(e < target))[0]
-        if not len(above):
-            return self.nodes[0]
-        i = above[-1] + 1
-        if i == len(e):
-            return None
-        x0, x1 = np.log(self.nodes[i - 1]), np.log(self.nodes[i])
-        return int(round(np.exp(x0 + (x1 - x0) * (e[i - 1] - target) / (e[i - 1] - e[i]))))
-
     # Nodes needed for every measure to meet its target: the largest of the counts per measure; None if one is never met
     def needed(self, method, calibrated, hpbw, targets=TARGETS, sidelobes=False):
-        counts = [self._reach(self._curve(k, method, calibrated, hpbw, sidelobes), targets[k]) for k in self.measures(sidelobes)]
+        counts = [reach(self.nodes, self._curve(k, method, calibrated, hpbw, sidelobes), targets[k]) for k in self.measures(sidelobes)]
         return None if None in counts else max(counts)
 
     # Expected error of every measure at a given node count, interpolated over log(nodes); None without a count
@@ -130,11 +132,12 @@ class Advisor:
         if mark and mark[1]:
             ax.plot(mark[0], mark[1], "o", color="#0c2340", mec="white", mew=1.5, ms=11, label="your antenna", zorder=5)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_yticks(nodes); ax.set_yticklabels(nodes); ax.minorticks_off()
-        ticks = [15, 20, 30, 45, 60, 90, 140]; ax.set_xticks(ticks); ax.set_xticklabels(ticks)
+        ticks = [8, 10, 15, 20, 30, 45, 60]; ax.set_xticks(ticks); ax.set_xticklabels(ticks)
         top = ax.secondary_xaxis("top", functions=(lambda h: 60.0 / np.maximum(h, 1e-9), lambda a: 60.0 / np.maximum(a, 1e-9)))
-        top.set_xticks([4, 3, 2, 1.5, 1, 0.5]); top.set_xticklabels([4, 3, 2, 1.5, 1, 0.5]); top.set_xlabel("Antenna aperture (wavelengths)"); top.minorticks_off()
+        top.set_xticks([7, 5, 4, 3, 2, 1.5, 1]); top.set_xticklabels([7, 5, 4, 3, 2, 1.5, 1]); top.set_xlabel("Antenna aperture (wavelengths)"); top.minorticks_off()
         ax.set_xlabel("Half-power beamwidth of the antenna (degrees)"); ax.set_ylabel(f"Evenly spread nodes needed ({nodes[0]} is the fewest tested)")
-        ax.grid(alpha=0.25); ax.legend(frameon=False, title=f"{method}, with calibration", fontsize=9)
-        ax.set_title(f"Nodes needed for beamwidth within {targets['width']:g} %, direction within {targets['point']:g} % of the beamwidth,\n"
-                     f"sidelobe level within {targets['sll']:g} dB", fontsize=10)
+        ax.grid(alpha=0.25)
+        ax.legend(frameon=False, fontsize=9, title=f"{method}, with calibration. Beamwidth within {targets['width']:g} %,\n"
+                  f"direction within {targets['point']:g} % of it, sidelobes within {targets['sll']:g} dB", title_fontsize=8)
+        ax.set_title("Nodes needed against beamwidth", fontsize=12)
         fig.savefig(out, dpi=130, format="png")
