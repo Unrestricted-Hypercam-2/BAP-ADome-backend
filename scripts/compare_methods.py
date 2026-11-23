@@ -12,7 +12,7 @@ import numpy as np
 from backend.evaluate import METRICS, case_errors
 from backend.detector import total_power_db
 from backend.synthetic import airy_db, beam_db, synthetic_frame
-from backend.plot import plot_cut, plot_dome
+from backend.plot import SHOWN, plot_cut, plot_dome
 from backend.positions import load_positions, locate
 from backend.metrics import METHODS, PAD_DB, hemisphere_grid, rms_error_db, rms_error_lin
 
@@ -83,14 +83,15 @@ b.set_title(f"What the {len(th)} nodes measure")
 for ax in (a, b):
     ax.grid(color=GRID, lw=0.6)
 fig1.colorbar(mesh, ax=[a, b], label="Received power (dB)", shrink=0.8)
-fig1.suptitle(f"The measurement: {title}, pointing {args.theta0:g} degrees from the top", fontsize=11)
+fig1.suptitle(f"The measurement: {title}", fontsize=12)
 
-# 2. Where each method is wrong: one error map per method, one colour scale, labels on the first panel only
+# 2. Where each method is wrong: one error map per shown method, one colour scale, labels on the first panel only
 lim = 0.3
-fig2 = plt.figure(figsize=(3.1 * len(ests), 3.9), layout="constrained")
+drawn = {m: ests[m] for m in METHODS if m in SHOWN}  # the table above has every method, the figures those of SHOWN
+fig2 = plt.figure(figsize=(3.1 * len(drawn), 3.9), layout="constrained")
 panels = []
-for i, (name, z) in enumerate(ests.items()):
-    ax = fig2.add_subplot(1, len(ests), i + 1, projection="polar")
+for i, (name, z) in enumerate(drawn.items()):
+    ax = fig2.add_subplot(1, len(drawn), i + 1, projection="polar")
     err = plot_dome(ax, GT, GP, 10 ** (z / 10) - 10 ** (truth / 10), points=(th, ph), vmin=-lim, vmax=lim, cmap="RdBu_r")
     ax.set_title(name, y=1.13)  # fixed height: the first panel's angle labels would otherwise push its title above the others
     ax.grid(color=GRID, lw=0.6)
@@ -99,25 +100,27 @@ for i, (name, z) in enumerate(ests.items()):
     panels.append(ax)
 cb = fig2.colorbar(err, ax=panels, shrink=0.75, ticks=[-lim, 0, lim])
 cb.ax.set_yticklabels(["too little", "correct", "too much"]); cb.set_label("Reconstructed minus true power (peak = 1)")
-fig2.suptitle(f"Where each method is wrong: {title}, {len(th)} nodes (white dots)", fontsize=11)
+fig2.suptitle("Where each method is wrong", fontsize=12)
 
-# 3. How wrong, in numbers: the same two measures for every method, best at the top
-order = sorted(ests, key=lambda m: errs[m]["RMS dB <=60"], reverse=True)
+# 3. How wrong, in numbers: the beamwidth and the beam direction for every shown method, best at the top
+order = sorted(drawn, key=lambda m: errs[m]["beamwidth err %"], reverse=True)
 fig3, axes = plt.subplots(1, 2, figsize=(10, 0.55 * len(order) + 1.9), layout="constrained", sharey=True)
-for ax, key, label, scale, fmt in ((axes[0], "RMS dB <=60", "RMS error in dB", 1, "{:.2f} dB"),
-                                  (axes[1], "RMS lin <=60", "RMS error in linear power (% of the peak)", 100, "{:.1f} %")):
+for ax, key, label, scale, fmt in ((axes[0], "beamwidth err %", "Error of the half-power beamwidth (%)", 1, "{:.1f} %"),
+                                  (axes[1], "direction err deg", "Error of the beam direction (degrees)", 1, "{:.1f}°")):
     v = [errs[m][key] * scale for m in order]
     ax.barh(order, v, height=0.55, color=[METHOD_STYLE[m][0] for m in order])
     for y, x in enumerate(v):
-        ax.text(x + max(v) * 0.02, y, fmt.format(x), va="center", fontsize=9, color=INK)
-    ax.set_xlim(0, max(v) * 1.22); ax.set_xlabel(label); ax.set_axisbelow(True); ax.grid(axis="x", color=GRID, lw=0.6)
+        ax.text(x + max(v + [0.1]) * 0.02, y, fmt.format(x), va="center", fontsize=9, color=INK)
+    ax.set_xlim(0, max(v + [0.1]) * 1.22); ax.set_xlabel(label); ax.set_axisbelow(True); ax.grid(axis="x", color=GRID, lw=0.6)
     ax.spines[["top", "right", "left"]].set_visible(False); ax.tick_params(axis="y", length=0)
-fig3.suptitle(f"How wrong, in numbers, where the dome has nodes: {title}", fontsize=11)
+fig3.suptitle("How wrong, in numbers", fontsize=12)
 
 # 4. The cut through the peak along phi0
-fig4, ax = plt.subplots(figsize=(9, 5.5), subplot_kw={"projection": "polar"}, layout="constrained")
-plot_cut(ax, {name: (lambda qt, qp, f=f: f(th, ph, vals, qt, qp, **kw)) for name, f in METHODS.items()}, th, ph, vals, args.phi0, truth=pattern)
-ax.set_title("Cut through the peak")
+fig4 = plt.figure(figsize=(15, 5.4), layout="constrained")
+curves = {name: (lambda qt, qp, f=METHODS[name]: f(th, ph, vals, qt, qp, **kw)) for name in drawn}
+plot_cut(fig4.add_subplot(1, 2, 1, projection="polar"), curves, th, ph, vals, args.phi0, truth=pattern)  # around the circle
+plot_cut(fig4.add_subplot(1, 2, 2), curves, th, ph, vals, args.phi0, truth=pattern)                       # the same as a graph
+fig4.suptitle("Cut through the peak", fontsize=12)
 
 if args.save:
     for fig, part in ((fig1, "measurement"), (fig2, "errors"), (fig3, "numbers"), (fig4, "cut")):
