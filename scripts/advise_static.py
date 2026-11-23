@@ -96,7 +96,9 @@ fieldset { border:0; margin:0; padding:0; min-width:0; grid-column:span 2; } leg
 .tiles span { display:block; font-size:.74rem; letter-spacing:.07em; text-transform:uppercase; color:var(--soft); }
 .tiles b { font:500 1.35rem var(--data); font-variant-numeric:tabular-nums; }
 details { grid-column:1 / -1; } summary { cursor:pointer; color:var(--soft); font-size:.85rem; }
-.more { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:14px; margin-top:10px; }
+.more { display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; align-items:end; }
+h3 { font:600 .9rem var(--body); margin:16px 0 8px; padding-top:12px; border-top:1px solid var(--rule); }
+@media (max-width:520px) { .more { grid-template-columns:1fr; } }
 label { display:block; font-size:.74rem; letter-spacing:.07em; text-transform:uppercase; color:var(--soft); margin-bottom:5px; }
 input, select { width:100%; box-sizing:border-box; font:500 1.05rem var(--data); padding:9px 10px; border:1px solid var(--rule); border-radius:2px; background:var(--bg); color:var(--ink); }
 input:focus-visible, select:focus-visible { outline:2px solid var(--cyan); outline-offset:1px; }
@@ -130,12 +132,15 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 </div></fieldset>
 <div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" title="The width of the radiating part (the aperture), not the circuit board" inputmode="decimal" value="3"></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" inputmode="decimal" value="28"></div>
-<details><summary>More options: the errors you accept, the distance to the nodes, the method</summary><div class="more">
-<div><label for="width">Beamwidth error (%)</label><input id="width" inputmode="decimal" value="10"></div>
-<div><label for="point">Beam direction error (% of beamwidth)</label><input id="point" inputmode="decimal" value="10"></div>
-<div id="sll_box"><label for="sll">Sidelobe level error (dB)</label><input id="sll" inputmode="decimal" value="2"></div>
-<div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="53"></div>
-<div><label for="method">Interpolation method</label><select id="method"></select></div>
+<details><summary>More options</summary>
+<h3>Errors you accept</h3><div class="more">
+<div><label for="width">Beamwidth (%)</label><input id="width" inputmode="decimal" value="10"></div>
+<div><label for="point">Direction (% of beamwidth)</label><input id="point" inputmode="decimal" value="10"></div>
+<div id="sll_box"><label for="sll">Sidelobe level (dB)</label><input id="sll" inputmode="decimal" value="2"></div>
+</div>
+<h3>Measurement</h3><div class="more">
+<div><label for="distance_cm">Distance to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="53"></div>
+<div><label for="method">Method</label><select id="method"></select></div>
 </div></details>
 </div>
 <div class="reading" id="reading" role="status" aria-live="polite"></div>
