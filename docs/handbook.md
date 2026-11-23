@@ -193,7 +193,7 @@ is known and the error can be measured.
 | Command | The question | What comes out | Time |
 |---|---|---|---|
 | `python scripts/sweep_nodes.py` | How many nodes does each kind of antenna need? | Six figures `docs/figures/nodes_*.png` and a table | 5 minutes |
-| `python scripts/sweep_nodes.py --set variants` | Do the three ideas from the literature improve RBF? | Six figures `docs/figures/variants_*.png` and a table | 8 minutes |
+| `python scripts/sweep_nodes.py --set variants` | Do the three ideas from the literature improve RBF? | One figure per antenna (`variants_*.png`, not kept in the repository) and a table | 8 minutes |
 | `python scripts/compare_methods.py --save out/compare` | How do the five methods differ on one measurement? | Four figures and a table | seconds |
 | `python scripts/sweep_curves.py --vary noise --save out/noise.png` | How does each method cope with noise? | One figure | 2 minutes |
 | `python scripts/sweep_curves.py --vary missing --save out/missing.png` | And with nodes that fall silent? | One figure | 2 minutes |
@@ -206,8 +206,8 @@ is known and the error can be measured.
 | `python scripts/plot_slots.py` | Where do the nodes sit? | A 3D plot of the dome | seconds |
 | `python scripts/expected_levels.py --theta0 20 --phi0 214 --n 5 --peak -19.6 > expected.csv` | What should each node read from a known antenna? | The file that `hub.py calibrate --expected` needs | seconds |
 
-The two `sweep_nodes` runs are the heart of the project. Their numbers are stored in `docs/figures/nodes_sweep.csv`
-and `variants_sweep.csv`, so the figures can be redrawn in seconds with `--replot`, without running the study again.
+The two `sweep_nodes` runs are the heart of the project. The numbers of the first are stored in `docs/figures/nodes_sweep.csv`,
+so its figures can be redrawn in seconds with `--replot`, without running the study again. The variants run is not stored.
 
 ### How to read the node-count figures
 
