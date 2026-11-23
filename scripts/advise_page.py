@@ -39,7 +39,9 @@ fieldset {{ border:0; margin:0; padding:0; min-width:0; grid-column:span 2; }} l
 .tiles div {{ background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; }}
 .tiles span {{ display:block; font-size:.85rem; color:var(--muted); }} .tiles b {{ font-size:1.25rem; }}
 details {{ grid-column:1 / -1; }} summary {{ cursor:pointer; color:var(--muted); font-size:.85rem; }}
-.more {{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-top:10px; }}
+.more {{ display:grid; grid-template-columns:repeat(3, 1fr); gap:12px; align-items:end; }}
+h3 {{ font-size:.95rem; margin:14px 0 8px; padding-top:12px; border-top:1px solid var(--line); }}
+@media (max-width:520px) {{ .more {{ grid-template-columns:1fr; }} }}
 label {{ display:block; font-size:.85rem; color:var(--muted); margin-bottom:4px; }}
 input, select, button {{ width:100%; box-sizing:border-box; font:inherit; padding:8px 10px; border-radius:6px; border:1px solid var(--line);
        background:var(--bg); color:var(--fg); }}
@@ -62,12 +64,15 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 <div><label for="size_cm">Antenna size (cm)</label><input id="size_cm" title="The width of the radiating part (the aperture), not the circuit board" name="size_cm" inputmode="decimal" value="{size_cm}" required></div>
 <div><label for="freq_ghz">Frequency (GHz)</label><input id="freq_ghz" name="freq_ghz" inputmode="decimal" value="{freq_ghz}" required></div>
 <div><button type="submit">Advise</button></div>
-<details><summary>More options: the errors you accept, the distance to the nodes, the method</summary><div class="more">
-<div><label for="width">Beamwidth error (%)</label><input id="width" name="width" inputmode="decimal" value="{width}" required></div>
-<div><label for="point">Beam direction error (% of beamwidth)</label><input id="point" name="point" inputmode="decimal" value="{point}" required></div>
-<div><label for="sll">Sidelobe level error (dB), arrays only</label><input id="sll" name="sll" inputmode="decimal" value="{sll}" required></div>
-<div><label for="distance_cm">Antenna to nodes (cm)</label><input id="distance_cm" name="distance_cm" inputmode="decimal" value="{distance_cm}" required></div>
-<div><label for="method">Interpolation method</label><select id="method" name="method">{options}</select></div>
+<details><summary>More options</summary>
+<h3>Errors you accept</h3><div class="more">
+<div><label for="width">Beamwidth (%)</label><input id="width" name="width" inputmode="decimal" value="{width}" required></div>
+<div><label for="point">Direction (% of beamwidth)</label><input id="point" name="point" inputmode="decimal" value="{point}" required></div>
+<div><label for="sll">Sidelobe level (dB), arrays only</label><input id="sll" name="sll" inputmode="decimal" value="{sll}" required></div>
+</div>
+<h3>Measurement</h3><div class="more">
+<div><label for="distance_cm">Distance to nodes (cm)</label><input id="distance_cm" name="distance_cm" inputmode="decimal" value="{distance_cm}" required></div>
+<div><label for="method">Method</label><select id="method" name="method">{options}</select></div>
 </div></details>
 </form>
 {result}
