@@ -149,7 +149,7 @@ const $ = id => document.getElementById(id);
 const SVG = "http://www.w3.org/2000/svg";
 function el(name, attrs, text) { const e = document.createElementNS(SVG, name); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; }
 
-function drawChart(method, T, mark) {
+function drawChart(method, targets, mark) {
   const svg = $("chart"); svg.replaceChildren();
   const L = 62, R = 16, T = 44, B = 46, W = 720, H = 430;
   const w0 = Math.min(D.width[D.types[0]], ...D.arrays.map(t => D.width[t])), w1 = D.width[D.types[D.types.length - 1]], n0 = D.nodes[0], n1 = D.nodes[D.nodes.length - 1];
@@ -178,7 +178,7 @@ function drawChart(method, T, mark) {
     const a = Math.log(D.width[family[0]]), b = Math.log(D.width[family[family.length - 1]]);
     let d = "", pen = false;
     for (let i = 0; i < 80; i++) {
-      const h = Math.exp(a + (b - a) * i / 79), n = needed(D, method, 1, h, T, s);
+      const h = Math.exp(a + (b - a) * i / 79), n = needed(D, method, 1, h, targets, s);
       if (n === null) { pen = false; continue; }
       d += (pen ? "L" : "M") + x(h).toFixed(1) + " " + y(n).toFixed(1) + " "; pen = true;
     }
