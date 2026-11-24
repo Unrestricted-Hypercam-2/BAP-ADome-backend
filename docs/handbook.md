@@ -273,6 +273,7 @@ linear power, and fitting amplitude each help somewhere and hurt somewhere else.
 | `handbook.md` | You want to know what exists and how to run it. This file. |
 | `why_rbf.md` | You want to know why the dome uses RBF, on one page. |
 | `Advisor.md` | You want the full study: setup, tables, every variant tested, what the 2021 paper adds. |
+| `Note on 24-Nov-2026.md` | You want to know what changed after the meeting of 23 November: the real slots, steered beams, integrated error. |
 | `Note on 22-Nov-2026.md` | You want to know what changed after the meeting of 19 November. |
 | `interface.md` | You work on the nodes and need the message format. |
 | `network_setup.md` | You need to set up the hub's Wi-Fi hotspot. Written by Tytus. |
