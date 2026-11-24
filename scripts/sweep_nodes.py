@@ -26,6 +26,7 @@ from backend.synthetic import ANTENNAS, POL_SPLIT, beam_db, candidate_grid, disp
 
 SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
         "rbf": {"RBF": rbf},
+        "shown": {"Old cubic": cubic_old, "RBF": rbf},  # the two the figures show: the previous dome's method and ours
         # the building block of the spline: the thin plate we use against the simpler linear and the stiffer cubic one
         "kernels": {"RBF": rbf, "RBF, linear kernel": partial(rbf, kernel="linear"), "RBF, cubic kernel": partial(rbf, kernel="cubic")},  # the chosen method alone: fast, for the placement study
         # what the spline is fitted to, whether it is smoothed to the known node error, and the harmonic fit without the horizon ring
@@ -45,7 +46,8 @@ p.add_argument("--noise", type=float, default=0.3, help="noise per reading, dB")
 p.add_argument("--node-db", type=float, default=2.0, help="std of the gain error per node, dB")
 p.add_argument("--channel-db", type=float, default=0.5, help="std of the extra error per channel, dB")
 p.add_argument("--step", type=float, default=2, help="evaluation grid step, degrees")
-p.add_argument("--theta-max", type=float, default=75, help="outermost slot ring, degrees; errors are scored up to here")
+p.add_argument("--theta-max", type=float, help="how far from the top the nodes go, degrees: 75 by default, the outermost slot with --positions")
+p.add_argument("--score-max", type=float, help="how far from the top the errors are scored, degrees; as far as the nodes go by default")
 p.add_argument("--pol-split", type=float, default=POL_SPLIT, help="fraction of the power of the antenna under test that lands on a node's first antenna; an assumption of ours, the default is 0.8")
 p.add_argument("--focus", type=float, default=0, help="fraction of the nodes placed nearest the beam direction; 0 = all evenly spread")
 p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node positions, degrees: where a node sits against where the table says")
@@ -58,12 +60,17 @@ CANDIDATES = SETS[args.set]
 prefix = "nodes" if args.set == "methods" else args.set  # nodes_sweep.csv, nodes_<type>.png as before; variants_... for the variants
 
 GT, GP = hemisphere_grid(args.step)
-grid = candidate_grid(200, args.theta_max)
-if args.positions:  # a real slot table: the nodes can only sit where it has a slot, and errors are scored out to its outermost one
-    grid = load_positions(args.positions)
-    args.theta_max = max(t for t, _ in grid.values())
+if args.positions:  # a real slot table: the nodes can only sit where it has a slot, as far from the top as --theta-max allows
+    grid = {k: (t, f) for k, (t, f) in load_positions(args.positions).items() if args.theta_max is None or t <= args.theta_max}
+    args.theta_max = args.theta_max or max(t for t, _ in grid.values())
     print(f"{args.positions}: {len(grid)} positions out to {args.theta_max:.0f} degrees; node counts left out: {[n for n in args.nodes if n > len(grid)]}")
     args.nodes = [n for n in args.nodes if n <= len(grid)]
+else:
+    args.theta_max = args.theta_max or 75
+    grid = candidate_grid(200, args.theta_max)
+score = args.score_max or args.theta_max  # the part of the dome the errors are taken over
+if args.score_max:
+    print(f"errors scored out to {score:.0f} degrees")
 rows = []
 if args.replot:
     rows = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / f"{prefix}_sweep.csv"))]
@@ -83,7 +90,7 @@ for name in ([] if args.replot else args.types):
             positions = {k: pool[k] for k in sorted(chosen)}  # where the slot table says the nodes are
             truth = pattern(GT, GP, t0, p0)
             width, lobe = beamwidth_deg(truth, GT, GP), main_lobe(truth, GT, GP)  # the true beamwidth, and where the true main lobe ends
-            sidelobes = sidelobe_level(truth, lobe, GT, args.theta_max)           # nan for a pattern without sidelobes
+            sidelobes = sidelobe_level(truth, lobe, GT, score)                    # nan for a pattern without sidelobes
             # the calibration source is a wide low-gain antenna at the zenith, as in the 2021 dome paper, so every node to 75 degrees
             # is within 12 dB of its peak and gets an offset; the antenna under test itself would leave the nodes behind its beam uncalibrated
             reference = lambda t, f: beam_db(t, f, 0, 0, 2)
@@ -96,6 +103,8 @@ for name in ([] if args.replot else args.types):
                 cal_frame = synthetic_frame(real, noise_db=args.noise, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err,
                                             pol_split=0.5)  # the calibration source is polarised differently from the antenna under test, so the channel error is only partly removed
                 offsets = offsets_from_frame(cal_frame, expected)
+                common = float(np.median(list(offsets.values())))  # a node too far down for the reference antenna gets no offset of its own: it keeps its own error
+                offsets = {k: offsets.get(k, common) for k in positions}
                 located, _ = locate(frame, positions)
                 th, ph = [r["theta_deg"] for r in located], [r["phi_deg"] for r in located]
                 raw = total_power_db(located)
@@ -106,16 +115,16 @@ for name in ([] if args.replot else args.types):
                         if "smoothed" in m:  # the error per node the spline may miss the samples by: small after calibration, the full node error without
                             kw["noise_db"] = args.smooth_db if cal else float(np.hypot(args.node_db, args.smooth_db))
                         est = f(th, ph, vals, GT, GP, **kw)
-                        err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT, theta_max=args.theta_max))
-                        err[(m, cal)]["lobe"].append(rms_error_db(est, truth, GT, theta_max=args.theta_max, above_db=20))  # main lobe only
-                        err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=args.theta_max)))  # error level re peak, dB
+                        err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT, theta_max=score))
+                        err[(m, cal)]["lobe"].append(rms_error_db(est, truth, GT, theta_max=score, above_db=20))  # main lobe only
+                        err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=score)))  # error level re peak, dB
                         err[(m, cal)]["peak"].append(peak_error(est, truth, GT, GP)[0])
                         err[(m, cal)]["hpbw"].append(beamwidth_deg(est, GT, GP) - width)
                         # the antenna measures: beam direction in degrees and in % of the beamwidth, beamwidth in %, sidelobe level in dB
                         err[(m, cal)]["point"].append(pointing_error(est, truth, GT, GP))
                         err[(m, cal)]["point_rel"].append(100 * err[(m, cal)]["point"][-1] / width)
                         err[(m, cal)]["width"].append(100 * abs(err[(m, cal)]["hpbw"][-1]) / width)
-                        err[(m, cal)]["sll"].append(abs(sidelobe_level(est, lobe, GT, args.theta_max) - sidelobes))
+                        err[(m, cal)]["sll"].append(abs(sidelobe_level(est, lobe, GT, score) - sidelobes))
         over = lambda f, v: float(f(v)) if np.isfinite(v).any() else float("nan")  # a type without sidelobes has no sidelobe error to average
         for (m, cal), e in err.items():
             rows.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal),
