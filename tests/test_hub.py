@@ -165,27 +165,27 @@ def test_reach():
 # The advisor on the command line: a 30-degree beam needs a few tens of nodes, the targets are named in antenna terms,
 # a beam as narrow as the arrays of the study also gets the count for an antenna with sidelobes, and the reverse question works
 def test_advise(tmp_path):
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "50"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--beamwidth", "50"], capture_output=True, text=True)
     assert out.returncode == 0, out.stderr
     n = int(out.stdout.split("about ")[1].split(" ")[0])
     assert 10 <= n <= 60 and "beamwidth within 10 %" in out.stdout and "sidelobe level within 2 dB" in out.stdout
     assert "with sidelobes" not in out.stdout.split("targets:")[1].split("\n", 1)[1]  # no array that wide in the study
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--aperture", "4.6"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--aperture", "4.6"], capture_output=True, text=True)
     assert "narrower" not in out.stdout and "if the antenna has sidelobes" in out.stdout  # a 13 degree beam, inside the study
-    assert "narrower" in subprocess.run([sys.executable, "scripts/advise.py", "--aperture", "10"], capture_output=True, text=True).stdout  # 6 degrees is not
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "22", "--width", "25", "--pointing", "25", "--sidelobes", "4"], capture_output=True, text=True)
+    assert "narrower" in subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--aperture", "10"], capture_output=True, text=True).stdout  # 6 degrees is not
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--beamwidth", "22", "--width", "25", "--pointing", "25", "--sidelobes", "4"], capture_output=True, text=True)
     loose = int(out.stdout.split("if the antenna has sidelobes: about ")[1].split(" ")[0])
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "22"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--beamwidth", "22"], capture_output=True, text=True)
     assert loose < int(out.stdout.split("if the antenna has sidelobes: about ")[1].split(" ")[0])  # looser targets, fewer nodes
-    out = subprocess.run([sys.executable, "scripts/advise.py"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal"], capture_output=True, text=True)
     assert out.returncode != 0 and "exactly one" in out.stderr
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--size-cm", "2.14", "--freq-ghz", "28"], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--size-cm", "2.14", "--freq-ghz", "28"], capture_output=True, text=True)
     assert "aperture 2.0 wavelengths, beamwidth 30 deg" in out.stdout and "spread evenly" in out.stdout  # 2.14 cm at 28 GHz is two wavelengths
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--size-cm", "8", "--freq-ghz", "28"], capture_output=True, text=True).stdout
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--size-cm", "8", "--freq-ghz", "28"], capture_output=True, text=True).stdout
     assert "WARNING: far field starts at" in out
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--nodes", "60", "--freq-ghz", "28"], capture_output=True, text=True).stdout
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--nodes", "60", "--freq-ghz", "28"], capture_output=True, text=True).stdout
     assert "single beams down to about" in out and "cm at 28 GHz" in out and "arrays with sidelobes down to about" in out
-    out = subprocess.run([sys.executable, "scripts/advise.py", "--chart", str(tmp_path / "g.png")], capture_output=True, text=True)
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--chart", str(tmp_path / "g.png")], capture_output=True, text=True)
     assert out.returncode == 0 and (tmp_path / "g.png").exists(), out.stderr  # the guideline figure
 
 
@@ -214,22 +214,23 @@ def test_advise_page():
     sys.path.insert(0, "scripts")
     import advise_page
     from backend.advisor import Advisor
-    adv = Advisor()
+    adv = Advisor("ideal")
+    advs = {"dome": Advisor(), "ideal": adv}
     hpbw = 60 / (2.9 * 28 / 29.9792458)  # 2.9 cm at 28 GHz: a 22 degree beam
-    array = advise_page.render({"size_cm": "2.9", "freq_ghz": "28"}, adv)
+    array = advise_page.render({**{"size_cm": "2.9", "freq_ghz": "28"}, "layout": "ideal"}, advs)
     assert "For an array with sidelobes, 22 degrees wide" in array and "Sidelobe level off by" in array and 'value="array" checked' in array
     assert int(array.split("<strong>about ")[1].split(" ")[0]) == adv.answer(hpbw, sidelobes=True)["nodes"]
-    single = advise_page.render({"size_cm": "2.9", "freq_ghz": "28", "kind": "single"}, adv)
+    single = advise_page.render({**{"size_cm": "2.9", "freq_ghz": "28", "kind": "single"}, "layout": "ideal"}, advs)
     assert "For a single beam, 22 degrees wide" in single and "Sidelobe level off by" not in single and 'value="single" checked' in single
     assert int(single.split("<strong>about ")[1].split(" ")[0]) == adv.answer(hpbw)["nodes"]
     assert "data:image/png;base64," in array and "Without calibration: not reached" in array
-    loose = advise_page.render({"size_cm": "2.9", "freq_ghz": "28", "width": "25", "point": "25", "sll": "4"}, adv)
+    loose = advise_page.render({**{"size_cm": "2.9", "freq_ghz": "28", "width": "25", "point": "25", "sll": "4"}, "layout": "ideal"}, advs)
     assert int(loose.split("<strong>about ")[1].split(" ")[0]) < int(array.split("<strong>about ")[1].split(" ")[0])
-    assert "must be a number" in advise_page.render({"size_cm": "abc"}, adv)
-    assert "must be between" in advise_page.render({"width": "-1"}, adv)
-    assert "<script>" not in advise_page.render({"size_cm": "<script>", "method": "<script>", "kind": "<script>"}, adv)  # input is escaped
-    assert "lower bound" in advise_page.render({"size_cm": "10", "freq_ghz": "28"}, adv)  # a 6 degree beam is outside the study
-    assert "wider than any array" in advise_page.render({"size_cm": "1.285", "freq_ghz": "28"}, adv)  # a 50 degree beam: no array that wide
+    assert "must be a number" in advise_page.render({**{"size_cm": "abc"}, "layout": "ideal"}, advs)
+    assert "must be between" in advise_page.render({**{"width": "-1"}, "layout": "ideal"}, advs)
+    assert "<script>" not in advise_page.render({**{"size_cm": "<script>", "method": "<script>", "kind": "<script>"}, "layout": "ideal"}, advs)  # input is escaped
+    assert "lower bound" in advise_page.render({**{"size_cm": "10", "freq_ghz": "28"}, "layout": "ideal"}, advs)  # a 6 degree beam is outside the study
+    assert "wider than any array" in advise_page.render({**{"size_cm": "1.285", "freq_ghz": "28"}, "layout": "ideal"}, advs)  # a 50 degree beam: no array that wide
 
 
 # While the detector constants are placeholders, every verb that converts counts to dB says so; listing sessions does not
@@ -248,8 +249,9 @@ def test_advise_static(tmp_path):
     import shutil
     import advise_static
     from backend.advisor import Advisor
-    adv = Advisor()
-    page = advise_static.build(adv)
+    adv = Advisor("ideal")
+    page = advise_static.build({"dome": Advisor(), "ideal": adv})
+    assert '"dome":{' in page and '"ideal":{' in page and 'id="layout"' in page  # both studies are in the page, with the choice between them
     assert "__DATA__" not in page and "__CORE__" not in page and "function answer(" in page and 'id="kind_array"' in page
     d = advise_static.data(adv)
     assert d["methods"] == adv.methods and d["arrays"] == adv.arrays
@@ -280,7 +282,7 @@ def test_advise_static(tmp_path):
 # a narrower beam, sidelobes and tighter targets all cost nodes, and a 17 dB array is within reach of a few tens of nodes
 def test_advisor_antenna_measures():
     from backend.advisor import TARGETS, Advisor, far_field_cm
-    adv = Advisor()
+    adv = Advisor("ideal")
     assert TARGETS == {"width": 10.0, "point": 10.0, "sll": 2.0}       # beamwidth %, beam direction % of the beamwidth, sidelobe level dB
     assert adv.arrays == ["array_12x12", "array_10x10", "array", "array_6x6", "array_5x5", "array_4x4", "array_3x3"]  # narrowest first
     assert adv.types == ["dish", "horn", "small_horn", "corner_reflector", "patch"]  # the doughnut, the lopsided beams and the fan are no references
@@ -492,3 +494,25 @@ def test_sweep_placement(tmp_path):
     assert err[("3.0", "40")] > err[("0.0", "40")]  # nodes off their tabled position move the beam: its direction error grows, in degrees
     assert {"width_mean", "point_mean", "sll_mean"} <= set(rows[0])  # the antenna measures, not a dB error
     assert "nodes needed" in r.stdout  # per placement, the count from which the targets are met
+
+
+# The advisor answers for the new dome's real slots unless the ideal layout is asked for: the study on subgroup 1's
+# slot table, 20 to 200 nodes, with the antennas that were run on it. The command line and the page say which layout
+def test_advisor_layouts():
+    sys.path.insert(0, "scripts")
+    import advise_page
+    from backend.advisor import Advisor
+    dome, ideal = Advisor(), Advisor("ideal")
+    assert dome.nodes[0] == 20 and dome.nodes[-1] == 200 and ideal.nodes[-1] == 400
+    assert dome.arrays == ["array", "array_6x6", "array_5x5", "array_4x4"] and dome.types == ["horn", "patch"]
+    assert 25 <= dome.needed("RBF", True, 26.0, sidelobes=True) <= 60   # the 4 x 4 array on the real slots
+    assert dome.needed("RBF", True, 26.0, sidelobes=True) < dome.needed("RBF", True, 20.0, sidelobes=True)  # a narrower beam needs more
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "26"], capture_output=True, text=True).stdout
+    assert "new dome's slots" in out and "if the antenna has sidelobes: about" in out
+    assert "ideal even layout" in subprocess.run([sys.executable, "scripts/advise.py", "--layout", "ideal", "--beamwidth", "26"], capture_output=True, text=True).stdout
+    advs = {"dome": dome, "ideal": ideal}
+    page = advise_page.render({"size_cm": "2.5", "freq_ghz": "28"}, advs)  # a 26 degree array
+    assert "new dome's slots" in page and '<option value="dome" selected>' in page
+    assert int(page.split("<strong>about ")[1].split(" ")[0]) == dome.answer(60 / (2.5 * 28 / 29.9792458), sidelobes=True)["nodes"]
+    assert '<option value="ideal" selected>' in advise_page.render({"layout": "ideal"}, advs)
+    assert '<option value="dome" selected>' in advise_page.render({"layout": "<script>"}, advs)  # an unknown layout falls back to the dome
