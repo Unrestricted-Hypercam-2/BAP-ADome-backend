@@ -30,7 +30,7 @@ scripts/         everything you run: hub.py (the command line), advise.py, the M
 config/          which pogo id sits at which angle, and the active sets
 data/            real data that was not generated (two old-dome frames)
 tests/           one test file per library file, plus the hub and the parsers
-docs/            the sampling study and advisor, the method comparison, the literature review, the interface page
+docs/            the handbook, the notes per week, the advisor, why RBF, the interface page
 out/             PNGs the hub writes (ignored by git)
 ```
 
