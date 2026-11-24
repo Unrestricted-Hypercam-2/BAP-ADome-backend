@@ -7,9 +7,9 @@ Everything you run, from the repo root. Two kinds.
 | File | Does |
 |---|---|
 | `hub.py` | The command line: `find-nodes`, `measure`, `live`, `calibrate`, `sessions`, `reprocess`, `export`. `python scripts/hub.py <verb> -h` |
-| `advise_page.py` | The advisor as a page in the browser, for an array with sidelobes or a single beam: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser |
+| `advise_page.py` | The advisor as a page in the browser, for an array with sidelobes or a single beam, on the new dome's real slots or the ideal layout: `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser |
 | `advise_static.py` | Writes the advisor as one self-contained page (`out/dome_advisor.html`) that needs no Python, for hosting and sharing by link |
-| `advise.py` | The advisor on the command line: antenna size (cm and GHz, wavelengths, or beamwidth) and the acceptable errors of beamwidth, beam direction and sidelobe level in, number of evenly spread nodes out |
+| `advise.py` | The advisor on the command line: antenna size (cm and GHz, wavelengths, or beamwidth) and the acceptable errors of beamwidth, beam direction and sidelobe level in, number of evenly spread nodes out; on the new dome's real slots, or with `--layout ideal` on the ideal even layout |
 | `mqtt_find_nodes.py` | Pings the network, returns the location IDs that answer (Tytus) |
 | `mqtt_measure.py` | Requests one frame from the nodes over MQTT, returns the readings dict (Tytus) |
 | `mqtt_autoreply.py` | Fake nodes for testing without hardware; answer the ping and reply with counts from a beam at their slot |
