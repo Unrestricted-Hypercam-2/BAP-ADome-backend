@@ -1,0 +1,748 @@
+pogo_id,theta_deg,phi_deg,r_mm,panel,point
+1,79.596,71.997,766.2,DS_7e poging:1,Work Point - midden-paneel
+2,79.656,78.105,766.2,DS_7e poging:1,Work Point5
+3,79.835,84.208,766.2,DS_7e poging:1,Work Point6
+4,80.132,90.301,766.2,DS_7e poging:1,Work Point8
+5,69.454,84.716,765.3,DS_7e poging:1,Work Point14
+6,74.531,81.327,765.7,DS_7e poging:1,Work Point15
+7,74.774,87.530,765.7,DS_7e poging:1,Work Point26
+8,64.027,68.599,764.8,DS_7e poging:1,Work Point16
+9,69.189,71.971,765.2,DS_7e poging:1,Work Point21
+10,74.919,56.423,765.8,DS_7e poging:1,Work Point17
+11,74.575,62.644,765.7,DS_7e poging:1,Work Point22
+12,90.209,60.131,767.2,DS_7e poging:1,Work Point18
+13,84.928,62.985,766.7,DS_7e poging:1,Work Point23
+14,95.168,75.053,767.7,DS_7e poging:1,Work Point19
+15,89.990,72.022,767.2,DS_7e poging:1,Work Point24
+16,85.022,87.061,766.7,DS_7e poging:1,Work Point20
+17,84.885,81.036,766.7,DS_7e poging:1,Work Point25
+18,63.996,75.232,764.8,DS_7e poging:1,Work Point27
+19,69.573,59.182,765.3,DS_7e poging:1,Work Point28
+20,85.162,56.988,766.7,DS_7e poging:1,Work Point29
+21,95.196,69.090,767.7,DS_7e poging:1,Work Point30
+22,90.098,83.964,767.2,DS_7e poging:1,Work Point31
+23,64.189,81.912,764.8,DS_7e poging:1,Work Point32
+24,69.267,78.396,765.2,DS_7e poging:1,Work Point37
+25,74.409,75.114,765.7,DS_7e poging:1,Work Point42
+26,64.189,62.083,764.8,DS_7e poging:1,Work Point33
+27,69.267,65.599,765.2,DS_7e poging:1,Work Point38
+28,74.409,68.881,765.7,DS_7e poging:1,Work Point43
+29,80.132,53.694,766.3,DS_7e poging:1,Work Point34
+30,79.835,59.787,766.2,DS_7e poging:1,Work Point39
+31,79.656,65.890,766.2,DS_7e poging:1,Work Point44
+32,95.258,63.077,767.7,DS_7e poging:1,Work Point35
+33,90.035,66.031,767.2,DS_7e poging:1,Work Point40
+34,84.810,68.987,766.7,DS_7e poging:1,Work Point45
+35,95.258,80.918,767.7,DS_7e poging:1,Work Point36
+36,90.035,77.964,767.2,DS_7e poging:1,Work Point41
+37,84.810,75.008,766.7,DS_7e poging:1,Work Point46
+38,101.219,35.999,768.3,DS_7e poging:2,Work Point - midden-paneel
+39,101.159,42.106,768.3,DS_7e poging:2,Work Point5
+40,100.980,48.209,768.3,DS_7e poging:2,Work Point6
+41,100.685,54.302,768.2,DS_7e poging:2,Work Point8
+42,90.621,47.865,767.3,DS_7e poging:2,Work Point14
+43,95.898,45.011,767.8,DS_7e poging:2,Work Point15
+44,95.664,51.008,767.8,DS_7e poging:2,Work Point26
+45,85.659,32.944,766.8,DS_7e poging:2,Work Point16
+46,90.840,35.974,767.3,DS_7e poging:2,Work Point21
+47,95.804,20.935,767.8,DS_7e poging:2,Work Point17
+48,95.940,26.961,767.8,DS_7e poging:2,Work Point22
+49,111.321,23.281,769.2,DS_7e poging:2,Work Point18
+50,106.266,26.670,768.8,DS_7e poging:2,Work Point23
+51,116.716,39.397,769.7,DS_7e poging:2,Work Point19
+52,111.585,36.025,769.3,DS_7e poging:2,Work Point24
+53,105.881,51.573,768.7,DS_7e poging:2,Work Point20
+54,106.223,45.352,768.8,DS_7e poging:2,Work Point25
+55,85.631,38.906,766.8,DS_7e poging:2,Work Point27
+56,90.732,24.032,767.3,DS_7e poging:2,Work Point28
+57,106.025,20.467,768.8,DS_7e poging:2,Work Point29
+58,116.747,32.764,769.7,DS_7e poging:2,Work Point30
+59,111.202,48.814,769.2,DS_7e poging:2,Work Point31
+60,85.569,44.919,766.8,DS_7e poging:2,Work Point32
+61,90.795,41.966,767.3,DS_7e poging:2,Work Point37
+62,96.016,39.009,767.8,DS_7e poging:2,Work Point42
+63,85.569,27.079,766.8,DS_7e poging:2,Work Point33
+64,90.795,30.032,767.3,DS_7e poging:2,Work Point38
+65,96.016,32.989,767.8,DS_7e poging:2,Work Point43
+66,100.684,17.696,768.3,DS_7e poging:2,Work Point34
+67,100.980,23.789,768.3,DS_7e poging:2,Work Point39
+68,101.159,29.891,768.3,DS_7e poging:2,Work Point44
+69,116.555,26.085,769.7,DS_7e poging:2,Work Point35
+70,111.507,29.601,769.3,DS_7e poging:2,Work Point40
+71,106.388,32.882,768.8,DS_7e poging:2,Work Point45
+72,116.555,45.913,769.7,DS_7e poging:2,Work Point36
+73,111.507,42.397,769.3,DS_7e poging:2,Work Point41
+74,106.388,39.115,768.8,DS_7e poging:2,Work Point46
+75,101.219,107.997,768.3,DS_7e poging:3,Work Point - midden-paneel
+76,101.160,114.105,768.3,DS_7e poging:3,Work Point5
+77,100.981,120.208,768.2,DS_7e poging:3,Work Point6
+78,100.685,126.301,768.2,DS_7e poging:3,Work Point8
+79,90.621,119.864,767.2,DS_7e poging:3,Work Point14
+80,95.899,117.010,767.8,DS_7e poging:3,Work Point15
+81,95.665,123.007,767.7,DS_7e poging:3,Work Point26
+82,85.658,104.942,766.8,DS_7e poging:3,Work Point16
+83,90.840,107.972,767.3,DS_7e poging:3,Work Point21
+84,95.804,92.933,767.8,DS_7e poging:3,Work Point17
+85,95.941,98.959,767.8,DS_7e poging:3,Work Point22
+86,111.321,95.278,769.2,DS_7e poging:3,Work Point18
+87,106.267,98.667,768.8,DS_7e poging:3,Work Point23
+88,116.717,111.395,769.7,DS_7e poging:3,Work Point19
+89,111.586,108.023,769.2,DS_7e poging:3,Work Point24
+90,105.882,123.572,768.7,DS_7e poging:3,Work Point20
+91,106.224,117.350,768.7,DS_7e poging:3,Work Point25
+92,85.630,110.905,766.8,DS_7e poging:3,Work Point27
+93,90.732,96.030,767.3,DS_7e poging:3,Work Point28
+94,106.025,92.464,768.7,DS_7e poging:3,Work Point29
+95,116.748,104.762,769.7,DS_7e poging:3,Work Point30
+96,111.203,120.813,769.2,DS_7e poging:3,Work Point31
+97,85.569,116.918,766.8,DS_7e poging:3,Work Point32
+98,90.795,113.964,767.3,DS_7e poging:3,Work Point37
+99,96.016,111.007,767.8,DS_7e poging:3,Work Point42
+100,85.569,99.077,766.8,DS_7e poging:3,Work Point33
+101,90.795,102.030,767.3,DS_7e poging:3,Work Point38
+102,96.016,104.987,767.8,DS_7e poging:3,Work Point43
+103,100.685,89.693,768.2,DS_7e poging:3,Work Point34
+104,100.981,95.787,768.3,DS_7e poging:3,Work Point39
+105,101.159,101.889,768.3,DS_7e poging:3,Work Point44
+106,116.556,98.082,769.7,DS_7e poging:3,Work Point35
+107,111.508,101.598,769.2,DS_7e poging:3,Work Point40
+108,106.389,104.880,768.8,DS_7e poging:3,Work Point45
+109,116.557,117.911,769.7,DS_7e poging:3,Work Point36
+110,111.508,114.395,769.2,DS_7e poging:3,Work Point41
+111,106.389,111.114,768.8,DS_7e poging:3,Work Point46
+112,79.595,143.998,766.2,DS_7e poging:4,Work Point - midden-paneel
+113,79.655,150.106,766.2,DS_7e poging:4,Work Point5
+114,79.835,156.209,766.2,DS_7e poging:4,Work Point6
+115,80.131,162.302,766.2,DS_7e poging:4,Work Point8
+116,69.453,156.717,765.2,DS_7e poging:4,Work Point14
+117,74.530,153.328,765.7,DS_7e poging:4,Work Point15
+118,74.773,159.531,765.7,DS_7e poging:4,Work Point26
+119,64.026,140.599,764.7,DS_7e poging:4,Work Point16
+120,69.187,143.971,765.2,DS_7e poging:4,Work Point21
+121,74.918,128.423,765.7,DS_7e poging:4,Work Point17
+122,74.574,134.644,765.7,DS_7e poging:4,Work Point22
+123,90.209,132.131,767.2,DS_7e poging:4,Work Point18
+124,84.927,134.985,766.7,DS_7e poging:4,Work Point23
+125,95.168,147.053,767.7,DS_7e poging:4,Work Point19
+126,89.990,144.023,767.2,DS_7e poging:4,Work Point24
+127,85.021,159.062,766.7,DS_7e poging:4,Work Point20
+128,84.885,153.036,766.7,DS_7e poging:4,Work Point25
+129,63.994,147.232,764.7,DS_7e poging:4,Work Point27
+130,69.572,131.181,765.2,DS_7e poging:4,Work Point28
+131,85.161,128.988,766.7,DS_7e poging:4,Work Point29
+132,95.196,141.090,767.7,DS_7e poging:4,Work Point30
+133,90.098,155.965,767.2,DS_7e poging:4,Work Point31
+134,64.187,153.913,764.8,DS_7e poging:4,Work Point32
+135,69.265,150.396,765.2,DS_7e poging:4,Work Point37
+136,74.408,147.115,765.7,DS_7e poging:4,Work Point42
+137,64.187,134.083,764.8,DS_7e poging:4,Work Point33
+138,69.265,137.599,765.2,DS_7e poging:4,Work Point38
+139,74.408,140.881,765.7,DS_7e poging:4,Work Point43
+140,80.131,125.694,766.2,DS_7e poging:4,Work Point34
+141,79.835,131.787,766.2,DS_7e poging:4,Work Point39
+142,79.655,137.890,766.2,DS_7e poging:4,Work Point44
+143,95.258,135.077,767.7,DS_7e poging:4,Work Point35
+144,90.035,138.031,767.2,DS_7e poging:4,Work Point40
+145,84.809,140.988,766.7,DS_7e poging:4,Work Point45
+146,95.258,152.919,767.7,DS_7e poging:4,Work Point36
+147,90.035,149.965,767.2,DS_7e poging:4,Work Point41
+148,84.809,147.008,766.7,DS_7e poging:4,Work Point46
+149,37.629,143.996,762.8,DS_7e poging:5,Work Point - midden-paneel
+150,38.040,153.820,762.8,DS_7e poging:5,Work Point5
+151,39.247,163.295,762.9,DS_7e poging:5,Work Point6
+152,41.179,172.156,763.0,DS_7e poging:5,Work Point8
+153,29.309,169.003,762.3,DS_7e poging:5,Work Point14
+154,33.445,160.534,762.5,DS_7e poging:5,Work Point15
+155,35.217,170.732,762.6,DS_7e poging:5,Work Point26
+156,22.159,135.843,762.1,DS_7e poging:5,Work Point16
+157,27.178,143.941,762.3,DS_7e poging:5,Work Point21
+158,35.369,117.273,762.7,DS_7e poging:5,Work Point17
+159,33.494,127.433,762.6,DS_7e poging:5,Work Point22
+160,49.388,128.204,763.6,DS_7e poging:5,Work Point18
+161,43.677,130.877,763.2,DS_7e poging:5,Work Point23
+162,53.344,147.810,763.9,DS_7e poging:5,Work Point19
+163,48.072,144.030,763.5,DS_7e poging:5,Work Point24
+164,44.980,165.586,763.2,DS_7e poging:5,Work Point20
+165,43.638,157.163,763.2,DS_7e poging:5,Work Point25
+166,22.112,151.764,762.0,DS_7e poging:5,Work Point27
+167,29.453,118.884,762.4,DS_7e poging:5,Work Point28
+168,45.104,122.531,763.3,DS_7e poging:5,Work Point29
+169,53.366,140.370,763.9,DS_7e poging:5,Work Point30
+170,49.295,159.948,763.5,DS_7e poging:5,Work Point31
+171,23.496,166.958,762.1,DS_7e poging:5,Work Point32
+172,27.743,156.984,762.3,DS_7e poging:5,Work Point37
+173,32.522,149.609,762.5,DS_7e poging:5,Work Point42
+174,23.497,121.032,762.1,DS_7e poging:5,Work Point33
+175,27.743,131.007,762.3,DS_7e poging:5,Work Point38
+176,32.522,138.383,762.5,DS_7e poging:5,Work Point43
+177,41.181,115.839,763.0,DS_7e poging:5,Work Point34
+178,39.249,124.699,762.9,DS_7e poging:5,Work Point39
+179,38.041,134.173,762.8,DS_7e poging:5,Work Point44
+180,53.943,132.931,763.9,DS_7e poging:5,Work Point35
+181,48.398,135.967,763.5,DS_7e poging:5,Work Point40
+182,42.945,139.573,763.1,DS_7e poging:5,Work Point45
+183,53.942,155.064,763.9,DS_7e poging:5,Work Point36
+184,48.397,152.028,763.5,DS_7e poging:5,Work Point41
+185,42.945,148.420,763.1,DS_7e poging:5,Work Point46
+186,37.632,71.996,762.8,DS_7e poging:6,Work Point - midden-paneel
+187,32.525,66.382,762.5,DS_7e poging:6,Work Point5
+188,27.747,59.007,762.3,DS_7e poging:6,Work Point6
+189,23.500,49.034,762.1,DS_7e poging:6,Work Point8
+190,35.372,45.275,762.7,DS_7e poging:6,Work Point14
+191,33.497,55.434,762.6,DS_7e poging:6,Work Point15
+192,29.455,46.887,762.4,DS_7e poging:6,Work Point26
+193,49.390,56.204,763.6,DS_7e poging:6,Work Point16
+194,43.679,58.877,763.2,DS_7e poging:6,Work Point21
+195,53.346,75.809,763.9,DS_7e poging:6,Work Point17
+196,48.074,72.030,763.5,DS_7e poging:6,Work Point22
+197,44.982,93.584,763.3,DS_7e poging:6,Work Point18
+198,43.641,85.161,763.2,DS_7e poging:6,Work Point23
+199,29.312,96.999,762.4,DS_7e poging:6,Work Point19
+200,33.448,88.531,762.6,DS_7e poging:6,Work Point24
+201,22.163,63.843,762.1,DS_7e poging:6,Work Point20
+202,27.181,71.940,762.3,DS_7e poging:6,Work Point25
+203,45.106,50.532,763.3,DS_7e poging:6,Work Point27
+204,53.368,68.369,763.9,DS_7e poging:6,Work Point28
+205,49.297,87.946,763.6,DS_7e poging:6,Work Point29
+206,35.220,98.728,762.7,DS_7e poging:6,Work Point30
+207,22.116,79.762,762.1,DS_7e poging:6,Work Point31
+208,41.183,43.840,763.0,DS_7e poging:6,Work Point32
+209,39.251,52.700,762.9,DS_7e poging:6,Work Point37
+210,38.044,62.174,762.8,DS_7e poging:6,Work Point42
+211,53.945,60.931,764.0,DS_7e poging:6,Work Point33
+212,48.400,63.967,763.5,DS_7e poging:6,Work Point38
+213,42.947,67.573,763.2,DS_7e poging:6,Work Point43
+214,53.944,83.062,763.9,DS_7e poging:6,Work Point34
+215,48.399,80.026,763.5,DS_7e poging:6,Work Point39
+216,42.947,76.419,763.2,DS_7e poging:6,Work Point44
+217,41.181,100.152,763.0,DS_7e poging:6,Work Point35
+218,39.250,91.292,762.9,DS_7e poging:6,Work Point40
+219,38.043,81.818,762.8,DS_7e poging:6,Work Point45
+220,23.498,94.953,762.1,DS_7e poging:6,Work Point36
+221,27.746,84.981,762.3,DS_7e poging:6,Work Point41
+222,32.525,77.607,762.5,DS_7e poging:6,Work Point46
+223,101.220,179.999,768.2,DS_7e poging:7,Work Point - midden-paneel
+224,101.160,186.107,768.2,DS_7e poging:7,Work Point5
+225,100.982,192.210,768.2,DS_7e poging:7,Work Point6
+226,100.686,198.304,768.2,DS_7e poging:7,Work Point8
+227,90.621,191.866,767.2,DS_7e poging:7,Work Point14
+228,95.899,189.012,767.7,DS_7e poging:7,Work Point15
+229,95.665,195.010,767.7,DS_7e poging:7,Work Point26
+230,85.659,176.944,766.7,DS_7e poging:7,Work Point16
+231,90.840,179.975,767.2,DS_7e poging:7,Work Point21
+232,95.805,164.935,767.7,DS_7e poging:7,Work Point17
+233,95.941,170.961,767.7,DS_7e poging:7,Work Point22
+234,111.323,167.280,769.2,DS_7e poging:7,Work Point18
+235,106.268,170.669,768.7,DS_7e poging:7,Work Point23
+236,116.719,183.398,769.7,DS_7e poging:7,Work Point19
+237,111.587,180.026,769.2,DS_7e poging:7,Work Point24
+238,105.882,195.575,768.7,DS_7e poging:7,Work Point20
+239,106.225,189.353,768.7,DS_7e poging:7,Work Point25
+240,85.631,182.907,766.7,DS_7e poging:7,Work Point27
+241,90.732,168.032,767.2,DS_7e poging:7,Work Point28
+242,106.026,164.466,768.7,DS_7e poging:7,Work Point29
+243,116.750,176.764,769.7,DS_7e poging:7,Work Point30
+244,111.204,192.816,769.2,DS_7e poging:7,Work Point31
+245,85.569,188.920,766.7,DS_7e poging:7,Work Point32
+246,90.795,185.967,767.2,DS_7e poging:7,Work Point37
+247,96.017,183.010,767.7,DS_7e poging:7,Work Point42
+248,85.569,171.079,766.7,DS_7e poging:7,Work Point33
+249,90.795,174.032,767.2,DS_7e poging:7,Work Point38
+250,96.017,176.989,767.7,DS_7e poging:7,Work Point43
+251,100.686,161.695,768.2,DS_7e poging:7,Work Point34
+252,100.981,167.788,768.2,DS_7e poging:7,Work Point39
+253,101.160,173.891,768.2,DS_7e poging:7,Work Point44
+254,116.558,170.084,769.7,DS_7e poging:7,Work Point35
+255,111.509,173.601,769.2,DS_7e poging:7,Work Point40
+256,106.390,176.883,768.7,DS_7e poging:7,Work Point45
+257,116.558,189.914,769.6,DS_7e poging:7,Work Point36
+258,111.509,186.398,769.2,DS_7e poging:7,Work Point41
+259,106.390,183.116,768.7,DS_7e poging:7,Work Point46
+260,37.629,216.002,762.8,DS_7e poging:8,Work Point - midden-paneel
+261,42.944,220.425,763.1,DS_7e poging:8,Work Point5
+262,48.397,224.032,763.5,DS_7e poging:8,Work Point6
+263,53.942,227.068,763.9,DS_7e poging:8,Work Point8
+264,44.980,237.591,763.3,DS_7e poging:8,Work Point14
+265,43.638,229.168,763.2,DS_7e poging:8,Work Point15
+266,49.296,231.953,763.6,DS_7e poging:8,Work Point26
+267,29.310,241.010,762.4,DS_7e poging:8,Work Point16
+268,33.446,232.541,762.6,DS_7e poging:8,Work Point21
+269,22.158,207.852,762.1,DS_7e poging:8,Work Point17
+270,27.177,215.949,762.3,DS_7e poging:8,Work Point22
+271,35.368,189.278,762.7,DS_7e poging:8,Work Point18
+272,33.493,199.439,762.6,DS_7e poging:8,Work Point23
+273,49.386,200.208,763.6,DS_7e poging:8,Work Point19
+274,43.676,202.882,763.2,DS_7e poging:8,Work Point24
+275,53.344,219.815,763.9,DS_7e poging:8,Work Point20
+276,48.072,216.035,763.5,DS_7e poging:8,Work Point25
+277,35.218,242.738,762.7,DS_7e poging:8,Work Point27
+278,22.112,223.774,762.1,DS_7e poging:8,Work Point28
+279,29.451,190.891,762.4,DS_7e poging:8,Work Point29
+280,45.102,194.536,763.3,DS_7e poging:8,Work Point30
+281,53.366,212.374,763.9,DS_7e poging:8,Work Point31
+282,41.180,244.161,763.0,DS_7e poging:8,Work Point32
+283,39.248,235.301,762.9,DS_7e poging:8,Work Point37
+284,38.040,225.825,762.8,DS_7e poging:8,Work Point42
+285,23.496,238.967,762.1,DS_7e poging:8,Work Point33
+286,27.743,228.992,762.3,DS_7e poging:8,Work Point38
+287,32.522,221.616,762.5,DS_7e poging:8,Work Point43
+288,23.495,193.040,762.1,DS_7e poging:8,Work Point34
+289,27.742,203.014,762.3,DS_7e poging:8,Work Point39
+290,32.522,210.389,762.5,DS_7e poging:8,Work Point44
+291,41.179,187.843,763.0,DS_7e poging:8,Work Point35
+292,39.247,196.704,762.9,DS_7e poging:8,Work Point40
+293,38.040,206.179,762.8,DS_7e poging:8,Work Point45
+294,53.942,204.935,763.9,DS_7e poging:8,Work Point36
+295,48.397,207.971,763.5,DS_7e poging:8,Work Point41
+296,42.944,211.579,763.1,DS_7e poging:8,Work Point46
+297,37.631,288.005,762.8,DS_7e poging:9,Work Point - midden-paneel
+298,42.946,283.581,763.1,DS_7e poging:9,Work Point5
+299,48.398,279.974,763.5,DS_7e poging:9,Work Point6
+300,53.944,276.938,763.9,DS_7e poging:9,Work Point8
+301,53.346,291.817,763.9,DS_7e poging:9,Work Point14
+302,48.074,288.037,763.5,DS_7e poging:9,Work Point15
+303,53.367,284.376,763.9,DS_7e poging:9,Work Point26
+304,44.983,309.592,763.3,DS_7e poging:9,Work Point16
+305,43.641,301.170,763.2,DS_7e poging:9,Work Point21
+306,29.313,313.011,762.4,DS_7e poging:9,Work Point17
+307,33.449,304.542,762.6,DS_7e poging:9,Work Point22
+308,22.161,279.858,762.1,DS_7e poging:9,Work Point18
+309,27.180,287.953,762.3,DS_7e poging:9,Work Point23
+310,35.369,261.283,762.7,DS_7e poging:9,Work Point19
+311,33.495,271.443,762.6,DS_7e poging:9,Work Point24
+312,49.388,272.211,763.6,DS_7e poging:9,Work Point20
+313,43.678,274.885,763.2,DS_7e poging:9,Work Point25
+314,49.298,303.954,763.6,DS_7e poging:9,Work Point27
+315,35.221,314.738,762.7,DS_7e poging:9,Work Point28
+316,22.115,295.777,762.1,DS_7e poging:9,Work Point29
+317,29.452,262.896,762.4,DS_7e poging:9,Work Point30
+318,45.104,266.539,763.3,DS_7e poging:9,Work Point31
+319,53.944,299.070,763.9,DS_7e poging:9,Work Point32
+320,48.399,296.034,763.5,DS_7e poging:9,Work Point37
+321,42.946,292.428,763.1,DS_7e poging:9,Work Point42
+322,41.183,316.161,763.0,DS_7e poging:9,Work Point33
+323,39.250,307.301,762.9,DS_7e poging:9,Work Point38
+324,38.043,297.827,762.8,DS_7e poging:9,Work Point43
+325,23.500,310.968,762.1,DS_7e poging:9,Work Point34
+326,27.746,300.994,762.3,DS_7e poging:9,Work Point39
+327,32.524,293.618,762.5,DS_7e poging:9,Work Point44
+328,23.497,265.047,762.1,DS_7e poging:9,Work Point35
+329,27.744,275.019,762.3,DS_7e poging:9,Work Point40
+330,32.524,282.393,762.5,DS_7e poging:9,Work Point45
+331,41.180,259.847,763.0,DS_7e poging:9,Work Point36
+332,39.249,268.708,762.9,DS_7e poging:9,Work Point41
+333,38.042,278.182,762.8,DS_7e poging:9,Work Point46
+334,37.633,0.001,762.8,DS_7e poging:10,Work Point - midden-paneel
+335,32.526,354.389,762.5,DS_7e poging:10,Work Point5
+336,27.747,347.015,762.3,DS_7e poging:10,Work Point6
+337,23.500,337.043,762.1,DS_7e poging:10,Work Point8
+338,35.372,333.281,762.7,DS_7e poging:10,Work Point14
+339,33.497,343.440,762.6,DS_7e poging:10,Work Point15
+340,29.455,334.894,762.4,DS_7e poging:10,Work Point26
+341,49.390,344.209,763.6,DS_7e poging:10,Work Point16
+342,43.680,346.882,763.2,DS_7e poging:10,Work Point21
+343,53.347,3.813,763.9,DS_7e poging:10,Work Point17
+344,48.076,0.034,763.5,DS_7e poging:10,Work Point22
+345,44.984,21.588,763.3,DS_7e poging:10,Work Point18
+346,43.642,13.166,763.2,DS_7e poging:10,Work Point23
+347,29.314,25.004,762.4,DS_7e poging:10,Work Point19
+348,33.450,16.537,762.6,DS_7e poging:10,Work Point24
+349,22.163,351.852,762.1,DS_7e poging:10,Work Point20
+350,27.182,359.947,762.3,DS_7e poging:10,Work Point25
+351,45.106,338.537,763.3,DS_7e poging:10,Work Point27
+352,53.369,356.374,763.9,DS_7e poging:10,Work Point28
+353,49.299,15.950,763.6,DS_7e poging:10,Work Point29
+354,35.222,26.733,762.7,DS_7e poging:10,Work Point30
+355,22.117,7.770,762.1,DS_7e poging:10,Work Point31
+356,41.183,331.846,763.0,DS_7e poging:10,Work Point32
+357,39.251,340.705,762.9,DS_7e poging:10,Work Point37
+358,38.044,350.179,762.8,DS_7e poging:10,Work Point42
+359,53.945,348.935,764.0,DS_7e poging:10,Work Point33
+360,48.400,351.971,763.5,DS_7e poging:10,Work Point38
+361,42.948,355.578,763.2,DS_7e poging:10,Work Point43
+362,53.946,11.066,764.0,DS_7e poging:10,Work Point34
+363,48.401,8.030,763.5,DS_7e poging:10,Work Point39
+364,42.948,4.424,763.2,DS_7e poging:10,Work Point44
+365,41.183,28.156,763.0,DS_7e poging:10,Work Point35
+366,39.252,19.297,762.9,DS_7e poging:10,Work Point40
+367,38.044,9.823,762.9,DS_7e poging:10,Work Point45
+368,23.501,22.960,762.1,DS_7e poging:10,Work Point36
+369,27.747,12.988,762.3,DS_7e poging:10,Work Point41
+370,32.526,5.613,762.5,DS_7e poging:10,Work Point46
+371,79.596,0.001,766.2,DS_7e poging:11,Work Point - midden-paneel
+372,79.656,6.108,766.2,DS_7e poging:11,Work Point5
+373,79.836,12.210,766.2,DS_7e poging:11,Work Point6
+374,80.132,18.303,766.3,DS_7e poging:11,Work Point8
+375,69.455,12.719,765.3,DS_7e poging:11,Work Point14
+376,74.532,9.330,765.7,DS_7e poging:11,Work Point15
+377,74.775,15.533,765.8,DS_7e poging:11,Work Point26
+378,64.028,356.603,764.8,DS_7e poging:11,Work Point16
+379,69.189,359.974,765.3,DS_7e poging:11,Work Point21
+380,74.919,344.427,765.8,DS_7e poging:11,Work Point17
+381,74.575,350.648,765.7,DS_7e poging:11,Work Point22
+382,90.209,348.135,767.2,DS_7e poging:11,Work Point18
+383,84.928,350.988,766.7,DS_7e poging:11,Work Point23
+384,95.168,3.056,767.7,DS_7e poging:11,Work Point19
+385,89.990,0.025,767.2,DS_7e poging:11,Work Point24
+386,85.022,15.064,766.7,DS_7e poging:11,Work Point20
+387,84.886,9.038,766.7,DS_7e poging:11,Work Point25
+388,63.997,3.235,764.8,DS_7e poging:11,Work Point27
+389,69.574,347.185,765.3,DS_7e poging:11,Work Point28
+390,85.162,344.992,766.8,DS_7e poging:11,Work Point29
+391,95.196,357.093,767.7,DS_7e poging:11,Work Point30
+392,90.098,11.967,767.2,DS_7e poging:11,Work Point31
+393,64.189,9.915,764.8,DS_7e poging:11,Work Point32
+394,69.267,6.399,765.3,DS_7e poging:11,Work Point37
+395,74.410,3.117,765.7,DS_7e poging:11,Work Point42
+396,64.189,350.087,764.8,DS_7e poging:11,Work Point33
+397,69.267,353.602,765.3,DS_7e poging:11,Work Point38
+398,74.410,356.884,765.7,DS_7e poging:11,Work Point43
+399,80.132,341.698,766.3,DS_7e poging:11,Work Point34
+400,79.836,347.791,766.2,DS_7e poging:11,Work Point39
+401,79.656,353.893,766.2,DS_7e poging:11,Work Point44
+402,95.258,351.081,767.7,DS_7e poging:11,Work Point35
+403,90.035,354.034,767.2,DS_7e poging:11,Work Point40
+404,84.810,356.990,766.7,DS_7e poging:11,Work Point45
+405,95.258,8.921,767.7,DS_7e poging:11,Work Point36
+406,90.035,5.967,767.2,DS_7e poging:11,Work Point41
+407,84.810,3.011,766.7,DS_7e poging:11,Work Point46
+408,79.595,216.001,766.2,DS_7e poging:12,Work Point - midden-paneel
+409,79.655,222.109,766.2,DS_7e poging:12,Work Point5
+410,79.835,228.212,766.2,DS_7e poging:12,Work Point6
+411,80.131,234.306,766.2,DS_7e poging:12,Work Point8
+412,69.453,228.721,765.2,DS_7e poging:12,Work Point14
+413,74.530,225.331,765.7,DS_7e poging:12,Work Point15
+414,74.773,231.535,765.7,DS_7e poging:12,Work Point26
+415,64.025,212.603,764.7,DS_7e poging:12,Work Point16
+416,69.187,215.975,765.2,DS_7e poging:12,Work Point21
+417,74.918,200.426,765.7,DS_7e poging:12,Work Point17
+418,74.574,206.647,765.7,DS_7e poging:12,Work Point22
+419,90.209,204.134,767.2,DS_7e poging:12,Work Point18
+420,84.927,206.988,766.7,DS_7e poging:12,Work Point23
+421,95.169,219.057,767.7,DS_7e poging:12,Work Point19
+422,89.990,216.026,767.2,DS_7e poging:12,Work Point24
+423,85.022,231.066,766.7,DS_7e poging:12,Work Point20
+424,84.885,225.040,766.7,DS_7e poging:12,Work Point25
+425,63.994,219.236,764.7,DS_7e poging:12,Work Point27
+426,69.572,203.184,765.2,DS_7e poging:12,Work Point28
+427,85.161,200.991,766.7,DS_7e poging:12,Work Point29
+428,95.197,213.093,767.7,DS_7e poging:12,Work Point30
+429,90.098,227.969,767.2,DS_7e poging:12,Work Point31
+430,64.187,225.916,764.7,DS_7e poging:12,Work Point32
+431,69.265,222.400,765.2,DS_7e poging:12,Work Point37
+432,74.408,219.118,765.7,DS_7e poging:12,Work Point42
+433,64.187,206.086,764.7,DS_7e poging:12,Work Point33
+434,69.265,209.602,765.2,DS_7e poging:12,Work Point38
+435,74.408,212.884,765.7,DS_7e poging:12,Work Point43
+436,80.131,197.696,766.2,DS_7e poging:12,Work Point34
+437,79.835,203.790,766.2,DS_7e poging:12,Work Point39
+438,79.655,209.893,766.2,DS_7e poging:12,Work Point44
+439,95.258,207.080,767.7,DS_7e poging:12,Work Point35
+440,90.035,210.034,767.2,DS_7e poging:12,Work Point40
+441,84.809,212.991,766.7,DS_7e poging:12,Work Point45
+442,95.258,224.922,767.7,DS_7e poging:12,Work Point36
+443,90.035,221.969,767.2,DS_7e poging:12,Work Point41
+444,84.809,219.012,766.7,DS_7e poging:12,Work Point46
+445,101.220,252.003,768.3,DS_7e poging:13,Work Point - midden-paneel
+446,101.160,258.110,768.2,DS_7e poging:13,Work Point5
+447,100.981,264.213,768.2,DS_7e poging:13,Work Point6
+448,100.685,270.307,768.2,DS_7e poging:13,Work Point8
+449,90.621,263.869,767.2,DS_7e poging:13,Work Point14
+450,95.899,261.015,767.7,DS_7e poging:13,Work Point15
+451,95.665,267.012,767.7,DS_7e poging:13,Work Point26
+452,85.658,248.947,766.7,DS_7e poging:13,Work Point16
+453,90.840,251.978,767.3,DS_7e poging:13,Work Point21
+454,95.805,236.938,767.7,DS_7e poging:13,Work Point17
+455,95.941,242.964,767.7,DS_7e poging:13,Work Point22
+456,111.322,239.284,769.2,DS_7e poging:13,Work Point18
+457,106.268,242.673,768.7,DS_7e poging:13,Work Point23
+458,116.718,255.401,769.7,DS_7e poging:13,Work Point19
+459,111.586,252.029,769.2,DS_7e poging:13,Work Point24
+460,105.882,267.577,768.7,DS_7e poging:13,Work Point20
+461,106.224,261.356,768.7,DS_7e poging:13,Work Point25
+462,85.630,254.910,766.7,DS_7e poging:13,Work Point27
+463,90.732,240.035,767.2,DS_7e poging:13,Work Point28
+464,106.026,236.469,768.7,DS_7e poging:13,Work Point29
+465,116.749,248.768,769.7,DS_7e poging:13,Work Point30
+466,111.203,264.819,769.2,DS_7e poging:13,Work Point31
+467,85.569,260.923,766.7,DS_7e poging:13,Work Point32
+468,90.795,257.970,767.3,DS_7e poging:13,Work Point37
+469,96.017,255.013,767.8,DS_7e poging:13,Work Point42
+470,85.569,243.082,766.7,DS_7e poging:13,Work Point33
+471,90.795,246.035,767.2,DS_7e poging:13,Work Point38
+472,96.017,248.992,767.8,DS_7e poging:13,Work Point43
+473,100.685,233.698,768.2,DS_7e poging:13,Work Point34
+474,100.981,239.792,768.2,DS_7e poging:13,Work Point39
+475,101.160,245.895,768.2,DS_7e poging:13,Work Point44
+476,116.557,242.088,769.7,DS_7e poging:13,Work Point35
+477,111.509,245.604,769.2,DS_7e poging:13,Work Point40
+478,106.389,248.886,768.7,DS_7e poging:13,Work Point45
+479,116.557,261.918,769.7,DS_7e poging:13,Work Point36
+480,111.508,258.401,769.2,DS_7e poging:13,Work Point41
+481,106.389,255.119,768.7,DS_7e poging:13,Work Point46
+482,79.596,288.003,766.2,DS_7e poging:14,Work Point - midden-paneel
+483,79.656,294.111,766.2,DS_7e poging:14,Work Point5
+484,79.835,300.213,766.2,DS_7e poging:14,Work Point6
+485,80.132,306.307,766.3,DS_7e poging:14,Work Point8
+486,69.454,300.722,765.3,DS_7e poging:14,Work Point14
+487,74.531,297.332,765.7,DS_7e poging:14,Work Point15
+488,74.774,303.536,765.7,DS_7e poging:14,Work Point26
+489,64.027,284.605,764.8,DS_7e poging:14,Work Point16
+490,69.188,287.977,765.2,DS_7e poging:14,Work Point21
+491,74.918,272.428,765.7,DS_7e poging:14,Work Point17
+492,74.575,278.650,765.7,DS_7e poging:14,Work Point22
+493,90.209,276.136,767.2,DS_7e poging:14,Work Point18
+494,84.927,278.990,766.7,DS_7e poging:14,Work Point23
+495,95.169,291.058,767.7,DS_7e poging:14,Work Point19
+496,89.990,288.027,767.2,DS_7e poging:14,Work Point24
+497,85.022,303.067,766.7,DS_7e poging:14,Work Point20
+498,84.885,297.041,766.7,DS_7e poging:14,Work Point25
+499,63.995,291.238,764.8,DS_7e poging:14,Work Point27
+500,69.573,275.187,765.2,DS_7e poging:14,Work Point28
+501,85.162,272.993,766.7,DS_7e poging:14,Work Point29
+502,95.197,285.095,767.7,DS_7e poging:14,Work Point30
+503,90.098,299.970,767.2,DS_7e poging:14,Work Point31
+504,64.189,297.918,764.8,DS_7e poging:14,Work Point32
+505,69.266,294.402,765.2,DS_7e poging:14,Work Point37
+506,74.409,291.120,765.7,DS_7e poging:14,Work Point42
+507,64.188,278.089,764.8,DS_7e poging:14,Work Point33
+508,69.266,281.605,765.2,DS_7e poging:14,Work Point38
+509,74.409,284.886,765.7,DS_7e poging:14,Work Point43
+510,80.132,269.699,766.2,DS_7e poging:14,Work Point34
+511,79.835,275.792,766.2,DS_7e poging:14,Work Point39
+512,79.656,281.895,766.2,DS_7e poging:14,Work Point44
+513,95.258,279.082,767.7,DS_7e poging:14,Work Point35
+514,90.035,282.036,767.2,DS_7e poging:14,Work Point40
+515,84.810,284.993,766.7,DS_7e poging:14,Work Point45
+516,95.258,296.923,767.7,DS_7e poging:14,Work Point36
+517,90.035,293.970,767.2,DS_7e poging:14,Work Point41
+518,84.810,291.013,766.7,DS_7e poging:14,Work Point46
+519,101.219,324.002,768.3,DS_7e poging:15,Work Point - midden-paneel
+520,106.388,327.119,768.8,DS_7e poging:15,Work Point5
+521,111.507,330.401,769.3,DS_7e poging:15,Work Point6
+522,116.556,333.916,769.7,DS_7e poging:15,Work Point8
+523,105.881,339.576,768.7,DS_7e poging:15,Work Point14
+524,106.223,333.355,768.8,DS_7e poging:15,Work Point15
+525,111.202,336.818,769.2,DS_7e poging:15,Work Point26
+526,90.621,335.868,767.3,DS_7e poging:15,Work Point16
+527,95.898,333.014,767.8,DS_7e poging:15,Work Point21
+528,85.659,320.947,766.8,DS_7e poging:15,Work Point17
+529,90.840,323.978,767.3,DS_7e poging:15,Work Point22
+530,95.804,308.938,767.8,DS_7e poging:15,Work Point18
+531,95.941,314.964,767.8,DS_7e poging:15,Work Point23
+532,111.321,311.284,769.2,DS_7e poging:15,Work Point19
+533,106.267,314.673,768.8,DS_7e poging:15,Work Point24
+534,116.716,327.400,769.7,DS_7e poging:15,Work Point20
+535,111.585,324.029,769.3,DS_7e poging:15,Work Point25
+536,95.664,339.011,767.8,DS_7e poging:15,Work Point27
+537,85.631,326.910,766.8,DS_7e poging:15,Work Point28
+538,90.732,312.036,767.3,DS_7e poging:15,Work Point29
+539,106.025,308.470,768.7,DS_7e poging:15,Work Point30
+540,116.747,320.768,769.7,DS_7e poging:15,Work Point31
+541,100.685,342.305,768.3,DS_7e poging:15,Work Point32
+542,100.980,336.212,768.3,DS_7e poging:15,Work Point37
+543,101.159,330.110,768.3,DS_7e poging:15,Work Point42
+544,85.569,332.922,766.8,DS_7e poging:15,Work Point33
+545,90.795,329.969,767.3,DS_7e poging:15,Work Point38
+546,96.016,327.012,767.8,DS_7e poging:15,Work Point43
+547,85.569,315.082,766.8,DS_7e poging:15,Work Point34
+548,90.795,318.035,767.3,DS_7e poging:15,Work Point39
+549,96.016,320.992,767.8,DS_7e poging:15,Work Point44
+550,100.685,305.699,768.2,DS_7e poging:15,Work Point35
+551,100.980,311.792,768.3,DS_7e poging:15,Work Point40
+552,101.159,317.895,768.3,DS_7e poging:15,Work Point45
+553,116.556,314.088,769.7,DS_7e poging:15,Work Point36
+554,111.507,317.604,769.3,DS_7e poging:15,Work Point41
+555,106.388,320.886,768.8,DS_7e poging:15,Work Point46
+556,0.000,328.357,777.5,pentagon_poging7:2,Work Point - midden-paneel
+557,4.937,252.053,777.6,pentagon_poging7:2,Work Point5
+558,9.872,252.027,777.6,pentagon_poging7:2,Work Point6
+559,14.807,252.018,777.7,pentagon_poging7:2,Work Point8
+560,13.045,271.294,777.7,pentagon_poging7:2,Work Point14
+561,13.000,293.321,777.7,pentagon_poging7:2,Work Point15
+562,8.541,282.144,777.6,pentagon_poging7:2,Work Point26
+563,13.047,331.276,777.7,pentagon_poging7:2,Work Point16
+564,13.000,353.301,777.7,pentagon_poging7:2,Work Point21
+565,13.044,31.258,777.7,pentagon_poging7:2,Work Point17
+566,12.997,53.289,777.7,pentagon_poging7:2,Work Point22
+567,13.040,91.259,777.7,pentagon_poging7:2,Work Point18
+568,12.992,113.297,777.7,pentagon_poging7:2,Work Point23
+569,13.038,151.277,777.7,pentagon_poging7:2,Work Point19
+570,12.992,173.318,777.7,pentagon_poging7:2,Work Point24
+571,13.040,211.295,777.7,pentagon_poging7:2,Work Point20
+572,12.996,233.330,777.7,pentagon_poging7:2,Work Point25
+573,8.543,342.114,777.6,pentagon_poging7:2,Work Point27
+574,8.539,42.092,777.6,pentagon_poging7:2,Work Point28
+575,8.535,102.099,777.6,pentagon_poging7:2,Work Point29
+576,8.534,162.129,777.6,pentagon_poging7:2,Work Point30
+577,8.537,222.152,777.6,pentagon_poging7:2,Work Point31
+578,9.875,312.008,777.6,pentagon_poging7:2,Work Point32
+579,4.940,312.016,777.6,pentagon_poging7:2,Work Point37
+580,9.874,11.982,777.6,pentagon_poging7:2,Work Point33
+581,4.939,11.963,777.6,pentagon_poging7:2,Work Point38
+582,9.870,71.974,777.6,pentagon_poging7:2,Work Point34
+583,4.934,71.948,777.6,pentagon_poging7:2,Work Point39
+584,9.867,131.993,777.6,pentagon_poging7:2,Work Point35
+585,4.931,131.985,777.6,pentagon_poging7:2,Work Point40
+586,9.868,192.019,777.6,pentagon_poging7:2,Work Point36
+587,4.932,192.038,777.6,pentagon_poging7:2,Work Point41
+588,63.799,252.003,780.7,pentagon_poging7:3,Work Point - midden-paneel
+589,58.882,252.003,780.3,pentagon_poging7:3,Work Point5
+590,53.963,252.003,779.9,pentagon_poging7:3,Work Point6
+591,49.041,252.003,779.6,pentagon_poging7:3,Work Point8
+592,51.634,246.565,779.8,pentagon_poging7:3,Work Point14
+593,54.460,241.522,780.0,pentagon_poging7:3,Work Point15
+594,56.533,246.895,780.1,pentagon_poging7:3,Work Point26
+595,62.120,237.531,780.6,pentagon_poging7:3,Work Point16
+596,66.998,238.202,781.0,pentagon_poging7:3,Work Point21
+597,73.894,243.232,781.6,pentagon_poging7:3,Work Point17
+598,76.110,247.768,781.9,pentagon_poging7:3,Work Point22
+599,76.114,256.380,781.9,pentagon_poging7:3,Work Point18
+600,73.777,260.851,781.6,pentagon_poging7:3,Work Point23
+601,66.886,265.893,781.0,pentagon_poging7:3,Work Point19
+602,61.993,266.412,780.6,pentagon_poging7:3,Work Point24
+603,54.333,262.413,780.0,pentagon_poging7:3,Work Point20
+604,51.628,257.263,779.8,pentagon_poging7:3,Work Point25
+605,64.130,242.544,780.8,pentagon_poging7:3,Work Point27
+606,71.236,247.544,781.4,pentagon_poging7:3,Work Point28
+607,71.219,256.494,781.4,pentagon_poging7:3,Work Point29
+608,64.095,261.464,780.8,pentagon_poging7:3,Work Point30
+609,56.514,257.074,780.1,pentagon_poging7:3,Work Point31
+610,59.230,242.088,780.4,pentagon_poging7:3,Work Point32
+611,61.424,247.154,780.5,pentagon_poging7:3,Work Point37
+612,68.998,242.894,781.2,pentagon_poging7:3,Work Point33
+613,66.331,247.357,781.0,pentagon_poging7:3,Work Point38
+614,73.624,252.003,781.6,pentagon_poging7:3,Work Point34
+615,68.713,252.003,781.2,pentagon_poging7:3,Work Point39
+616,68.998,261.111,781.2,pentagon_poging7:3,Work Point35
+617,66.331,256.649,781.0,pentagon_poging7:3,Work Point40
+618,59.230,261.917,780.4,pentagon_poging7:3,Work Point36
+619,61.424,256.851,780.5,pentagon_poging7:3,Work Point41
+620,63.809,324.002,780.5,pentagon_poging7:4,Work Point - midden-paneel
+621,58.891,324.002,780.0,pentagon_poging7:4,Work Point5
+622,53.970,324.003,779.6,pentagon_poging7:4,Work Point6
+623,49.046,324.003,779.3,pentagon_poging7:4,Work Point8
+624,51.639,318.563,779.5,pentagon_poging7:4,Work Point14
+625,54.467,313.519,779.7,pentagon_poging7:4,Work Point15
+626,56.541,318.893,779.8,pentagon_poging7:4,Work Point26
+627,62.130,309.526,780.3,pentagon_poging7:4,Work Point16
+628,67.009,310.198,780.7,pentagon_poging7:4,Work Point21
+629,73.907,315.229,781.4,pentagon_poging7:4,Work Point17
+630,76.124,319.766,781.6,pentagon_poging7:4,Work Point22
+631,76.129,328.381,781.6,pentagon_poging7:4,Work Point18
+632,73.791,332.853,781.4,pentagon_poging7:4,Work Point23
+633,66.898,337.896,780.8,pentagon_poging7:4,Work Point19
+634,62.003,338.415,780.3,pentagon_poging7:4,Work Point24
+635,54.340,334.416,779.7,pentagon_poging7:4,Work Point20
+636,51.633,329.265,779.5,pentagon_poging7:4,Work Point25
+637,64.141,314.541,780.5,pentagon_poging7:4,Work Point27
+638,71.249,319.542,781.1,pentagon_poging7:4,Work Point28
+639,71.232,328.495,781.1,pentagon_poging7:4,Work Point29
+640,64.105,333.466,780.5,pentagon_poging7:4,Work Point30
+641,56.522,329.075,779.8,pentagon_poging7:4,Work Point31
+642,59.239,314.085,780.1,pentagon_poging7:4,Work Point32
+643,61.433,319.152,780.3,pentagon_poging7:4,Work Point37
+644,69.010,314.891,780.9,pentagon_poging7:4,Work Point33
+645,66.342,319.355,780.7,pentagon_poging7:4,Work Point38
+646,73.638,324.002,781.4,pentagon_poging7:4,Work Point34
+647,68.725,324.002,780.9,pentagon_poging7:4,Work Point39
+648,69.010,333.113,780.9,pentagon_poging7:4,Work Point35
+649,66.343,328.649,780.7,pentagon_poging7:4,Work Point40
+650,59.239,333.920,780.1,pentagon_poging7:4,Work Point36
+651,61.433,328.852,780.3,pentagon_poging7:4,Work Point41
+652,63.804,35.999,780.7,pentagon_poging7:5,Work Point - midden-paneel
+653,58.887,35.999,780.3,pentagon_poging7:5,Work Point5
+654,53.967,35.999,779.9,pentagon_poging7:5,Work Point6
+655,49.045,35.999,779.5,pentagon_poging7:5,Work Point8
+656,51.638,30.561,779.7,pentagon_poging7:5,Work Point14
+657,54.464,25.518,779.9,pentagon_poging7:5,Work Point15
+658,56.538,30.891,780.1,pentagon_poging7:5,Work Point26
+659,62.126,21.526,780.5,pentagon_poging7:5,Work Point16
+660,67.003,22.197,781.0,pentagon_poging7:5,Work Point21
+661,73.900,27.228,781.6,pentagon_poging7:5,Work Point17
+662,76.116,31.764,781.8,pentagon_poging7:5,Work Point22
+663,76.121,40.377,781.8,pentagon_poging7:5,Work Point18
+664,73.783,44.848,781.6,pentagon_poging7:5,Work Point23
+665,66.891,49.889,780.9,pentagon_poging7:5,Work Point19
+666,61.998,50.408,780.5,pentagon_poging7:5,Work Point24
+667,54.337,46.410,779.9,pentagon_poging7:5,Work Point20
+668,51.631,41.259,779.7,pentagon_poging7:5,Work Point25
+669,64.136,26.540,780.7,pentagon_poging7:5,Work Point27
+670,71.242,31.540,781.3,pentagon_poging7:5,Work Point28
+671,71.225,40.491,781.3,pentagon_poging7:5,Work Point29
+672,64.100,45.461,780.7,pentagon_poging7:5,Work Point30
+673,56.519,41.070,780.1,pentagon_poging7:5,Work Point31
+674,59.235,26.083,780.3,pentagon_poging7:5,Work Point32
+675,61.429,31.150,780.5,pentagon_poging7:5,Work Point37
+676,69.003,26.890,781.1,pentagon_poging7:5,Work Point33
+677,66.337,31.352,780.9,pentagon_poging7:5,Work Point38
+678,73.630,35.999,781.6,pentagon_poging7:5,Work Point34
+679,68.719,35.999,781.1,pentagon_poging7:5,Work Point39
+680,69.003,45.107,781.1,pentagon_poging7:5,Work Point35
+681,66.337,40.645,780.9,pentagon_poging7:5,Work Point40
+682,59.235,45.914,780.3,pentagon_poging7:5,Work Point36
+683,61.429,40.848,780.5,pentagon_poging7:5,Work Point41
+684,63.803,107.997,780.6,pentagon_poging7:6,Work Point - midden-paneel
+685,58.886,107.997,780.2,pentagon_poging7:6,Work Point5
+686,53.966,107.996,779.8,pentagon_poging7:6,Work Point6
+687,49.043,107.996,779.4,pentagon_poging7:6,Work Point8
+688,51.636,102.558,779.6,pentagon_poging7:6,Work Point14
+689,54.463,97.515,779.9,pentagon_poging7:6,Work Point15
+690,56.537,102.888,780.0,pentagon_poging7:6,Work Point26
+691,62.125,93.523,780.5,pentagon_poging7:6,Work Point16
+692,67.003,94.195,780.9,pentagon_poging7:6,Work Point21
+693,73.900,99.226,781.5,pentagon_poging7:6,Work Point17
+694,76.116,103.762,781.8,pentagon_poging7:6,Work Point22
+695,76.120,112.375,781.7,pentagon_poging7:6,Work Point18
+696,73.783,116.847,781.5,pentagon_poging7:6,Work Point23
+697,66.890,121.889,780.9,pentagon_poging7:6,Work Point19
+698,61.997,122.408,780.5,pentagon_poging7:6,Work Point24
+699,54.335,118.408,779.8,pentagon_poging7:6,Work Point20
+700,51.630,113.257,779.6,pentagon_poging7:6,Work Point25
+701,64.135,98.537,780.7,pentagon_poging7:6,Work Point27
+702,71.242,103.538,781.3,pentagon_poging7:6,Work Point28
+703,71.224,112.489,781.3,pentagon_poging7:6,Work Point29
+704,64.099,117.459,780.6,pentagon_poging7:6,Work Point30
+705,56.517,113.068,780.0,pentagon_poging7:6,Work Point31
+706,59.234,98.081,780.2,pentagon_poging7:6,Work Point32
+707,61.428,103.148,780.4,pentagon_poging7:6,Work Point37
+708,69.003,98.888,781.1,pentagon_poging7:6,Work Point33
+709,66.336,103.350,780.9,pentagon_poging7:6,Work Point38
+710,73.630,107.997,781.5,pentagon_poging7:6,Work Point34
+711,68.718,107.997,781.1,pentagon_poging7:6,Work Point39
+712,69.002,117.106,781.1,pentagon_poging7:6,Work Point35
+713,66.336,112.643,780.8,pentagon_poging7:6,Work Point40
+714,59.233,117.913,780.2,pentagon_poging7:6,Work Point36
+715,61.427,112.846,780.4,pentagon_poging7:6,Work Point41
+716,63.798,179.999,780.7,pentagon_poging7:7,Work Point - midden-paneel
+717,58.882,179.999,780.3,pentagon_poging7:7,Work Point5
+718,53.962,179.999,779.9,pentagon_poging7:7,Work Point6
+719,49.041,179.999,779.6,pentagon_poging7:7,Work Point8
+720,51.633,174.561,779.8,pentagon_poging7:7,Work Point14
+721,54.459,169.518,780.0,pentagon_poging7:7,Work Point15
+722,56.533,174.892,780.1,pentagon_poging7:7,Work Point26
+723,62.120,165.527,780.6,pentagon_poging7:7,Work Point16
+724,66.998,166.198,781.0,pentagon_poging7:7,Work Point21
+725,73.894,171.229,781.6,pentagon_poging7:7,Work Point17
+726,76.110,175.765,781.8,pentagon_poging7:7,Work Point22
+727,76.114,184.377,781.8,pentagon_poging7:7,Work Point18
+728,73.777,188.848,781.6,pentagon_poging7:7,Work Point23
+729,66.885,193.890,781.0,pentagon_poging7:7,Work Point19
+730,61.992,194.409,780.6,pentagon_poging7:7,Work Point24
+731,54.332,190.410,780.0,pentagon_poging7:7,Work Point20
+732,51.627,185.260,779.8,pentagon_poging7:7,Work Point25
+733,64.130,170.541,780.8,pentagon_poging7:7,Work Point27
+734,71.236,175.541,781.4,pentagon_poging7:7,Work Point28
+735,71.219,184.491,781.4,pentagon_poging7:7,Work Point29
+736,64.094,189.461,780.8,pentagon_poging7:7,Work Point30
+737,56.513,185.071,780.1,pentagon_poging7:7,Work Point31
+738,59.230,170.084,780.4,pentagon_poging7:7,Work Point32
+739,61.423,175.151,780.5,pentagon_poging7:7,Work Point37
+740,68.997,170.891,781.2,pentagon_poging7:7,Work Point33
+741,66.331,175.353,781.0,pentagon_poging7:7,Work Point38
+742,73.624,179.999,781.6,pentagon_poging7:7,Work Point34
+743,68.712,179.999,781.2,pentagon_poging7:7,Work Point39
+744,68.997,189.108,781.2,pentagon_poging7:7,Work Point35
+745,66.331,184.646,781.0,pentagon_poging7:7,Work Point40
+746,59.229,189.914,780.3,pentagon_poging7:7,Work Point36
+747,61.423,184.848,780.5,pentagon_poging7:7,Work Point41
