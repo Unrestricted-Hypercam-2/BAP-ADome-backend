@@ -29,9 +29,13 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 
 | File | Answers |
 |---|---|
-| `sweep_nodes.py` | The sampling study: error of the beamwidth, the beam direction and the sidelobe level against number of nodes per antenna type, for the methods or their variants |
+| `sweep_nodes.py` | The sampling study: error of the beamwidth, the beam direction and the sidelobe level against number of nodes per antenna type, for the methods or their variants; on an ideal layout or on a slot table (`--positions`, `--theta-max`, `--score-max`) |
 | `show_case.py` | One test case from measurement to antenna measures, by default the previous dome's 36 positions and a 17 dB array with sidelobes: true and reconstructed pattern side by side with the cut through the peak. `--uv` and `--azel` draw it on the u-v plane or in azimuth and elevation; `--mat` saves the case for MATLAB |
 | `show_case.m` | MATLAB, not Python: the same case drawn by MATLAB, with its own `pattern` and `uv2azel`, from the file `show_case.py --mat` wrote |
+| `import_slots.py` | Subgroup 1's CAD export of the dome into our slot table `config/slots_dome.csv` |
+| `show_slots.py` | The dome's slots seen from above, and which of them to fill for a given number of nodes (`--nodes`, `--save-active`) |
+| `integrated_error.py` | The error over the whole pattern: an error map for one steered beam, and the RMS error against the steering angle |
+| `compare_coverage.py` | How far down should the nodes go? The node study on the dome's slots with nodes to 60, 75 and 90 degrees |
 | `reference_patterns.m` | MATLAB, not Python: computes the sixteen test antennas with MATLAB's antenna toolboxes and writes `config/dome_reference_patterns.mat`, the true patterns of every study |
 | `show_reference.py` | Those sixteen antennas side by side, with a table of their beamwidths and gains |
 | `compare_matlab.py` | MATLAB's patterns against our own formulas: the arrays agree to 0.01 dB, the patch is close, the real horn has sidelobes |
