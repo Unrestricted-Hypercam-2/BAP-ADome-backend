@@ -42,6 +42,9 @@ def test_sessions_and_reprocess(db, tmp_path):
     assert (tmp_path / "png" / "session1_frame8_sh_fit.png").exists()
     assert (tmp_path / "png" / "session1_frame8_sh_fit_cut.png").exists()
     assert (tmp_path / "png" / "session1_frame8_sh_fit_3d.png").exists()
+    for view in ("uv", "azel"):  # the same frame on the u-v plane and in azimuth and elevation
+        out = run("reprocess", "--session", "1", "--frame", "8", "--view", view, "--db", str(db), "--out", str(tmp_path / "png"))
+        assert (tmp_path / "png" / f"session1_frame8_rbf_{view}.png").exists(), out
 
 
 # A frame nobody answered is refused, not stored
@@ -59,6 +62,67 @@ def test_empty_frame_not_stored(tmp_path):
     session = store.new_session(pos, set(pos))
     assert hub.handle_frame({}, 123, pos, set(pos), store, session) is None
     assert store.list_frames(session) == []
+
+
+# Subgroup 1's CAD export becomes our slot table: the top of the dome is the CAD's +y axis, so its centre slot gets theta 0;
+# CAD +x is our x axis (phi 0) and, for a right-handed frame, CAD -z our y axis (phi 90). The CAD's own theta and phi are not used
+def test_import_slots(tmp_path):
+    from backend.positions import load_positions
+    src, out = "data/subgroup1/dome_points_spherical_def.csv", tmp_path / "slots.csv"
+    r = subprocess.run([sys.executable, "scripts/import_slots.py", src, "--out", str(out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    pos, cad, table = load_positions(out), list(csv.DictReader(open(src, encoding="utf-8-sig"))), list(csv.DictReader(open(out)))
+    assert len(pos) == len(cad) == 747 and "747 slots on 21 panels" in r.stdout
+    assert min(t for t, _ in pos.values()) < 0.1 and max(t for t, _ in pos.values()) == pytest.approx(116.7, abs=0.1)
+    assert sum(t <= 90 for t, _ in pos.values()) == 542               # the slots above the horizon
+    for row, c in zip(table, cad):                                    # same order as the CAD file, traceable to panel and point
+        x, y, z, rr = (float(c[k]) for k in ("dx_mm", "dy_mm", "dz_mm", "r_mm"))
+        t, f = np.radians(float(row["theta_deg"])), np.radians(float(row["phi_deg"]))
+        assert row["panel"] == c["occurrence"] and row["point"] == c["point"]
+        assert np.allclose([np.sin(t) * np.cos(f), np.sin(t) * np.sin(f), np.cos(t)], [x / rr, -z / rr, y / rr], atol=2e-4)
+
+
+# The slots to fill for a number of nodes: that many of the dome's slots within the given angle from the top, written as
+# an active set the hub can read, and drawn on the picture of all slots
+def test_show_slots(tmp_path):
+    from backend.positions import load_active, load_positions
+    r = subprocess.run([sys.executable, "scripts/show_slots.py", "--nodes", "40", "--theta-max", "60", "--save-active", str(tmp_path / "active.csv"),
+                        "--save", str(tmp_path / "slots.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    pos = load_positions("config/slots_dome.csv")
+    active = load_active(tmp_path / "active.csv", pos)
+    assert len(active) == 40 and max(pos[k][0] for k in active) <= 60 and (tmp_path / "slots.png").exists()
+    assert "40 of the 272 slots within 60 degrees" in r.stdout
+
+
+# The integrated error: an error map for one steered beam, and the RMS error over the pattern against the steering angle,
+# for the old cubic and RBF, with the number of cases behind every point
+def test_integrated_error(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/integrated_error.py", "--nodes", "30", "--steer", "0", "30", "--around", "2", "--seeds", "1", "--out", str(tmp_path)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "error_map.png").exists() and (tmp_path / "error_vs_steering.png").exists() and "RMS" in r.stdout
+    rows = list(csv.DictReader(open(tmp_path / "error_vs_steering.csv")))
+    assert [(float(x["steer_deg"]), x["method"], x["cases"]) for x in rows] == [(0, "Old cubic", "2"), (0, "RBF", "2"), (30, "Old cubic", "2"), (30, "RBF", "2")]
+    assert all(float(x["lobe_mean"]) > 0 and float(x["rms_mean"]) > 0 and float(x["level_mean"]) < 0 for x in rows)  # dB errors, and a level below the peak
+
+
+# The comparison of how far down the nodes go reads the three stored runs and draws them
+def test_compare_coverage(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/compare_coverage.py", "--save", str(tmp_path / "coverage.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "coverage.png").exists() and "to 60" in r.stdout and "to 90" in r.stdout
+
+
+# The node sweep on a slot table can be limited to the slots within an angle of the top, while the errors are scored
+# out to another angle: that is how the coverage of the dome is compared for the same number of nodes
+def test_sweep_nodes_coverage(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "shown", "--types", "array_4x4", "--nodes", "30", "--seeds", "1", "--step", "6",
+                        "--positions", "config/slots_dome.csv", "--theta-max", "60", "--score-max", "75", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "272 positions out to 60 degrees" in r.stdout and "scored out to 75 degrees" in r.stdout
+    rows = list(csv.DictReader(open(tmp_path / "shown_sweep.csv")))
+    assert {x["method"] for x in rows} == {"Old cubic", "RBF"} and len(rows) == 2 * 2
 
 
 # The node sweep runs end to end on a tiny setting and writes the CSV and the figures the advisor and the thesis use.
