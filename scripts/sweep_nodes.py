@@ -7,6 +7,7 @@
 #   python scripts/sweep_nodes.py --types horn --nodes 20 40 80 --seeds 1
 #   python scripts/sweep_nodes.py --set variants        # the same study for the variants of RBF and Slepian
 #   python scripts/sweep_nodes.py --positions config/slots_old36.csv   # on a real slot table instead of the study's own grid
+#   python scripts/sweep_nodes.py --steer-u 0 0.2 0.4 0.6 0.8          # beam directions in equal steps of u = sin(theta), 8 around the dome at each
 import argparse
 import csv
 from functools import partial
@@ -52,6 +53,8 @@ p.add_argument("--pol-split", type=float, default=POL_SPLIT, help="fraction of t
 p.add_argument("--focus", type=float, default=0, help="fraction of the nodes placed nearest the beam direction; 0 = all evenly spread")
 p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node positions, degrees: where a node sits against where the table says")
 p.add_argument("--positions", help="slot table CSV (pogo_id, theta_deg, phi_deg) to place the nodes on, instead of the study's own 200 evenly spread positions")
+p.add_argument("--steer-u", type=float, nargs="*", help="steer the beam in these steps of u = sin(theta) instead of the six fixed directions; an array's pattern shifts by u when steered")
+p.add_argument("--around", type=int, default=8, help="with --steer-u: beam directions around the dome per steering angle")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 p.add_argument("--replot", action="store_true", help="skip the sweep, redraw the figures from the CSV in --out")
 args = p.parse_args()
@@ -59,6 +62,9 @@ args.out.mkdir(parents=True, exist_ok=True)
 CANDIDATES = SETS[args.set]
 prefix = "nodes" if args.set == "methods" else args.set  # nodes_sweep.csv, nodes_<type>.png as before; variants_... for the variants
 
+if args.steer_u is not None:  # the top once; each further ring turned a quarter step on, so the beam does not always lie in the same plane of the array
+    DIRECTIONS = [(float(np.degrees(np.arcsin(u))), (k + 0.25 * i) * 360 / args.around) for i, u in enumerate(args.steer_u) for k in range(args.around if u else 1)]
+    print(f"{len(DIRECTIONS)} beam directions, steered to {', '.join(f'{t:.1f}' for t in sorted({t for t, _ in DIRECTIONS}))} degrees from the top")
 GT, GP = hemisphere_grid(args.step)
 if args.positions:  # a real slot table: the nodes can only sit where it has a slot, as far from the top as --theta-max allows
     grid = {k: (t, f) for k, (t, f) in load_positions(args.positions).items() if args.theta_max is None or t <= args.theta_max}
@@ -71,7 +77,7 @@ else:
 score = args.score_max or args.theta_max  # the part of the dome the errors are taken over
 if args.score_max:
     print(f"errors scored out to {score:.0f} degrees")
-rows = []
+rows, by_steer = [], []  # by_steer: the same errors per steering angle
 if args.replot:
     rows = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / f"{prefix}_sweep.csv"))]
     rows = [{**r, "nodes": int(r["nodes"]), "calibrated": int(r["calibrated"])} for r in rows]
@@ -83,6 +89,7 @@ for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
         err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "peak", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
+        steer = []  # the steering angle of every case, in the order the errors are appended
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the harmonic fits grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
             pool = grid if n <= len(grid) else candidate_grid(n, args.theta_max)  # more nodes than the 200 candidates: that many evenly spread positions of their own
@@ -96,6 +103,7 @@ for name in ([] if args.replot else args.types):
             reference = lambda t, f: beam_db(t, f, 0, 0, 2)
             expected = {k: float(reference(t, f)) for k, (t, f) in positions.items()}  # true level at every node, for the calibration frame
             for seed in range(args.seeds):
+                steer.append(round(t0, 1))
                 node_err, chan_err = draw_node_errors(positions, args.node_db, args.channel_db, seed)
                 pat = lambda t, f: pattern(t, f, t0, p0)
                 real = displaced(positions, args.pos_deg, seed)  # where the nodes really are; the processing keeps using the table
@@ -129,6 +137,10 @@ for name in ([] if args.replot else args.types):
         for (m, cal), e in err.items():
             rows.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal),
                          **{f"{k}_mean": over(np.nanmean, v) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, v) for k, v in e.items()}})
+            for t in sorted(set(steer)):
+                at = np.array(steer) == t
+                by_steer.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal), "steer_deg": t, "cases": int(at.sum()),
+                                 **{f"{k}_mean": over(np.nanmean, np.array(v)[at]) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, np.array(v)[at]) for k, v in e.items()}})
         print(f"{name:11} {n:4d} nodes, calibrated, beamwidth % / direction % of beamwidth / sidelobes dB:  "
               + "  ".join(f"{m} {r['width_mean']:.0f}/{r['point_rel_mean']:.0f}/{r['sll_mean']:.1f}" for m in CANDIDATES
                           for r in rows[-2 * len(CANDIDATES):] if r["method"] == m and r["calibrated"]))
@@ -136,6 +148,8 @@ for name in ([] if args.replot else args.types):
 if not args.replot:
     with open(args.out / f"{prefix}_sweep.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
+    with open(args.out / f"{prefix}_steering.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(by_steer[0])); w.writeheader(); w.writerows(by_steer)
 
 # One figure per antenna type: the error of the beamwidth, of the beam direction and, for a type with sidelobes, of the
 # sidelobe level, against the number of nodes. The methods with calibration as solid lines, RBF without as the one dashed
