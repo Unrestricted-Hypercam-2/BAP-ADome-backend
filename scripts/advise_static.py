@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from backend.advisor import OLD_DOME_NODES, Advisor
+from backend.advisor import LAYOUTS, OLD_DOME_NODES, Advisor
 
 # The calculation, the same steps as backend/advisor.py: bracket the beamwidth between two reference antennas of its
 # family (single beams, or arrays with sidelobes), blend their error curves, and find from which node count each
@@ -139,7 +139,8 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <div id="sll_box"><label for="sll">Sidelobe level (dB)</label><input id="sll" inputmode="decimal" value="2"></div>
 </div>
 <h3>Measurement</h3><div class="more">
-<div><label for="distance_cm">Distance to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="53"></div>
+<div><label for="distance_cm">Distance to nodes (cm)</label><input id="distance_cm" inputmode="decimal" value="77"></div>
+<div><label for="layout">Node layout</label><select id="layout"></select></div>
 <div><label for="method">Method</label><select id="method"></select></div>
 </div></details>
 </div>
@@ -148,11 +149,12 @@ footer { border-top:1px solid var(--rule); padding-top:12px; color:var(--soft); 
 <ul id="notes"></ul>
 <figure><div class="legend" id="legend" aria-hidden="true"></div>
 <svg id="chart" viewBox="0 0 720 430" role="img" aria-label="Nodes needed against antenna beamwidth, for a single beam and for an array with sidelobes, with this antenna marked on the line of its kind"></svg></figure>
-<p class="fine">From a sampling study on antennas computed in MATLAB, measured in simulation. Nodes are spread evenly down to 75 degrees from the top of the dome, and each node has a 2 dB gain error before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths. The numbers will change when the study is rerun on the real node positions.</p>
+<p class="fine" id="fine"></p>
 <footer>Dome Advisor, subgroup 3 (backend) of the bachelor graduation project Wireless Reconfigurable Antenna Dome, TU Delft, 2026. A student project page, made by Sihan Chen and Tytus Glab.</footer>
 </div>
 <script>
-const D = __DATA__;
+const ALL = __DATA__;
+let D = ALL.dome;   // the study of the chosen node layout
 __CORE__
 const LIMITS = { size_cm: [0.01, 1000, "Antenna size"], freq_ghz: [0.1, 300, "Frequency"], width: [1, 100, "Beamwidth error"], point: [1, 100, "Beam direction error"], sll: [0.1, 20, "Sidelobe level error"], distance_cm: [1, 10000, "Distance to the nodes"] };
 const $ = id => document.getElementById(id);
@@ -206,6 +208,8 @@ function drawChart(method, targets, mark, array) {
 }
 
 function update() {
+  D = ALL[$("layout").value];
+  $("fine").textContent = `From a sampling study on antennas computed in MATLAB, measured in simulation, with ${D.nodes[0]} to ${D.nodes[D.nodes.length - 1]} nodes ${D.place}. Each node has a 2 dB gain error before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths.`;
   const reading = $("reading"), notes = $("notes"), tiles = $("tiles"), method = $("method").value, array = $("kind_array").checked, v = {};
   notes.replaceChildren(); tiles.replaceChildren(); reading.className = "reading"; $("sll_box").hidden = !array;
   for (const k in LIMITS) {
@@ -220,7 +224,7 @@ function update() {
   reading.innerHTML = '<p></p><p class="big"></p><p class="sub"></p>';
   reading.children[0].textContent = `For ${kind}, ${hpbw.toFixed(0)} degrees wide (${(60 / hpbw).toFixed(1)} wavelengths across), use`;
   reading.children[1].textContent = a.nodes ? `about ${a.nodes} nodes` : `more than ${top} nodes`;
-  reading.children[2].textContent = `Spread evenly over the dome, with calibration, reconstructed with ${method}. Targets: beamwidth within ${v.width} %, beam direction within ${v.point} % of the beamwidth` + (array ? `, sidelobe level within ${v.sll} dB.` : ".");
+  reading.children[2].textContent = `${D.place[0].toUpperCase() + D.place.slice(1)}, with calibration, reconstructed with ${method}. Targets: beamwidth within ${v.width} %, beam direction within ${v.point} % of the beamwidth` + (array ? `, sidelobe level within ${v.sll} dB.` : ".");
   if (a.errors) {
     const shown = [["Beamwidth off by", `about ${a.errors.width.toFixed(0)} %`], ["Beam direction off by", `about ${(a.errors.point * hpbw / 100).toFixed(1)}\u00b0`]];
     if (array) shown.push(["Sidelobe level off by", `about ${a.errors.sll.toFixed(1)} dB`]);
@@ -230,13 +234,14 @@ function update() {
   if (far > v.distance_cm) { const li = document.createElement("li"), b = document.createElement("strong"); b.className = "warn"; b.textContent = "Too large for this dome. ";
     li.append(b, `The far field of this antenna starts at ${far.toFixed(0)} cm and the nodes are at ${v.distance_cm} cm. At this distance the largest antenna is ${Math.sqrt(v.distance_cm * 29.9792458 / v.freq_ghz / 2).toFixed(1)} cm. More nodes do not fix this.`); notes.append(li); }
   const lines = [`Without calibration: ${a.uncalibrated ? "about " + a.uncalibrated + " nodes" : "not reached with up to " + top + " nodes"}.`];
-  if (a.narrower) lines.push(`This beam is narrower than any ${array ? "array" : "single-beam antenna"} in the study, so the answer is a lower bound.`);
+  if (a.narrower) lines.push(`This beam is narrower than any ${array ? "array" : "single-beam antenna"} in the study, so the answer is a lower bound.` + ($("layout").value === "dome" ? " The ideal layout, under More options, has narrower ones." : ""));
   if (a.wider) lines.push(`This beam is wider than any ${array ? "array" : "single-beam antenna"} in the study; the answer is that of the widest one.`);
   for (const t of lines) { const li = document.createElement("li"); li.textContent = t; notes.append(li); }
   drawChart(method, T, [hpbw, a.nodes], array);
 }
+for (const k in ALL) { const o = document.createElement("option"); o.value = k; o.textContent = ALL[k].name; $("layout").append(o); }
 for (const m of D.methods) { const o = document.createElement("option"); o.textContent = m; o.selected = m === "RBF"; $("method").append(o); }
-for (const id of ["kind_array", "kind_single", "size_cm", "freq_ghz", "width", "point", "sll", "distance_cm", "method"]) $(id).addEventListener("input", update);
+for (const id of ["kind_array", "kind_single", "size_cm", "freq_ghz", "width", "point", "sll", "distance_cm", "layout", "method"]) $(id).addEventListener("input", update);
 update();
 </script>
 </body></html>
@@ -247,14 +252,15 @@ update();
 # measure the error curves as [uncalibrated, calibrated]; the sidelobe level only for the arrays, which have one
 def data(adv):
     kinds = adv.types + adv.arrays
-    return {"methods": adv.methods, "nodes": adv.nodes, "types": adv.types, "arrays": adv.arrays, "oldDomeNodes": OLD_DOME_NODES,
+    return {"name": adv.name, "place": adv.place, "methods": adv.methods, "nodes": adv.nodes, "types": adv.types, "arrays": adv.arrays, "oldDomeNodes": OLD_DOME_NODES,
             "width": {t: float(adv.width[t]) for t in kinds},  # full precision, so the page and backend/advisor.py agree to the node
             "curves": {k: {m: {t: [[adv.lookup[(k, m, t, n, c)] for n in adv.nodes] for c in ("0", "1")] for t in (adv.arrays if k == "sll" else kinds)}
                            for m in adv.methods} for k in ("width", "point", "sll")}}
 
 
-def build(adv):
-    return PAGE.replace("__DATA__", json.dumps(data(adv), separators=(",", ":"))).replace("__CORE__", CORE_JS)
+# advs: one Advisor per node layout, the first one shown when the page opens
+def build(advs):
+    return PAGE.replace("__DATA__", json.dumps({k: data(a) for k, a in advs.items()}, separators=(",", ":"))).replace("__CORE__", CORE_JS)
 
 
 if __name__ == "__main__":
@@ -262,5 +268,5 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, default=Path("out/dome_advisor.html"))
     args = p.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(build(Advisor()))
+    args.out.write_text(build({k: Advisor(k) for k in LAYOUTS}))
     print(f"wrote {args.out}")
