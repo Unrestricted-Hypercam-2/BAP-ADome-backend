@@ -1,5 +1,5 @@
-# Shared scoring for the comparison scripts: every error metric of one method on one case, so compare_methods,
-# sweep_methods and sweep_curves report the same numbers under the same names.
+# Shared scoring: every error metric of one method on one case, so that every script reports the same numbers
+# under the same names.
 import numpy as np
 
 from backend.metrics import beamwidth_deg, loo_misses, peak_error, pointing_error, rms_error_db, rms_error_lin, sidelobe_error, sidelobe_level_error
