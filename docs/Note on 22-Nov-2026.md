@@ -140,7 +140,7 @@ Sidelobe level is reconstructed; null depth is not, unless the dome has hundreds
 ## Not done
 
 - The null depth study covers the 4×4 array pointing at the top only.
-- The placement study and the older documents (`Advisor.md`, `guide.md`) still use the
+- The placement study and the older documents (`Advisor.md`) still use the
   formula antennas of before this week.
 - Above 200 nodes the beamwidth error of wide beams rises again (patch: 6 % at 200, 10 % at 400), because RBF passes
   exactly through every node and keeps each node's leftover error.
