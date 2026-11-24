@@ -40,5 +40,5 @@ The full tour, with every command and what it produces, is `docs/handbook.md`.
 
 - `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser: the advisor, antenna size and acceptable error in, number of nodes out.
 - `python scripts/hub.py <verb> -h`: the hub command line (find-nodes, measure, live, calibrate, sessions, reprocess, export).
-- `python scripts/compare_methods.py`, `sweep_methods.py`, `sweep_curves.py`, `tune_methods.py`: the interpolation
-  comparison, explained in `docs/method_comparison.md`. All commands run from the repo root.
+- `python scripts/show_case.py`: one test case from measurement to plots; `python scripts/sweep_nodes.py`: the node study.
+  Why the dome uses RBF: `docs/why_rbf.md`. All commands run from the repo root.
