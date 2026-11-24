@@ -130,7 +130,7 @@ There are now 36 values at 36 directions. The pattern is wanted in every directi
 The method is **radial basis functions (RBF)**. In plain words: find the smoothest surface over the dome that
 passes through all 36 values. "Smoothest" means bending as little as possible, like a thin sheet of metal pushed
 through 36 fixed points. The method does not need to know what kind of antenna is measured, which is why it was
-chosen; `docs/guide.md` explains it and the four methods it was compared with.
+chosen; `docs/why_rbf.md` explains it and the methods it was compared with.
 
 Two details matter:
 
