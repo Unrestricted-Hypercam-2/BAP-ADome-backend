@@ -11,11 +11,15 @@ from backend.metrics import beamwidth_deg, hemisphere_grid
 from backend.plot import SHOWN
 from backend.synthetic import ANTENNAS, SIDELOBES, UNEVEN
 
-CURVES = "docs/figures/nodes_sweep.csv"
+# The two studies the advisor can read: per layout the curves, its name, and the words for where the nodes sit.
+# dome = subgroup 1's real slots (20 to 200 nodes); ideal = an even test layout (10 to 400 nodes, more antennas)
+LAYOUTS = {"dome": ("docs/figures/dome/sweep_to_75.csv", "New dome, real slots", "on the new dome's slots, spread evenly down to 75 degrees from the top"),
+           "ideal": ("docs/figures/nodes_sweep.csv", "Ideal even layout", "on an ideal even layout, spread evenly down to 75 degrees from the top")}
 CM_PER_GHZ = 29.9792458  # wavelength in cm = this / frequency in GHz
 TARGETS = {"width": 10.0, "point": 10.0, "sll": 2.0}  # acceptable errors: beamwidth in %, beam direction in % of the beamwidth, sidelobe level in dB
 COLUMN = {"width": "width_mean", "point": "point_rel_mean", "sll": "sll_mean"}  # where the study's CSV keeps each of them
-OLD_DOME_NODES, OLD_DOME_DISTANCE_CM = 41, 53.0  # the previous dome (Musters et al., ARFTG 2021): 41 nodes at 53 cm from the antenna
+OLD_DOME_NODES = 41  # the previous dome (Musters et al., ARFTG 2021)
+DOME_DISTANCE_CM = 77.0  # the new dome: its slots are 76 to 78 cm from the centre
 
 
 # Beamwidth in degrees from the aperture: about 60 degrees x wavelength / aperture, the textbook rule for a uniform aperture
@@ -46,7 +50,9 @@ def reach(nodes, errors, target):
 
 class Advisor:
     # Load the study's curves once: the error of every measure per (method, antenna type, node count, calibrated or not)
-    def __init__(self, curves=CURVES):
+    # layout: a key of LAYOUTS, or the path of another CSV of scripts/sweep_nodes.py
+    def __init__(self, layout="dome"):
+        curves, self.name, self.place = LAYOUTS.get(layout, (layout, "Own study", "spread evenly over the dome"))
         rows = list(csv.DictReader(open(curves)))
         self.methods = [m for m in dict.fromkeys(r["method"] for r in rows) if m in SHOWN]  # the previous dome's method and ours; the CSV keeps the others
         self.nodes = sorted({int(r["nodes"]) for r in rows})
@@ -146,5 +152,5 @@ class Advisor:
         ax.grid(alpha=0.25)
         ax.legend(frameon=False, fontsize=9, title=f"{method}, with calibration. Beamwidth within {targets['width']:g} %,\n"
                   f"direction within {targets['point']:g} % of it, sidelobes within {targets['sll']:g} dB", title_fontsize=8)
-        ax.set_title("Nodes needed against beamwidth", fontsize=12)
+        ax.set_title(f"Nodes needed against beamwidth ({self.name.lower()})", fontsize=12)
         fig.savefig(out, dpi=130, format="png")
