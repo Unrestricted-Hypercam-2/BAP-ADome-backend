@@ -100,37 +100,65 @@ at every angle. 24 cases per point.
 
 ## 4. How many nodes, and how far down
 
+The study was run again on the evening of 24 November with an even scheme of beam directions: the beam steered in
+equal steps of u = sin θ (u = 0, 0.2, 0.4, 0.6, 0.8, which is 0°, 11.5°, 23.6°, 36.9°, 53.1° from the top), eight
+directions around the dome at each, four random draws: 132 cases per point, where the first run had 24. All sixteen
+antennas, 20 to 400 nodes. The numbers below replace those of the first run.
+
 ```bash
 python scripts/sweep_nodes.py --set shown --positions config/slots_dome.csv --theta-max 75 --score-max 75 \
-    --types array_4x4 array_5x5 array_6x6 array fan horn patch --nodes 20 30 40 60 80 100 120 160 200 --seeds 4 --out out/dome_75
-python scripts/compare_coverage.py                    # docs/figures/coverage.png, from the three runs in docs/figures/dome
+    --steer-u 0 0.2 0.4 0.6 0.8 --seeds 4 --nodes 20 30 40 60 80 100 120 160 200 300 400 --out out/dome_75
+python scripts/compare_coverage.py                    # docs/figures/coverage.png, from the runs in docs/figures/dome
+python scripts/steering_errors.py                     # docs/figures/steering_errors.png
 ```
 
-The nodes are chosen evenly from the slots within 60°, 75° or 90° of the top; the errors are always taken down to 75°.
+The tables are in `docs/figures/dome`: `sweep_to_75.csv` (the advisor reads it), `steering_to_75.csv` (the same errors
+per steering angle) and `sweep_to_60.csv` to `sweep_to_90.csv` (three antennas, for the coverage).
 
-![Coverage](figures/coverage.png)
-
-**Nodes down to about 75° give the lowest integrated error for every antenna and node count.** With 60° the part
-between 60° and 75° is a guess; with 90° nodes are spent where a flat antenna radiates little.
-
-Nodes needed with RBF, nodes down to 75°, for beamwidth within 10 %, direction within 10 % of the beamwidth and
+**Nodes needed** with RBF, nodes down to 75°, for beamwidth within 10 %, direction within 10 % of the beamwidth and
 sidelobe level within 2 dB:
 
 | Antenna | Beamwidth | On the dome's slots | Ideal even spread (22 November) |
 |---|---|---|---|
-| Patch | 59° | about 20 | 10 |
+| Patch | 59° | 20 or fewer | 10 |
 | Horn | 29° | about 28 | 31 |
-| 4×4 array | 26° | about 38 | 42 |
-| 5×5 array | 20° | about 80 | 74 |
-| 6×6 array | 17° | about 91 | 110 |
-| 8×8 array | 12.5° | more than 200 | 234 |
+| 4×4 array | 26° | about 30 | 42 |
+| 5×5 array | 20° | about 56 | 74 |
+| 6×6 array | 17° | about 78 | 110 |
+| 8×8 array | 12.5° | about 214 | 234 |
+| 10×10 array | 10° | about 256 | 184 |
+| Dish | 9° | about 355 | 346 |
+| 12×12 array | 8.5° | more than 400 | more than 400 |
 
-The real slots give about the same counts as the ideal layout: the panels are not the limit. The old cubic reaches
-the targets for almost no array on these slots.
+20 is the fewest nodes tested on the slots. The real slots need no more nodes than the ideal layout: the panels are
+not the limit. The old cubic reaches the targets for no array narrower than 26°.
 
-A limit found on the way: the calibration with one wide reference antenna at the top reaches nodes down to about
-75° only (the reference is 12 dB down there). Nodes further down keep their own gain error unless the reference is
-tilted towards them.
+![4×4 array on the dome's slots](figures/dome/nodes_array_4x4.png)
+
+**How far down.** The same number of nodes spread down to 60°, 65°, ... 90°; the errors always taken down to 75°.
+
+![Coverage](figures/coverage.png)
+
+- Between about 65° and 85° the error over the dome hardly changes (4×4 array, 100 nodes: 4.0 to 4.3 dB).
+- At 60° it is about 1 dB higher: the ring between 60° and 75° is then a guess.
+- The beamwidth error does not depend on the coverage within the spread of the cases.
+
+So there is no sharp best angle: anywhere from about 65° to 85° works, and 75° is the middle of that range.
+The calibration with one wide reference antenna at the top argues for the lower half: the reference is 12 dB down
+at 75° and 21 dB down at 85°, so nodes further down keep their own gain error unless the reference is tilted.
+
+**Steering.** The errors per steering angle, 100 nodes:
+
+![Errors against steering](figures/steering_errors.png)
+
+| Steered to | 0° | 11.5° | 23.6° | 36.9° | 53.1° |
+|---|---|---|---|---|---|
+| 4×4 array, main-lobe error | 1.8 dB | 1.7 dB | 1.6 dB | 2.0 dB | 1.8 dB |
+| 5×5 array | 2.6 dB | 2.5 dB | 2.6 dB | 2.5 dB | 3.4 dB |
+| 6×6 array | 3.3 dB | 3.4 dB | 3.7 dB | 4.0 dB | 3.8 dB |
+| Horn | 0.4 dB | 0.5 dB | 0.5 dB | 0.6 dB | 0.5 dB |
+
+Steering out to 53° costs at most about 1 dB; the beam direction stays within 1.5°.
 
 ## 5. Small changes
 
@@ -141,7 +169,7 @@ tilted towards them.
 
 ## Not done
 
-- 24 simulated cases per point; read every node count as "about".
+- The integrated error of section 3 has 24 cases per point; the node study of section 4 has 132. Read every node count as "about".
 - The integrated error is shown for the 4×4 array on 60 nodes; other antennas run with `--type`.
 - No real measurement has been processed yet.
-- The advisor reads the study on the real slots by default (added after this note); that study stops at 200 nodes and has six antennas. `--layout ideal` gives the wider one.
+- The advisor reads the study on the real slots by default (added after this note); `--layout ideal` gives the one on the ideal layout.
