@@ -35,7 +35,8 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 | `import_slots.py` | Subgroup 1's CAD export of the dome into our slot table `config/slots_dome.csv` |
 | `show_slots.py` | The dome's slots seen from above, and which of them to fill for a given number of nodes (`--nodes`, `--save-active`) |
 | `integrated_error.py` | The error over the whole pattern: an error map for one steered beam, and the RMS error against the steering angle |
-| `compare_coverage.py` | How far down should the nodes go? The node study on the dome's slots with nodes to 60, 75 and 90 degrees |
+| `compare_coverage.py` | How far down should the nodes go? The node study on the dome's slots with nodes to 60, 65, ... 90 degrees: errors against that angle |
+| `steering_errors.py` | Do the errors grow when the beam is steered? Draws the errors per steering angle that the node study keeps |
 | `reference_patterns.m` | MATLAB, not Python: computes the sixteen test antennas with MATLAB's antenna toolboxes and writes `config/dome_reference_patterns.mat`, the true patterns of every study |
 | `show_reference.py` | Those sixteen antennas side by side, with a table of their beamwidths and gains |
 | `compare_matlab.py` | MATLAB's patterns against our own formulas: the arrays agree to 0.01 dB, the patch is close, the real horn has sidelobes |
