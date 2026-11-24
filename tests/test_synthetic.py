@@ -82,6 +82,8 @@ def test_uniform_subset_is_spread():
     ideal = np.degrees(np.sqrt(2 * np.pi / 36))
     assert nn.min() > 0.5 * ideal
     assert uniform_subset(positions, 36) == active  # deterministic
+    other = uniform_subset(positions, 36, seed=1)   # another even selection: it starts from a random slot instead of the top one
+    assert len(other) == 36 and other != active and uniform_subset(positions, 36, seed=1) == other
 
 
 # k slots with most of them packed around a chosen direction, the rest spread over the dome
