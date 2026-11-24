@@ -1,4 +1,4 @@
-# Teaching figure for docs/guide.md: 36 measured values of a 20 degree beam, and what the old cubic and RBF draw
+# Teaching figure for docs/why_rbf.md: 36 measured values of a 20 degree beam, and what the old cubic and RBF draw
 # between them along a cut through the beam. python scripts/explain_rbf.py [output.png]
 import sys
 from pathlib import Path
