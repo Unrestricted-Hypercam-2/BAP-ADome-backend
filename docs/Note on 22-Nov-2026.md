@@ -86,7 +86,7 @@ drawn only as far out as the outermost node.
 ```bash
 python scripts/sweep_nodes.py              # about an hour; writes docs/figures/nodes_sweep.csv and nodes_<type>.png
 python scripts/sweep_nodes.py --replot     # redraw the figures from the CSV
-python scripts/advise.py --chart docs/figures/guideline.png
+python scripts/advise.py --layout ideal --chart docs/figures/guideline.png
 ```
 
 Nodes needed with RBF, calibrated, for beamwidth within 10 %, direction within 10 % of the beamwidth and sidelobe
