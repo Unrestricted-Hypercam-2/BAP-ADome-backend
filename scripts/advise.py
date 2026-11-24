@@ -1,7 +1,7 @@
 # The advisor on the command line: antenna size (or beamwidth) and the acceptable errors of the antenna measures in,
 # number of evenly spread nodes out. The calculation is backend/advisor.py; the same thing as a page is scripts/advise_page.py. E.g.
 #   python scripts/advise.py --size-cm 5 --freq-ghz 28            # on the new dome's real slots
-#   python scripts/advise.py --size-cm 5 --freq-ghz 28 --layout ideal   # on the ideal even layout: more antennas, up to 400 nodes
+#   python scripts/advise.py --size-cm 5 --freq-ghz 28 --layout ideal   # on the ideal even layout instead
 #   python scripts/advise.py --aperture 4 --width 5 --pointing 5  # aperture in wavelengths, tighter targets
 #   python scripts/advise.py --beamwidth 22 --sidelobes 1 --method "Lobe+RBF"
 #   python scripts/advise.py --nodes 41 --freq-ghz 28             # the other way round: what can 41 nodes measure
@@ -67,8 +67,7 @@ if a["old_dome"]:
     print(f"  the previous dome's {OLD_DOME_NODES} nodes reach these targets for single beams wider than about {a['old_dome']:.0f} deg")
 print(f"  valid for nodes {adv.place}")
 if a["lower_bound"]:
-    print(f"  note: narrower than the narrowest single beam of the study ({adv.types[0]}, {w[adv.types[0]]:.0f} deg), so that count is a lower bound"
-          + ("; --layout ideal has narrower single beams" if args.layout == "dome" and not args.curves else ""))
+    print(f"  note: narrower than the narrowest single beam of the study ({adv.types[0]}, {w[adv.types[0]]:.0f} deg), so that count is a lower bound")
 if args.size_cm:  # the far-field rule needs the real size and the wavelength
     need = far_field_cm(args.size_cm, args.freq_ghz)
     if need > args.distance_cm:
