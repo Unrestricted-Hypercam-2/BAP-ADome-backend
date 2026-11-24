@@ -234,7 +234,7 @@ function update() {
   if (far > v.distance_cm) { const li = document.createElement("li"), b = document.createElement("strong"); b.className = "warn"; b.textContent = "Too large for this dome. ";
     li.append(b, `The far field of this antenna starts at ${far.toFixed(0)} cm and the nodes are at ${v.distance_cm} cm. At this distance the largest antenna is ${Math.sqrt(v.distance_cm * 29.9792458 / v.freq_ghz / 2).toFixed(1)} cm. More nodes do not fix this.`); notes.append(li); }
   const lines = [`Without calibration: ${a.uncalibrated ? "about " + a.uncalibrated + " nodes" : "not reached with up to " + top + " nodes"}.`];
-  if (a.narrower) lines.push(`This beam is narrower than any ${array ? "array" : "single-beam antenna"} in the study, so the answer is a lower bound.` + ($("layout").value === "dome" ? " The ideal layout, under More options, has narrower ones." : ""));
+  if (a.narrower) lines.push(`This beam is narrower than any ${array ? "array" : "single-beam antenna"} in the study, so the answer is a lower bound.`);
   if (a.wider) lines.push(`This beam is wider than any ${array ? "array" : "single-beam antenna"} in the study; the answer is that of the widest one.`);
   for (const t of lines) { const li = document.createElement("li"); li.textContent = t; notes.append(li); }
   drawChart(method, T, [hpbw, a.nodes], array);
