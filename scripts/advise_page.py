@@ -1,5 +1,6 @@
 # The advisor as a page: choose the kind of antenna (array with sidelobes or single beam), fill in its size and the
-# frequency, read the number of nodes; the errors you accept are under More options.
+# frequency, read the number of nodes; the errors you accept and the node layout (the new dome's real slots, or the
+# ideal even layout) are under More options.
 # Runs on the hub laptop, no internet needed. The calculation is backend/advisor.py.
 #   python scripts/advise_page.py            # opens http://localhost:8050 in the browser
 #   python scripts/advise_page.py --port 8060 --no-open
@@ -11,9 +12,9 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from backend.advisor import CM_PER_GHZ, Advisor, beamwidth_from, far_field_cm
+from backend.advisor import CM_PER_GHZ, LAYOUTS, Advisor, beamwidth_from, far_field_cm
 
-DEFAULTS = {"kind": "array", "size_cm": "3", "freq_ghz": "28", "width": "10", "point": "10", "sll": "2", "distance_cm": "53", "method": "RBF"}
+DEFAULTS = {"kind": "array", "size_cm": "3", "freq_ghz": "28", "width": "10", "point": "10", "sll": "2", "distance_cm": "77", "method": "RBF", "layout": "dome"}
 LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "width": (1, 100, "Beamwidth error"),
           "point": (1, 100, "Beam direction error"), "sll": (0.1, 20, "Sidelobe level error"), "distance_cm": (1, 10000, "Distance to the nodes")}
 
@@ -72,6 +73,7 @@ img {{ max-width:100%; height:auto; background:#fff; border-radius:10px; border:
 </div>
 <h3>Measurement</h3><div class="more">
 <div><label for="distance_cm">Distance to nodes (cm)</label><input id="distance_cm" name="distance_cm" inputmode="decimal" value="{distance_cm}" required></div>
+<div><label for="layout">Node layout</label><select id="layout" name="layout">{layouts}</select></div>
 <div><label for="method">Method</label><select id="method" name="method">{options}</select></div>
 </div></details>
 </form>
@@ -95,9 +97,12 @@ def read_inputs(q):
     return values, None
 
 
-# The whole page for one query (a dict of strings), as HTML
-def render(q, adv):
+# The whole page for one query (a dict of strings), as HTML; advs is one Advisor per layout
+def render(q, advs):
     q = {**DEFAULTS, **q}
+    layout = q["layout"] if q["layout"] in advs else "dome"
+    adv = advs[layout]
+    layouts = "".join(f'<option value="{k}"{" selected" if k == layout else ""}>{html.escape(a.name)}</option>' for k, a in advs.items())
     method = q["method"] if q["method"] in adv.methods else "RBF"
     array = q["kind"] != "single"  # an array with sidelobes unless the single beam is chosen
     options = "".join(f'<option{" selected" if m == method else ""}>{html.escape(m)}</option>' for m in adv.methods)
@@ -125,20 +130,21 @@ def render(q, adv):
             notes.insert(0, f'<strong class="warn">Too large for this dome.</strong> The far field of this antenna starts at {far:.0f} cm and the nodes are at '
                             f'{values["distance_cm"]:g} cm. At this distance the largest antenna is {biggest:.1f} cm. More nodes do not fix this.')
         if a["narrower"]:
-            notes.append(f"This beam is narrower than any {family} in the study, so the answer is a lower bound.")
+            notes.append(f"This beam is narrower than any {family} in the study, so the answer is a lower bound."
+                         + (" The ideal layout, under More options, has narrower ones." if layout == "dome" else ""))
         if a["wider"]:
             notes.append(f"This beam is wider than any {family} in the study; the answer is that of the widest one.")
         png = io.BytesIO()
         adv.chart(png, method, targets, mark=(hpbw, n), sidelobes=array)
         result = (f'<div class="answer" role="status">For {"an array with sidelobes" if array else "a single beam"}, {hpbw:.0f} degrees wide ({60.0 / hpbw:.1f} wavelengths across), use<br>{head}'
-                  f'<br><span class="muted">spread evenly over the dome, with calibration, reconstructed with {html.escape(method)}. Targets: beamwidth within {targets["width"]:g} %, '
+                  f'<br><span class="muted">{html.escape(adv.place, quote=False)}, with calibration, reconstructed with {html.escape(method)}. Targets: beamwidth within {targets["width"]:g} %, '
                   f'beam direction within {targets["point"]:g} % of the beamwidth' + (f', sidelobe level within {targets["sll"]:g} dB' if array else "") + f'.</span></div>{tiles}<ul>'
                   + "".join(f"<li>{x}</li>" for x in notes) + "</ul>"
                   f'<img alt="Chart of nodes needed against antenna beamwidth, for a single beam and for an array with sidelobes, with this antenna marked on the line of its kind" '
                   f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
-                  '<p class="muted">From the sampling study on antennas computed in MATLAB, measured in simulation: nodes spread evenly down to 75 degrees from the top, '
+                  f'<p class="muted">From the sampling study on antennas computed in MATLAB, measured in simulation: nodes {html.escape(adv.place, quote=False)}, {adv.nodes[0]} to {adv.nodes[-1]} nodes, '
                   '2 dB gain error per node before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths.</p>')
-    return PAGE.format(options=options, result=result, array_checked=" checked" if array else "", single_checked="" if array else " checked", **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "width", "point", "sll", "distance_cm")})
+    return PAGE.format(options=options, layouts=layouts, result=result, array_checked=" checked" if array else "", single_checked="" if array else " checked", **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "width", "point", "sll", "distance_cm")})
 
 
 if __name__ == "__main__":
@@ -147,7 +153,7 @@ if __name__ == "__main__":
     p.add_argument("--host", default="127.0.0.1", help="127.0.0.1 = this computer only; 0.0.0.0 to let others on the network open it")
     p.add_argument("--no-open", action="store_true", help="do not open the browser")
     args = p.parse_args()
-    advisor = Advisor()
+    advisors = {k: Advisor(k) for k in LAYOUTS}
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
@@ -155,7 +161,7 @@ if __name__ == "__main__":
             if url.path != "/":
                 self.send_error(404)
                 return
-            body = render({k: v[0] for k, v in parse_qs(url.query).items()}, advisor).encode()
+            body = render({k: v[0] for k, v in parse_qs(url.query).items()}, advisors).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
