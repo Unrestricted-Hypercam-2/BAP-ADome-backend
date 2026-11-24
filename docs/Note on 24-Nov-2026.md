@@ -144,4 +144,4 @@ tilted towards them.
 - 24 simulated cases per point; read every node count as "about".
 - The integrated error is shown for the 4×4 array on 60 nodes; other antennas run with `--type`.
 - No real measurement has been processed yet.
-- The advisor still uses the study on the ideal layout.
+- The advisor reads the study on the real slots by default (added after this note); that study stops at 200 nodes and has six antennas. `--layout ideal` gives the wider one.
