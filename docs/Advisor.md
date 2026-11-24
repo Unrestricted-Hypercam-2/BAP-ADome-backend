@@ -84,38 +84,6 @@ previous dome. Four points from it are now in the advisor.
 The paper also interpolates the values in dB "for the best results", which matches our test below, and its own
 interpolation relies on the nodes sitting on rings, which a reconfigurable dome cannot assume.
 
-## Variants tested: smoothing, fitting domain, horizon ring
-
-*From the earlier study on our own formula antennas (up to 200 nodes, target 1 dB in the main lobe); not rerun on the MATLAB antennas.*
-
-`python scripts/sweep_nodes.py --set variants` runs the same study for options on the methods, chosen from
-`literature_improvements.md`. Its figures and curves are not kept in the repository; a run writes them as
-`variants_<type>.png` and `variants_sweep.csv`. Nodes
-needed for 1 dB in the main lobe, calibrated:
-
-| type | RBF | RBF, smoothed | RBF in power | RBF in amplitude | Slepian | Slepian, no ring |
-|---|---|---|---|---|---|---|
-| dipole | 10 | 15 | 10 | 10 | 120 | 15 |
-| patch | 20 | 20 | 40 | 20 | 80 | 30 |
-| horn | 30 | 40 | 160 | 30 | 80 | 80 |
-| narrow horn | 60 | 60 | - | 80 | 200 | 160 |
-| array, fan | - | - | - | - | - | - |
-
-- **Plain RBF in dB stays the default**: no variant needs fewer nodes on any antenna type.
-- **Smoothing matched to the node error** (`rbf(..., noise_db=0.5)`, the discrepancy principle) does not help with few
-  nodes, where it flattens the beam, and helps from about 120 nodes: 0.35 to 0.28 dB on the horn. Without calibration
-  it is worth much more at high node counts: 1.5 to 0.7 dB at 200 nodes, because many nodes average the 2 dB errors.
-  On the patch it also halves the error of the beam direction, 6 to 3 degrees.
-- **Fitting linear power** (`domain="power"`) is clearly worse on every beam and only equal on the dipole.
-- **Fitting amplitude** (`domain="amplitude"`) equals dB on wide beams, is worse on the narrow horn, and is better on
-  the antennas with sidelobes: 4.4 to 2.5 dB at 200 nodes on the array. Still short of the 1 dB target.
-- **The Slepian fit without the horizon ring** (`pad_db=None`) needs far fewer nodes on wide patterns, 120 to 15 on
-  the dipole, as the literature on truncated measurements predicts; RBF still needs fewer or as many everywhere.
-  On the narrow beams it has a cost: without the ring it can put a false peak at the rim, and the beam direction is
-  then off by 30 to 60 degrees on the array. The ring stays on by default.
-- Interpolating each polarisation separately was not built: nodes do not share an orientation, so one channel is
-  not the same field component from node to node.
-
 ## The advisor
 
 Antenna size (or beamwidth) and the acceptable errors in; the number of evenly spread nodes out. Three ways to use it:
@@ -245,21 +213,4 @@ reported for each slot matches where the node's antennas are, which is a number 
 Reproduce both: `python scripts/sweep_placement.py`, about a minute. Curves in
 `docs/figures/placement_layout.csv` and `placement_position.csv`.
 
-## The building block of the spline: thin plate, linear or cubic
-
-*From the earlier study on our own formula antennas (cos^n horns, up to 200 nodes, target 1 dB in the main lobe); not rerun on the MATLAB antennas. The "array with sidelobes" row is the 8×8 array.*
-
-A study of a similar problem in acoustics (Ackermann et al., 2021, in `literature_interpolation.md`) found that the
-simplest spline did best. `python scripts/sweep_nodes.py --set kernels` runs our study with three building blocks.
-Nodes needed for 1 dB in the main beam, with calibration:
-
-| Antenna | Thin plate (ours) | Linear | Cubic |
-|---|---|---|---|
-| Dipole, short | 10 | 12 | 10 |
-| Half-wave dipole | 11 | 13 | 10 |
-| Patch | 17 | 20 | 18 |
-| Horn, 30 degrees | 30 | 46 | 29 |
-| Narrow horn, 20 degrees | 54 | 94 | 61 |
-
-The linear kernel is clearly worse on beams. The cubic one is about equal, a little better on the widest patterns
-and a little worse on the narrowest. Nothing here is a reason to change, so the thin plate stays.
+The variants of RBF that were tested (smoothing, fitting domain, building block) are summarised in `why_rbf.md`.
