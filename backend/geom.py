@@ -8,6 +8,13 @@ def sph2cart(theta_deg, phi_deg):
     return np.sin(t) * np.cos(p), np.sin(t) * np.sin(p), np.cos(t)
 
 
+# Dome angles to the two other ways of giving a direction: u, v (the x and y of the unit vector) and azimuth and
+# elevation in degrees as MATLAB's uv2azel defines them, sin(el) = v, tan(az) = u / w; the top of the dome is az = el = 0
+def uv_azel(theta_deg, phi_deg):
+    u, v, w = sph2cart(theta_deg, phi_deg)
+    return u, v, np.degrees(np.arctan2(u, w)), np.degrees(np.arcsin(np.clip(v, -1, 1)))
+
+
 # Angle in degrees between two directions on the sphere
 def angular_distance(theta1, phi1, theta2, phi2):
     x1, y1, z1 = sph2cart(theta1, phi1)
