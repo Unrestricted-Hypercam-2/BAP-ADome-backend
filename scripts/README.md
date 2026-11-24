@@ -41,13 +41,8 @@ for example DB Browser for SQLite, or with `sqlite3 measurements.db`.
 | `explain_array.py` | The teaching figure for pattern multiplication: element pattern times array factor, straight and steered |
 | `sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? And how accurately must their positions be known? Two figures and two CSVs |
 | `explain_processing.py` | The teaching figures of `docs/data_processing.md`: one simulated measurement followed from raw counts to the beamwidth, and the worked numbers |
-| `explain_rbf.py` | The teaching figure of `docs/guide.md`: what RBF and the old cubic draw between the nodes |
-| `compare_methods.py` | One measurement, every method, as four small figures: what the dome measures, where each method is wrong, how wrong in numbers (dB and linear), and a cut. `--save PREFIX` writes them as files |
-| `sweep_methods.py` | Averaged error per method over many beam directions and noise seeds, with a paired comparison |
-| `sweep_curves.py` | Error against noise, missing nodes, beam elevation or beam width |
-| `tune_methods.py` | Each method's knobs searched on held-out directions, so the comparison is fair |
+| `explain_rbf.py` | The teaching figure of `docs/why_rbf.md`: what RBF and the old cubic draw between the nodes |
 | `import_mat.py` | Loads the old-dome `.mat` frames into the database |
 | `expected_levels.py` | Writes the expected level per slot for a reference antenna, for `hub.py calibrate --expected` |
-| `demo_fake.py`, `plot_slots.py` | One synthetic frame plotted; the slot positions in 3D |
 
 Every experiment prints a table or saves a figure; none touches the measurement database except `import_mat.py`.
