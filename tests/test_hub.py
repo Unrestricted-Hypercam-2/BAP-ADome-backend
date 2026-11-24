@@ -107,11 +107,18 @@ def test_integrated_error(tmp_path):
     assert all(float(x["lobe_mean"]) > 0 and float(x["rms_mean"]) > 0 and float(x["level_mean"]) < 0 for x in rows)  # dB errors, and a level below the peak
 
 
-# The comparison of how far down the nodes go reads the three stored runs and draws them
+# The errors per steering angle that the node study keeps are drawn and tabulated per antenna
+def test_steering_errors(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/steering_errors.py", "--save", str(tmp_path / "s.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "s.png").exists() and "53.1" in r.stdout and "4 x 4 array" in r.stdout  # u = 0.8 is 53.1 degrees
+
+
+# The comparison of how far down the nodes go reads every stored run and draws the errors against that angle
 def test_compare_coverage(tmp_path):
     r = subprocess.run([sys.executable, "scripts/compare_coverage.py", "--save", str(tmp_path / "coverage.png")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
-    assert (tmp_path / "coverage.png").exists() and "to 60" in r.stdout and "to 90" in r.stdout
+    assert (tmp_path / "coverage.png").exists() and "to 60" in r.stdout and "to 70" in r.stdout and "to 90" in r.stdout
 
 
 # The node sweep on a slot table can be limited to the slots within an angle of the top, while the errors are scored
@@ -497,14 +504,14 @@ def test_sweep_placement(tmp_path):
 
 
 # The advisor answers for the new dome's real slots unless the ideal layout is asked for: the study on subgroup 1's
-# slot table, 20 to 200 nodes, with the antennas that were run on it. The command line and the page say which layout
+# slot table, 20 to 400 nodes, with the same antennas as the ideal layout. The command line and the page say which layout
 def test_advisor_layouts():
     sys.path.insert(0, "scripts")
     import advise_page
     from backend.advisor import Advisor
     dome, ideal = Advisor(), Advisor("ideal")
-    assert dome.nodes[0] == 20 and dome.nodes[-1] == 200 and ideal.nodes[-1] == 400
-    assert dome.arrays == ["array", "array_6x6", "array_5x5", "array_4x4"] and dome.types == ["horn", "patch"]
+    assert dome.nodes[0] == 20 and dome.nodes[-1] == 400 and ideal.nodes[0] == 10
+    assert dome.arrays == ideal.arrays and dome.types == ideal.types
     assert 25 <= dome.needed("RBF", True, 26.0, sidelobes=True) <= 60   # the 4 x 4 array on the real slots
     assert dome.needed("RBF", True, 26.0, sidelobes=True) < dome.needed("RBF", True, 20.0, sidelobes=True)  # a narrower beam needs more
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "26"], capture_output=True, text=True).stdout
@@ -516,3 +523,17 @@ def test_advisor_layouts():
     assert int(page.split("<strong>about ")[1].split(" ")[0]) == dome.answer(60 / (2.5 * 28 / 29.9792458), sidelobes=True)["nodes"]
     assert '<option value="ideal" selected>' in advise_page.render({"layout": "ideal"}, advs)
     assert '<option value="dome" selected>' in advise_page.render({"layout": "<script>"}, advs)  # an unknown layout falls back to the dome
+
+
+# The node study with an even scheme of beam directions: steering in equal steps of u = sin(theta), the same number of
+# directions around the dome at each, and the errors also kept per steering angle so a smaller range can be read later
+def test_sweep_nodes_steering(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "30", "--seeds", "1", "--step", "6",
+                        "--steer-u", "0", "0.4", "--around", "4", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "5 beam directions" in r.stdout                               # the top once, and four around at u = 0.4
+    rows = list(csv.DictReader(open(tmp_path / "rbf_steering.csv")))
+    assert len(rows) == 2 * 2 and {x["steer_deg"] for x in rows} == {"0.0", "23.6"}   # asin(0.4) = 23.6 degrees; calibrated or not
+    assert {x["steer_deg"]: x["cases"] for x in rows} == {"0.0": "1", "23.6": "4"}
+    assert all(np.isfinite(float(x["width_mean"])) and np.isfinite(float(x["rms_mean"])) for x in rows)
+    assert len(list(csv.DictReader(open(tmp_path / "rbf_sweep.csv")))) == 2      # the table over all directions is as before
