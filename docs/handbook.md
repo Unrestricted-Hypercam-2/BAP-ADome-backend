@@ -29,7 +29,7 @@ pip install -r requirements.txt
 python -m pytest -q
 ```
 
-The last line runs the automatic checks. You should see `133 passed, 1 skipped` after about a minute. If you
+The last line runs the automatic checks. You should see `135 passed, 1 skipped` after about a minute. If you
 see `No module named 'backend'`, the virtual environment is not active: run the `source` line again.
 
 Three commands that show the whole project:
@@ -154,11 +154,10 @@ many nodes to use.
 
 | Layout | What it is | Covers |
 |---|---|---|
-| New dome, real slots (the default) | Nodes on subgroup 1's slots, spread evenly down to 75° from the top | 20 to 200 nodes; arrays from 4×4 to 8×8, a horn and a patch |
-| Ideal even layout | Nodes on a perfectly even layout down to 75° | 10 to 400 nodes; twelve antennas, from a dish to a patch |
+| New dome, real slots (the default) | Nodes on subgroup 1's slots, spread evenly down to 75° from the top | 20 to 400 nodes; twelve antennas, from a dish to a patch; 132 cases per point |
+| Ideal even layout | Nodes on a perfectly even layout down to 75° | 10 to 400 nodes; the same twelve antennas; 12 cases per point |
 
-Use the first for the dome we are building. Use the second for a beam the first does not cover, such as a single
-beam narrower than 29°.
+Use the first for the dome we are building. The second is kept for comparison, and for fewer than 20 nodes.
 
 **In the browser:**
 
@@ -179,10 +178,9 @@ python scripts/advise.py --size-cm 3 --freq-ghz 28
 python scripts/advise.py --size-cm 3 --freq-ghz 28 --layout ideal
 ```
 
-For a 3 cm array at 28 GHz the first prints about 76 nodes on the new dome's slots, with calibration, and not
+For a 3 cm array at 28 GHz the first prints about 54 nodes on the new dome's slots, with calibration, and not
 reachable without calibration. It adds how far off the beamwidth, the beam direction and the sidelobe level will be
-at that number. The second gives about 68 nodes for the same array on the ideal layout, and about 137 for a single
-beam of that width. The default targets are: beamwidth within 10 %, beam direction within 10 % of the beamwidth,
+at that number. For a single beam of that width it prints about 104 nodes. The second gives about 68 and 137 on the ideal layout. The default targets are: beamwidth within 10 %, beam direction within 10 % of the beamwidth,
 sidelobe level within 2 dB.
 
 **How the answer is computed.** The antenna size is the aperture width: the width of the radiating part, for an
@@ -194,7 +192,7 @@ array the full width of the row of elements, not the circuit board. Example: 3 c
 | 2. Size in wavelengths | size / wavelength | 3 / 1.07 = 2.8 |
 | 3. Beamwidth | 60 degrees / size in wavelengths, at most 180 | 60 / 2.8 = 21 degrees |
 | 4. Far-field distance | 2 x size x size / wavelength | 2 x 9 / 1.07 = 17 cm |
-| 5. Number of nodes | read from the study of the chosen layout, see below | about 76 |
+| 5. Number of nodes | read from the study of the chosen layout, see below | about 54 |
 
 Step 3 is the textbook rule that the beamwidth in radians is about the wavelength divided by the aperture width;
 one radian is 57 degrees, and 60 is the rounded value for a real antenna. It is good to about 15 percent, so give
@@ -210,8 +208,8 @@ its target. The test antennas are computed by MATLAB; single beams and arrays wi
 python scripts/advise.py --nodes 41 --freq-ghz 28
 ```
 
-With 41 nodes on the new dome's slots: arrays with sidelobes down to about 26 degrees wide (the 4×4 array), and
-single beams down to about 29 degrees, which is an antenna of about 2.2 cm at 28 GHz.
+With 41 nodes on the new dome's slots: arrays with sidelobes down to about 25 degrees wide (the 4×4 array), and
+single beams down to about 28 degrees, which is an antenna of about 2.3 cm at 28 GHz.
 
 **As a file to share.** `python scripts/advise_static.py` writes `out/dome_advisor.html`. That one file works on
 any computer by double-clicking it. Nothing has to be installed, and it can be put on any web host.
@@ -229,8 +227,9 @@ known, so the error can be measured.
 | Command | The question | What comes out | Time |
 |---|---|---|---|
 | `python scripts/sweep_nodes.py` | How many nodes does each antenna need, on an ideal layout? | One figure per antenna, `docs/figures/nodes_*.png`, and `nodes_sweep.csv` | about an hour |
-| `python scripts/sweep_nodes.py --positions config/slots_dome.csv ...` | The same on the new dome's real slots | `docs/figures/dome/sweep_to_75.csv`; the full command is in `Note on 24-Nov-2026.md` | about half an hour |
-| `python scripts/compare_coverage.py` | How far down the dome should the nodes go: 60°, 75° or 90°? | `docs/figures/coverage.png` | seconds |
+| `python scripts/sweep_nodes.py --positions config/slots_dome.csv --steer-u 0 0.2 0.4 0.6 0.8 ...` | The same on the new dome's real slots, with the beam steered in equal steps of u = sin θ | `docs/figures/dome/sweep_to_75.csv` and `steering_to_75.csv`; the full command is in `Note on 24-Nov-2026.md` | about half an hour |
+| `python scripts/compare_coverage.py` | How far down the dome should the nodes go, from 60° to 90°? | `docs/figures/coverage.png` | seconds |
+| `python scripts/steering_errors.py` | Do the errors grow when the beam is steered? | `docs/figures/steering_errors.png` | seconds |
 | `python scripts/show_case.py --positions config/slots_dome.csv --nodes 60 --theta0 20 --phi0 45 --uv` | What does one case look like, with a steered beam? | True pattern, old method, RBF and the cut; `--azel` for azimuth and elevation, `--mat` to hand the case to MATLAB | seconds |
 | `matlab -batch "addpath('scripts'); show_case"` | Does MATLAB draw the same? | The same case drawn by MATLAB, with its own `pattern` and `uv2azel` | a minute |
 | `python scripts/integrated_error.py` | How large is the error over the whole dome, and does it grow when the beam is steered? | `error_map.png` and `error_vs_steering.png` | a few minutes |
@@ -259,22 +258,26 @@ sidelobe level within 2 dB:
 
 | Antenna | Beamwidth | On the new dome's slots | On the ideal layout |
 |---|---|---|---|
-| Patch | 58° | about 20 | 10 |
+| Patch | 58° | 20 or fewer | 10 |
 | Horn | 29° | about 28 | 31 |
-| 4×4 array | 26° | about 38 | 42 |
-| 5×5 array | 20° | about 80 | 74 |
-| 6×6 array | 17° | about 91 | 110 |
-| 8×8 array | 12.5° | more than 200 | 234 |
+| 4×4 array | 26° | about 30 | 42 |
+| 5×5 array | 20° | about 56 | 74 |
+| 6×6 array | 17° | about 78 | 110 |
+| 8×8 array | 12.5° | about 214 | 234 |
+| 10×10 array | 10° | about 256 | 184 |
+| Dish | 9° | about 355 | 346 |
+| 12×12 array | 8.5° | more than 400 | more than 400 |
 
 The first column starts at 20 nodes, the fewest tested on the real slots. Read every number as "about".
 
 **RBF is the method we use.** It needs the fewest nodes and assumes nothing about the shape of the pattern. On the
 real slots the old dome's method reaches the targets for almost no array. `why_rbf.md` gives the reasons on one page.
 
-**The new dome's panels are not the limit.** The real slots give about the same counts as the ideal layout.
+**The new dome's panels are not the limit.** The real slots need no more nodes than the ideal layout.
 
-**Spread the nodes from the top down to about 75°.** That gave the lowest error for every antenna and node count;
-60° and 90° were both worse. Calibration with one reference antenna at the top also reaches only to about 75°.
+**Spread the nodes from the top down to somewhere between 65° and 85°.** In that range the error hardly changes;
+at 60° it is about 1 dB higher. We use 75°, the middle. Calibration with one reference antenna at the top argues
+against going lower: its signal is 12 dB down at 75° and 21 dB down at 85°.
 
 **Calibration is necessary.** Without it the targets are not reached, whatever the number of nodes. One correction
 per node is enough.
@@ -282,8 +285,8 @@ per node is enough.
 **A narrower beam costs more nodes.** Roughly, nodes ≈ 31 000 / beamwidth², with the beamwidth in degrees; the
 distance between nodes is then about 0.7 times the beamwidth.
 
-**A steered beam is reconstructed as well as one at the top.** For the 4×4 array on 60 slots the error in the main
-lobe grows from 2.5 dB at the top to 3.5 dB at 50° of steering, and RBF stays 2 to 4 dB below the old method.
+**A steered beam is reconstructed almost as well as one at the top.** Steering out to 53° costs at most about 1 dB
+in the main lobe (4×4 array on 100 slots: 1.6 to 2.0 dB at every angle), and RBF stays below the old method.
 
 **The error sits on the nulls.** The beam and the sidelobe levels are reconstructed; deep nulls are filled in. The
 dome shows a null down to about −16 dB with 36 nodes, −24 dB with 100 and −27 dB with 200.
@@ -331,7 +334,7 @@ The dome uses RBF. The other four stay in the code so an old measurement can be 
 - The same test case drawn in Python and in MATLAB.
 - The Dome Advisor in three forms, for both layouts.
 - A demonstration of the full exchange between hub and nodes, with simulated nodes.
-- 133 automatic checks.
+- 135 automatic checks.
 
 ## 12. What is still in progress
 
@@ -349,15 +352,14 @@ runs on simulated nodes and on the two old measurements.
 
 - Process a real measurement from the new dome, in all three views.
 - Calibration on real hardware, and what to do with nodes below 75°.
-- The integrated error for more antennas than the 4×4 array.
 
 **Still to decide.** Merging this branch into `main`.
 
 ## 13. Things to know before you rely on the numbers
 
-Every number in the guideline comes from simulation. Each point is the average of 24 simulated cases on the real
-slots and 12 on the ideal layout, so read every node count as "about": the curves are bumpy near the target. The far-field limit uses the standard
-textbook rule, which is on the strict side. The counts on the real slots stop at 200 nodes and cover six antennas.
+Every number in the guideline comes from simulation. Each point is the average of 132 simulated cases on the real
+slots (33 beam directions, four random draws) and 12 on the ideal layout, so read every node count as "about". The far-field limit uses the standard
+textbook rule, which is on the strict side.
 
 None of this changes the conclusions in section 8. It does mean the exact node counts will move when real
 measurements and the real node errors are in.
