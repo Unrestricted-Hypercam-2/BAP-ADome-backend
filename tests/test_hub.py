@@ -98,7 +98,7 @@ def test_show_slots(tmp_path):
 # The integrated error: an error map for one steered beam, and the RMS error over the pattern against the steering angle,
 # for the old cubic and RBF, with the number of cases behind every point
 def test_integrated_error(tmp_path):
-    r = subprocess.run([sys.executable, "scripts/integrated_error.py", "--nodes", "30", "--steer", "0", "30", "--around", "2", "--seeds", "1", "--out", str(tmp_path)],
+    r = subprocess.run([sys.executable, "scripts/integrated_error.py", "--nodes", "30", "--steer", "0", "30", "--around", "2", "--seeds", "1", "--turn", "--out", str(tmp_path)],
                        capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "error_map.png").exists() and (tmp_path / "error_vs_steering.png").exists() and "RMS" in r.stdout
@@ -537,3 +537,16 @@ def test_sweep_nodes_steering(tmp_path):
     assert {x["steer_deg"]: x["cases"] for x in rows} == {"0.0": "1", "23.6": "4"}
     assert all(np.isfinite(float(x["width_mean"])) and np.isfinite(float(x["rms_mean"])) for x in rows)
     assert len(list(csv.DictReader(open(tmp_path / "rbf_sweep.csv")))) == 2      # the table over all directions is as before
+
+
+# With --turn every random draw fills another even selection of the slots, and the errors are also kept per draw, so
+# the nodes needed come with their spread over the draws
+def test_sweep_nodes_turned_layouts(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "20", "40", "80", "--seeds", "2", "--step", "6",
+                        "--positions", "config/slots_dome.csv", "--theta-max", "75", "--steer-u", "0", "0.4", "--around", "2", "--turn", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    rows = list(csv.DictReader(open(tmp_path / "rbf_draws.csv")))
+    assert len(rows) == 3 * 2 * 2 and {x["draw"] for x in rows} == {"0", "1"} and {x["cases"] for x in rows} == {"3"}  # node counts x calibrated or not x draws
+    assert "spread over the 2 draws" in r.stdout and "±" in r.stdout
+    again = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--replot", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert again.returncode == 0 and "±" in again.stdout, again.stderr          # the table is also drawn from the stored draws
