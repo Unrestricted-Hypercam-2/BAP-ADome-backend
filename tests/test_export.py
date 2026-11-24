@@ -32,6 +32,10 @@ def test_export_csv(store, tmp_path):
     raw = total_power_db([s.load_frame(session, 1)[5]])[0]
     assert float(r5["power_db"]) == pytest.approx(raw - 2.0, abs=1e-6)
     assert float(r5["theta_deg"]) == pos[5][0]
+    t, f = np.radians(pos[5][0]), np.radians(pos[5][1])  # the same direction also as u, v and as azimuth and elevation (MATLAB's uv2azel)
+    assert float(r5["u"]) == pytest.approx(np.sin(t) * np.cos(f), abs=1e-6) and float(r5["v"]) == pytest.approx(np.sin(t) * np.sin(f), abs=1e-6)
+    assert np.sin(np.radians(float(r5["el_deg"]))) == pytest.approx(float(r5["v"]), abs=1e-6)
+    assert np.tan(np.radians(float(r5["az_deg"]))) == pytest.approx(float(r5["u"]) / np.cos(t), abs=1e-6)
     assert r5["node_id"] == str(s.load_frame(session, 1)[5]["node_ID"])  # which board sat in the slot, next to the slot's own id
 
 
@@ -42,3 +46,5 @@ def test_export_mat(store, tmp_path):
     m = loadmat(tmp_path / "s.mat", squeeze_me=True)
     assert m["power_db"].shape == (2, 36) and list(m["frame_id"]) == [1, 2] and m["node_id"].shape == (2, 36)
     assert np.isnan(m["power_db"][1, list(m["pogo_id"]).index(3)]) and not np.isnan(m["power_db"][0]).any()
+    assert m["u"].shape == m["v"].shape == m["az_deg"].shape == m["el_deg"].shape == (36,)
+    assert np.allclose(m["u"], np.sin(np.radians(m["theta_deg"])) * np.cos(np.radians(m["phi_deg"])))
