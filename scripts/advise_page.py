@@ -130,8 +130,7 @@ def render(q, advs):
             notes.insert(0, f'<strong class="warn">Too large for this dome.</strong> The far field of this antenna starts at {far:.0f} cm and the nodes are at '
                             f'{values["distance_cm"]:g} cm. At this distance the largest antenna is {biggest:.1f} cm. More nodes do not fix this.')
         if a["narrower"]:
-            notes.append(f"This beam is narrower than any {family} in the study, so the answer is a lower bound."
-                         + (" The ideal layout, under More options, has narrower ones." if layout == "dome" else ""))
+            notes.append(f"This beam is narrower than any {family} in the study, so the answer is a lower bound.")
         if a["wider"]:
             notes.append(f"This beam is wider than any {family} in the study; the answer is that of the widest one.")
         png = io.BytesIO()
