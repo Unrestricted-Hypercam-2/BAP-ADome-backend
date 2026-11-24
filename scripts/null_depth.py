@@ -92,7 +92,7 @@ for ax, errors, title in ((axes[0], 1, "With measurement errors, calibrated"), (
     ax.plot(lim, lim, "--", color="gray", lw=1, label="perfect reconstruction")
     ax.set_xlim(lim); ax.set_ylim(lim); ax.set_aspect("equal"); ax.grid(alpha=0.25)
     ax.set_xlabel("True null depth (dB below the peak)"); ax.set_ylabel("Null depth shown by the dome (dB below the peak)"); ax.set_title(title, fontsize=11)
-axes[0].legend(fontsize=8, frameon=False)
+axes[0].legend(fontsize=8, frameon=False, title=f"Bars: spread (1 standard deviation) over {args.seeds} repeats,\neach with the layout turned at random and new errors", title_fontsize=8)
 t = np.arange(-75, 75.01, 0.25)
 cut = lambda f: f(np.abs(t), np.where(t < 0, 180.0, 0.0))
 truth = filled(None)
