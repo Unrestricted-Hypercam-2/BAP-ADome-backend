@@ -35,7 +35,7 @@ Three commands that show the whole project:
 
 ```
 python scripts/advise_page.py                      # the Dome Advisor opens in your browser
-python scripts/compare_methods.py                  # five methods on one measurement, four figures
+python scripts/show_case.py --save out/case.png    # one test case: true pattern, reconstruction, the cut
 python scripts/explain_rbf.py out/rbf.png          # what RBF and the old method draw between the nodes
 ```
 
@@ -198,16 +198,9 @@ is known and the error can be measured.
 |---|---|---|---|
 | `python scripts/sweep_nodes.py` | How many nodes does each kind of antenna need? | Six figures `docs/figures/nodes_*.png` and a table | 5 minutes |
 | `python scripts/sweep_nodes.py --set variants` | Do the three ideas from the literature improve RBF? | One figure per antenna (`variants_*.png`, not kept in the repository) and a table | 8 minutes |
-| `python scripts/compare_methods.py --save out/compare` | How do the five methods differ on one measurement? | Four figures and a table | seconds |
-| `python scripts/sweep_curves.py --vary noise --save out/noise.png` | How does each method cope with noise? | One figure | 2 minutes |
-| `python scripts/sweep_curves.py --vary missing --save out/missing.png` | And with nodes that fall silent? | One figure | 2 minutes |
 | `python scripts/sweep_placement.py` | Spread the nodes evenly or cluster them around the beam? How accurately must their positions be known? | Two figures and two tables | a minute |
-| `python scripts/sweep_methods.py --seeds 3` | Which method is best on average, on the 36 old slots? | A table with a paired comparison | 8 minutes |
-| `python scripts/tune_methods.py --seeds 2` | What are the best settings of each method? | A table | several minutes |
 | `python scripts/explain_processing.py out` | What happens to a measurement, step by step? | Five teaching figures and the worked numbers of `docs/data_processing.md` | seconds |
 | `python scripts/explain_rbf.py out/rbf.png` | What does a method actually draw between the nodes? | One teaching figure | seconds |
-| `python scripts/demo_fake.py --theta0 30 --phi0 45` | What does one measurement look like? | A plot of the node values | seconds |
-| `python scripts/plot_slots.py` | Where do the nodes sit? | A 3D plot of the dome | seconds |
 | `python scripts/expected_levels.py --theta0 20 --phi0 214 --n 5 --peak -19.6 > expected.csv` | What should each node read from a known antenna? | The file that `hub.py calibrate --expected` needs | seconds |
 
 The two `sweep_nodes` runs are the heart of the project. The numbers of the first are stored in `docs/figures/nodes_sweep.csv`,
@@ -271,20 +264,18 @@ linear power, and fitting amplitude each help somewhere and hurt somewhere else.
 | Slepian | The same waves, recombined so they live on the measured part of the sphere only | `slepian.py` |
 | Lobe+RBF | First fit one beam shape, then use RBF for what is left over | `lobe_rbf.py` |
 
-`guide.md` explains these from the beginning, with a figure.
+`why_rbf.md` gives the comparison and the reasons for RBF on one page.
 
 ## 9. The documents
 
 | Document | Read it when |
 |---|---|
 | `handbook.md` | You want to know what exists and how to run it. This file. |
-| `guide.md` | You want to understand the interpolation work from the bottom. |
+| `why_rbf.md` | You want to know why the dome uses RBF, on one page. |
 | `Advisor.md` | You want the full study: setup, tables, every variant tested, what the 2021 paper adds. |
-| `Note on 11-Nov-2026.md` | You want to know what changed after the meeting of 9 November. |
+| `Note on 22-Nov-2026.md` | You want to know what changed after the meeting of 19 November. |
 | `interface.md` | You work on the nodes and need the message format. |
 | `network_setup.md` | You need to set up the hub's Wi-Fi hotspot. Written by Tytus. |
-| `method_comparison.md`, `interpolation_choice.md` | You want the first comparison, on the 36 old slots. |
-| `literature_sampling.md`, `literature_interpolation.md`, `literature_improvements.md` | You want the papers behind the choices. |
 
 ## 10. What is done
 
