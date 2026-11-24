@@ -55,6 +55,7 @@ p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node p
 p.add_argument("--positions", help="slot table CSV (pogo_id, theta_deg, phi_deg) to place the nodes on, instead of the study's own 200 evenly spread positions")
 p.add_argument("--steer-u", type=float, nargs="*", help="steer the beam in these steps of u = sin(theta) instead of the six fixed directions; an array's pattern shifts by u when steered")
 p.add_argument("--around", type=int, default=8, help="with --steer-u: beam directions around the dome per steering angle")
+p.add_argument("--turn", action="store_true", help="fill another even selection of the slots in every random draw, instead of the same slots every time")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 p.add_argument("--replot", action="store_true", help="skip the sweep, redraw the figures from the CSV in --out")
 args = p.parse_args()
@@ -77,19 +78,21 @@ else:
 score = args.score_max or args.theta_max  # the part of the dome the errors are taken over
 if args.score_max:
     print(f"errors scored out to {score:.0f} degrees")
-rows, by_steer = [], []  # by_steer: the same errors per steering angle
+rows, by_steer, by_draw = [], [], []  # by_steer, by_draw: the same errors per steering angle and per random draw
 if args.replot:
     rows = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / f"{prefix}_sweep.csv"))]
     rows = [{**r, "nodes": int(r["nodes"]), "calibrated": int(r["calibrated"])} for r in rows]
     args.types = [t for t in ANTENNAS if any(r["type"] == t for r in rows)]
     args.nodes = sorted({r["nodes"] for r in rows})
     CANDIDATES = {m: None for m in dict.fromkeys(r["method"] for r in rows)}
+    if (args.out / f"{prefix}_draws.csv").exists():
+        by_draw = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / f"{prefix}_draws.csv"))]
   # one per (type, nodes, method, calibrated): mean and std over directions x seeds
 for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
         err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "peak", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
-        steer = []  # the steering angle of every case, in the order the errors are appended
+        steer, draw, layouts = [], [], {}  # the steering angle and the random draw of every case, in the order the errors are appended
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the harmonic fits grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
             pool = grid if n <= len(grid) else candidate_grid(n, args.theta_max)  # more nodes than the 200 candidates: that many evenly spread positions of their own
@@ -103,7 +106,12 @@ for name in ([] if args.replot else args.types):
             reference = lambda t, f: beam_db(t, f, 0, 0, 2)
             expected = {k: float(reference(t, f)) for k, (t, f) in positions.items()}  # true level at every node, for the calibration frame
             for seed in range(args.seeds):
-                steer.append(round(t0, 1))
+                steer.append(round(t0, 1)); draw.append(seed)
+                if args.turn:  # this draw's own selection of the slots, the same for every beam direction
+                    if seed not in layouts:
+                        layouts[seed] = {k: pool[k] for k in sorted(uniform_subset(pool, n, seed=seed))}
+                    positions = layouts[seed]
+                    expected = {k: float(reference(t, f)) for k, (t, f) in positions.items()}
                 node_err, chan_err = draw_node_errors(positions, args.node_db, args.channel_db, seed)
                 pat = lambda t, f: pattern(t, f, t0, p0)
                 real = displaced(positions, args.pos_deg, seed)  # where the nodes really are; the processing keeps using the table
@@ -137,10 +145,11 @@ for name in ([] if args.replot else args.types):
         for (m, cal), e in err.items():
             rows.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal),
                          **{f"{k}_mean": over(np.nanmean, v) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, v) for k, v in e.items()}})
-            for t in sorted(set(steer)):
-                at = np.array(steer) == t
-                by_steer.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal), "steer_deg": t, "cases": int(at.sum()),
-                                 **{f"{k}_mean": over(np.nanmean, np.array(v)[at]) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, np.array(v)[at]) for k, v in e.items()}})
+            for table, column, labels in ((by_steer, "steer_deg", steer), (by_draw, "draw", draw)):
+                for t in sorted(set(labels)):
+                    at = np.array(labels) == t
+                    table.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal), column: t, "cases": int(at.sum()),
+                                  **{f"{k}_mean": over(np.nanmean, np.array(v)[at]) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, np.array(v)[at]) for k, v in e.items()}})
         print(f"{name:11} {n:4d} nodes, calibrated, beamwidth % / direction % of beamwidth / sidelobes dB:  "
               + "  ".join(f"{m} {r['width_mean']:.0f}/{r['point_rel_mean']:.0f}/{r['sll_mean']:.1f}" for m in CANDIDATES
                           for r in rows[-2 * len(CANDIDATES):] if r["method"] == m and r["calibrated"]))
@@ -148,8 +157,9 @@ for name in ([] if args.replot else args.types):
 if not args.replot:
     with open(args.out / f"{prefix}_sweep.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-    with open(args.out / f"{prefix}_steering.csv", "w", newline="") as f:
-        w = csv.DictWriter(f, fieldnames=list(by_steer[0])); w.writeheader(); w.writerows(by_steer)
+    for table, name in ((by_steer, "steering"), (by_draw, "draws")):
+        with open(args.out / f"{prefix}_{name}.csv", "w", newline="") as f:
+            w = csv.DictWriter(f, fieldnames=list(table[0])); w.writeheader(); w.writerows(table)
 
 # One figure per antenna type: the error of the beamwidth, of the beam direction and, for a type with sidelobes, of the
 # sidelobe level, against the number of nodes. The methods with calibration as solid lines, RBF without as the one dashed
@@ -190,4 +200,21 @@ for key, target, label in (("width_mean", 10.0, "beamwidth within 10 %"), ("poin
             curve = sorted((r["nodes"], r[key]) for r in rows if r["type"] == name and r["method"] == m and r["calibrated"])
             need = reach([n for n, _ in curve], [e for _, e in curve], target) if np.isfinite([e for _, e in curve]).any() else "n/a"
             line += f"{need or '-':>{max(11, len(m) + 2)}}"
+        print(line)
+
+# The nodes needed for all three targets at once, per random draw: the mean and the spread over the draws say how sure the count is
+TARGET = {"width_mean": 10.0, "point_rel_mean": 10.0, "sll_mean": 2.0}
+draws = sorted({r["draw"] for r in by_draw})
+if len(draws) > 1:
+    print(f"\nnodes needed for all targets, calibrated: mean ± spread over the {len(draws)} draws (1 standard deviation); in brackets the draws that reach the targets:")
+    for name in args.types:
+        line = f"{name:12}"
+        for m in CANDIDATES:
+            counts = []
+            for d in draws:
+                curve = sorted((r["nodes"], [r[k] for k in TARGET]) for r in by_draw if r["type"] == name and r["method"] == m and r["calibrated"] and r["draw"] == d)
+                per = [reach([n for n, _ in curve], [e[i] for _, e in curve], t) for i, t in enumerate(TARGET.values()) if np.isfinite([e[i] for _, e in curve]).any()]
+                counts.append(None if None in per else max(per))
+            got = [c for c in counts if c is not None]
+            line += f"   {m}: " + (f"{np.mean(got):.0f} ± {np.std(got):.0f}" if got else "-") + f" ({len(got)}/{len(draws)})"
         print(line)
