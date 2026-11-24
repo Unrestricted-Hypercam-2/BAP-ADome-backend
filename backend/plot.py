@@ -3,7 +3,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from backend.detector import PLACEHOLDER
-from backend.geom import sph2cart
+from backend.geom import sph2cart, uv_azel
 
 # Colour-bar and axis label of every measured level: dBm once the detector constants are the measured ones
 POWER_LABEL = "Received power (dB; detector curve not yet measured)" if PLACEHOLDER else "Received power (dBm)"
@@ -53,9 +53,7 @@ def plot_uv(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw
 # sin(el) = v, tan(az) = u / sqrt(1 - u^2 - v^2). The top of the dome is the centre, az = el = 0. With measured points
 # the pattern is drawn only as far out as the outermost of them and left blank beyond, where it would be a guess
 def plot_azel(ax, grid_theta, grid_phi, values, points=None, title=None, **mesh_kw):
-    def azel(t, p):
-        u, v, w = sph2cart(t, p)
-        return np.degrees(np.arctan2(u, w)), np.degrees(np.arcsin(np.clip(v, -1, 1)))
+    azel = lambda t, p: uv_azel(t, p)[2:]
     if points is not None:
         inside = grid_theta[:, 0] <= np.max(points[0])  # the grid has one row per theta
         grid_theta, grid_phi, values = grid_theta[inside], grid_phi[inside], values[inside]
@@ -112,19 +110,23 @@ def frame_caption(freq_ghz):
     return (f"{freq_ghz:g} GHz" if freq_ghz else "frequency not recorded") + ", total power of both polarisations"
 
 
-# One processed frame (process_frame output) into a polar axis; under 4 nodes there is no pattern, so points only
-def draw_frame(ax, out, title):
+VIEWS = {"above": plot_dome, "uv": plot_uv, "azel": plot_azel}  # the ways a pattern is drawn: seen from above (a polar axis), on the u-v plane, in azimuth and elevation
+
+
+# One processed frame (process_frame output) into an axis, a polar one for the view from above; under 4 nodes there is no pattern, so points only
+def draw_frame(ax, out, title, view="above"):
     ax.clear()
     pattern = out["pattern"] if out["pattern"] is not None else np.full(out["theta"].shape, np.nan)
-    mesh = plot_dome(ax, out["theta"], out["phi"], np.maximum(pattern, -40), points=(out["point_theta"], out["point_phi"]), title=title)
-    ax.set_xlabel("The dome seen from above. Centre: straight up. Rings: angle from the top (theta).\nAround the rim: direction (phi). White dots: the nodes", fontsize=8)
+    mesh = VIEWS[view](ax, out["theta"], out["phi"], np.maximum(pattern, -40), points=(out["point_theta"], out["point_phi"]), title=title)
+    if view == "above":
+        ax.set_xlabel("The dome seen from above. Centre: straight up. Rings: angle from the top (theta).\nAround the rim: direction (phi). White dots: the nodes", fontsize=8)
     return mesh
 
 
 # Same, but to a PNG file; `show` also opens the window and waits until it is closed
-def save_frame(out, path, title, show=False):
-    fig, ax = plt.subplots(subplot_kw={"projection": "polar"}, layout="constrained")  # constrained: keeps the two-line title on the page
-    fig.colorbar(draw_frame(ax, out, title), ax=ax, label=POWER_LABEL)
+def save_frame(out, path, title, show=False, view="above"):
+    fig, ax = plt.subplots(subplot_kw={"projection": "polar"} if view == "above" else {}, layout="constrained")  # constrained: keeps the two-line title on the page
+    fig.colorbar(draw_frame(ax, out, title, view), ax=ax, label=POWER_LABEL)
     fig.savefig(path, dpi=110)
     if show:
         plt.show()
