@@ -29,6 +29,7 @@ p.add_argument("--theta-max", type=float, default=75, help="how far from the top
 p.add_argument("--steer", type=float, nargs="*", default=[0, 10, 20, 30, 40, 50], help="steering angles from the top, degrees")
 p.add_argument("--around", type=int, default=8, help="directions around the dome per steering angle")
 p.add_argument("--seeds", type=int, default=3, help="random draws of the node errors and the noise per direction")
+p.add_argument("--turn", action="store_true", help="fill another even selection of the slots in every random draw of the steering study")
 p.add_argument("--map", type=float, nargs=2, default=[20, 45], metavar=("THETA0", "PHI0"), help="beam direction of the error map")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 args = p.parse_args()
@@ -43,7 +44,7 @@ reference = lambda t, f: beam_db(t, f, 0, 0, 2)  # the calibration source, as in
 
 
 # One simulated measurement of the antenna steered to (t0, p0): calibrated readings at the nodes, and the true pattern on the grid
-def measure(t0, p0, seed):
+def measure(t0, p0, seed, positions=positions):
     pattern = lambda t, f: ANTENNAS[args.type](t, f, t0, p0)
     node_err, chan_err = draw_node_errors(positions, 2.0, 0.5, seed)
     frame = synthetic_frame(positions, seed=seed, pattern=pattern, node_offsets=node_err, channel_offsets=chan_err)
@@ -79,12 +80,14 @@ fig.savefig(args.out / "error_map.png", dpi=130); plt.close(fig)
 print(f"error map, {args.type} at theta {t0:g}, phi {p0:g}, {len(th)} nodes: RMS {e['rms']:.2f} dB over the dome, {e['lobe']:.2f} dB in the main lobe, {e['level']:.1f} dB re peak (linear)")
 
 # Integrated error against the steering angle
-rows = []
+rows, layouts = [], {}  # layouts: with --turn, the slots filled in each random draw
 for t0 in args.steer:
     acc = {m: {k: [] for k in ("rms", "lobe", "level")} for m in METHODS}
     for p0 in (np.arange(args.around) * 360.0 / args.around if t0 else [0.0]):
         for seed in range(args.seeds if t0 else args.seeds * args.around):  # the beam at the top has one direction: more draws instead
-            th, ph, vals, truth = measure(t0, float(p0), seed)
+            if args.turn and seed not in layouts:
+                layouts[seed] = {k: table[k] for k in sorted(uniform_subset(table, args.nodes, seed=seed))}
+            th, ph, vals, truth = measure(t0, float(p0), seed, layouts.get(seed, positions))
             for m, f in METHODS.items():
                 for k, v in errors(f(th, ph, vals, GT, GP), truth).items():
                     acc[m][k].append(v)
