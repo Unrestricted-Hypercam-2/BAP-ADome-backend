@@ -12,7 +12,7 @@ from backend.plot import SHOWN
 from backend.synthetic import ANTENNAS, SIDELOBES, UNEVEN
 
 # The two studies the advisor can read: per layout the curves, its name, and the words for where the nodes sit.
-# dome = subgroup 1's real slots (20 to 200 nodes); ideal = an even test layout (10 to 400 nodes, more antennas)
+# dome = subgroup 1's real slots (20 to 400 nodes, 132 cases per point); ideal = an even test layout (10 to 400 nodes, 12 cases per point)
 LAYOUTS = {"dome": ("docs/figures/dome/sweep_to_75.csv", "New dome, real slots", "on the new dome's slots, spread evenly down to 75 degrees from the top"),
            "ideal": ("docs/figures/nodes_sweep.csv", "Ideal even layout", "on an ideal even layout, spread evenly down to 75 degrees from the top")}
 CM_PER_GHZ = 29.9792458  # wavelength in cm = this / frequency in GHz
