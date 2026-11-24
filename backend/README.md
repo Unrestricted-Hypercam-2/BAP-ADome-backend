@@ -13,7 +13,7 @@ The processing library. Everything the hub and the experiments call lives here; 
 | `storage.py` | SQLite: sessions with their slot table, active set and offsets; raw frames |
 | `export.py` | A session as CSV or MATLAB file |
 | `synthetic.py` | The test antennas (`ANTENNAS`, read from MATLAB's patterns in `config/dome_reference_patterns.mat`; `FORMULAS`, our own formulas, kept to check against them), synthetic frames in the hub's format, and synthetic slot layouts for the sweeps |
-| `evaluate.py` | Every error metric of one method on one case; the comparison scripts share it |
+| `evaluate.py` | Every error metric of one method on one case, under one name per metric |
 | `metrics.py` | The grid, the error metrics and leave-one-out |
 | `plot.py` | Polar and 3D dome plots, the cut through the peak, one colour per method |
 | `geom.py` | Angles to unit vectors and back, angular distance |
