@@ -19,12 +19,13 @@ from backend.interpolation import cubic_old, rbf
 from backend.metrics import beam_direction, beamwidth_deg, hemisphere_grid, main_lobe, pointing_error, sidelobe_level
 from backend.plot import plot_azel, plot_cut, plot_dome, plot_uv
 from backend.positions import load_positions, locate
-from backend.synthetic import ANTENNAS, beam_db, candidate_grid, draw_node_errors, synthetic_frame
+from backend.synthetic import ANTENNAS, beam_db, candidate_grid, draw_node_errors, synthetic_frame, uniform_subset
 
 p = argparse.ArgumentParser()
 p.add_argument("--type", default="array_4x4", choices=list(ANTENNAS), help="antenna under test")
-p.add_argument("--positions", default="config/slots_old36.csv")
-p.add_argument("--nodes", type=int, help="this many nodes evenly spread down to 75 degrees (a Fibonacci spiral, as in the sampling study) instead of the slot table")
+p.add_argument("--positions", help="slot table; the previous dome's 36 positions by default. With --nodes: that many slots of the table, evenly chosen")
+p.add_argument("--nodes", type=int, help="this many nodes, evenly spread: chosen from the slot table if --positions is given, else on a Fibonacci spiral as in the sampling study")
+p.add_argument("--theta-max", type=float, default=75, help="with --nodes: how far from the top the nodes go, degrees")
 p.add_argument("--uv", action="store_true", help="draw the two patterns on the u-v plane instead of as seen from above in angles")
 p.add_argument("--azel", action="store_true", help="draw the two patterns in azimuth and elevation, as the previous dome's MATLAB code does")
 p.add_argument("--theta0", type=float, default=0, help="where the beam points, degrees from the top")
@@ -35,8 +36,15 @@ p.add_argument("--save", help="write the figure to this file instead of opening 
 p.add_argument("--mat", help="also save the case to this .mat file, for scripts/show_case.m to draw in MATLAB")
 args = p.parse_args()
 
-positions = candidate_grid(args.nodes, 75) if args.nodes else load_positions(args.positions)
-layout = f"{args.nodes} evenly spread" if args.nodes else args.positions
+if args.nodes and args.positions:  # a real slot table: the nodes go into that many of its slots, as evenly spread as the table allows
+    table = {k: v for k, v in load_positions(args.positions).items() if v[0] <= args.theta_max}
+    positions = {k: table[k] for k in sorted(uniform_subset(table, args.nodes))}
+    layout = f"{args.nodes} of the {len(table)} slots of {args.positions} within {args.theta_max:g} degrees"
+elif args.nodes:
+    positions, layout = candidate_grid(args.nodes, args.theta_max), f"{args.nodes} evenly spread"
+else:
+    layout = args.positions or "config/slots_old36.csv"
+    positions = load_positions(layout)
 pattern = lambda t, f: ANTENNAS[args.type](t, f, args.theta0, args.phi0)
 reference = lambda t, f: beam_db(t, f, 0, 0, 2)  # the calibration source: a wide antenna at the top, as in the sampling study
 node_err, chan_err = draw_node_errors(positions, args.node_db, 0.5, args.seed)
@@ -59,10 +67,12 @@ print(f"{'True pattern':13}{beamwidth_deg(truth, GT, GP):8.1f} deg{0:12.1f} deg{
 for name, est in ests.items():
     print(f"{name:13}{beamwidth_deg(est, GT, GP):8.1f} deg{pointing_error(est, truth, GT, GP):12.1f} deg{sidelobe_level(est, lobe, GT, rim):14.1f} dB")
 
-if args.mat:  # nodes, calibrated readings, the RBF pattern on the grid and the three curves of the cut along phi = 0 / 180
+cut_phi = args.phi0 if args.theta0 else 0.0  # the cut through the beam; any plane does for a beam at the top
+if args.mat:  # nodes, calibrated readings, the RBF pattern on the grid, the beam direction and the three curves of the cut through the beam
     from scipy.io import savemat
-    t = np.arange(-90, 90.5, 0.5); qt, qp = np.abs(t), np.where(t >= 0, 0.0, 180.0)
+    t = np.arange(-90, 90.5, 0.5); qt, qp = np.abs(t), np.where(t >= 0, cut_phi, cut_phi + 180) % 360
     savemat(args.mat, {"node_theta": th, "node_phi": ph, "node_db": vals, "theta": GT, "phi": GP, "rbf_db": ests["RBF"], "cut_theta": t,
+                       "theta0": float(args.theta0), "phi0": float(args.phi0), "cut_phi": float(cut_phi),
                        "cut_true": pattern(qt, qp), **{f"cut_{k}": f(th, ph, vals, qt, qp) for k, f in (("cubic", cubic_old), ("rbf", rbf))}})
     print(f"wrote {args.mat}")
 
@@ -74,7 +84,6 @@ draw = plot_uv if args.uv else plot_azel if args.azel else plot_dome
 draw(ax1, GT, GP, truth, title="True pattern")
 mesh = draw(ax2, GT, GP, ests["RBF"] - ests["RBF"].max(), points=(th, ph), title="Reconstructed with RBF")
 fig.colorbar(mesh, ax=[ax1, ax2], shrink=0.75, label="Power relative to the peak (dB)")
-cut_phi = args.phi0 if args.theta0 else 0.0  # the cut through the beam; any plane does for a beam at the top
 curves = {name: (lambda qt, qp, f=f: f(th, ph, vals, qt, qp)) for name, f in METHODS.items()}
 plot_cut(ax3, curves, th, ph, vals, cut_phi, truth=pattern)
 ax3.set_title("Cut through the peak")
@@ -85,7 +94,8 @@ if flat:
     fig.get_layout_engine().set(w_pad=0.3)  # room for the v label of the left panel, which the equal-aspect axes push off the page
 for ax in () if flat else (ax1, ax2):
     ax.set_xlabel("Seen from above: angle = phi, radius = degrees from the top. White dots: the nodes", fontsize=8)
-fig.suptitle(f"Test case: {args.type.replace('_', ' ')} on {len(th)} nodes", fontsize=13)
+steered = f", beam steered to theta {args.theta0:g}°, phi {args.phi0:g}°" if args.theta0 else ""
+fig.suptitle(f"Test case: {args.type.replace('_', ' ')} on {len(th)} nodes{steered}", fontsize=13)
 if args.save:
     fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
 else:
