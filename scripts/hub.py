@@ -106,7 +106,8 @@ def cmd_measure(args):
         worst = max(spread, key=spread.get)
         print(f"mean of {len(frames)} frames: spread per node median {np.median(list(spread.values())):.2f} dB, worst pogo {worst} {spread[worst]:.2f} dB")
         title, path = f"session {session} mean of {len(frames)} frames", args.out / f"session{session}_mean{len(frames)}_frame{ids[0]}.png"
-    save_frame(out, path, f"{title}\n{caption(storage, session)}", show=args.show)
+    path = path if args.view == "above" else path.with_name(f"{path.stem}_{args.view}.png")
+    save_frame(out, path, f"{title}\n{caption(storage, session)}", show=args.show, view=args.view)
     print(path)
     if args.export:  # the whole session, so the file is complete when frames are added to an earlier session
         write_session(storage, session, args.out, args.export)
@@ -198,8 +199,8 @@ def cmd_reprocess(args):
         raise SystemExit(f"session {args.session} has no frame {args.frame}; it has {frames}")
     out = reprocess_frame(storage, args.session, args.frame, BY_NAME[args.method])
     print(f"frame {args.frame}: {len(out['received'])} received, missing {out['missing']}, unexpected {out['unexpected']}, method {args.method}")
-    path = args.out / f"session{args.session}_frame{args.frame}_{args.method}.png"
-    save_frame(out, path, f"session {args.session} frame {args.frame} ({args.method})\n{caption(storage, args.session)}", show=args.show)
+    path = args.out / (f"session{args.session}_frame{args.frame}_{args.method}" + ("" if args.view == "above" else f"_{args.view}") + ".png")
+    save_frame(out, path, f"session {args.session} frame {args.frame} ({args.method})\n{caption(storage, args.session)}", show=args.show, view=args.view)
     print(path)
     if args.cut and out["pattern"] is not None:
         i, j = np.unravel_index(np.argmax(out["pattern"]), out["pattern"].shape)
@@ -240,6 +241,7 @@ common.add_argument("--active", help="CSV of pogo IDs holding a node; default: a
 common.add_argument("--db", default="measurements.db", help="the SQLite file every measurement is stored in; default measurements.db in this folder")
 common.add_argument("--out", type=Path, default=Path("out"), help="folder the PNGs and the exports are written to; default out")
 common.add_argument("--show", action="store_true", help="also open the plot on screen")
+common.add_argument("--view", default="above", choices=["above", "uv", "azel"], help="how the pattern is drawn: seen from above, on the u-v plane, or in azimuth and elevation")
 p = argparse.ArgumentParser(description="Hub command line; flags go after the verb, e.g. hub.py measure --show")
 sub = p.add_subparsers(dest="command", required=True)
 sub.add_parser("find-nodes", parents=[common], help="ping the network, print which nodes answer").set_defaults(func=cmd_find_nodes)
