@@ -155,11 +155,12 @@ def _distances(positions):
     return angular_distance(th[:, None], ph[:, None], th[None, :], ph[None, :])
 
 
-# k slots as evenly spread as possible: start at the top, then always add the slot farthest from the chosen ones
-def uniform_subset(positions, k):
+# k slots as evenly spread as possible: start at the top, then always add the slot farthest from the chosen ones.
+# With a seed it starts from a random slot instead, which gives another, equally even selection
+def uniform_subset(positions, k, seed=None):
     ids = list(positions)
     d = _distances(positions)
-    chosen = [int(np.argmin([t for t, _ in positions.values()]))]  # slot closest to theta = 0
+    chosen = [int(np.argmin([t for t, _ in positions.values()])) if seed is None else int(np.random.default_rng(seed).integers(len(ids)))]  # slot closest to theta = 0
     nearest = d[chosen[0]].copy()
     while len(chosen) < k:
         nxt = int(np.argmax(nearest))
