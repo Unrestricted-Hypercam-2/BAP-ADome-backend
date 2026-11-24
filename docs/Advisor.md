@@ -75,10 +75,10 @@ previous dome. Four points from it are now in the advisor.
   types, node errors and calibration.
 - It grades a reconstruction on antenna parameters: the beamwidth and the pointing angle of the beam. The advisor
   now reports both at the advised node count.
-- The previous dome had 41 nodes, at 53 cm from the antenna. The advisor says which beams 41 nodes can handle, the
+- The previous dome had 41 nodes, at 53 cm from the antenna (the new dome's slots are at 77 cm). The advisor says which beams 41 nodes can handle, the
   chart marks that level, and `advise.py --nodes N` answers the reverse question for any N.
 - At 53 cm the antenna must be small enough to be in its far field: by the usual rule 2 D^2 / wavelength, at most
-  5.3 cm at 28 GHz. The advisor warns when the antenna is larger; more nodes do not help then. The paper points to
+  5.3 cm at 28 GHz; at the new dome's 77 cm, at most 6.4 cm. The advisor warns when the antenna is larger; more nodes do not help then. The paper points to
   relaxed criteria (Derat 2018, 2019), which we have not applied.
 
 The paper also interpolates the values in dB "for the best results", which matches our test below, and its own
@@ -96,6 +96,18 @@ Antenna size (or beamwidth) and the acceptable errors in; the number of evenly s
 
 On the pages you first choose the kind of antenna, an array with sidelobes or a single beam, and get one answer for that kind:
 the number of nodes, the errors to expect at that number, and the chart with the antenna marked on the line of its kind.
+
+The advisor reads one of two studies, chosen with `--layout` on the command line and under "More options" on the pages:
+
+| Layout | Study | Covers |
+|---|---|---|
+| `dome`, the default | Nodes on subgroup 1's real slots, spread evenly down to 75° (`docs/figures/dome/sweep_to_75.csv`) | 20 to 200 nodes; the 4×4, 5×5, 6×6 and 8×8 arrays, a horn and a patch |
+| `ideal` | Nodes on an ideal even layout down to 75° (`docs/figures/nodes_sweep.csv`) | 10 to 400 nodes; twelve antennas from a dish to a patch |
+
+The tables and figures further down this page are from the ideal layout. The guideline on the real slots, drawn by
+`python scripts/advise.py --chart docs/figures/guideline_dome.png`:
+
+![nodes needed against beamwidth, on the new dome's slots](figures/guideline_dome.png)
 
 The calculation is `backend/advisor.py`: `Advisor().answer(beamwidth, targets, sidelobes=True)` for one kind, as the pages use it,
 and `Advisor().advise(beamwidth, targets)` for both at once, as the command line prints it.
@@ -132,7 +144,7 @@ The single-beam counts below 29° rest on the dish and are probably too high; fo
 | 200 | 17° | 14° |
 | 400 | 9° | 9° |
 
-The guideline in one figure, drawn by `python scripts/advise.py --chart docs/figures/guideline.png`:
+The guideline on the ideal layout in one figure, drawn by `python scripts/advise.py --layout ideal --chart docs/figures/guideline.png`:
 
 ![nodes needed against beamwidth](figures/guideline.png)
 
