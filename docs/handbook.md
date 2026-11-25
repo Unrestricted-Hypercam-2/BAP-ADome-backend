@@ -217,7 +217,8 @@ any computer by double-clicking it. Nothing has to be installed, and it can be p
 **What the advisor warns about.** Two things. An antenna that is too large for the dome is not in its far field,
 and more nodes do not fix that. At 77 cm and 28 GHz the limit is 6.4 cm. And a beam narrower than the narrowest test
 antenna of the chosen layout is outside the study: the answer is then a lower bound. The advisor does not grade null
-depth; see `Note on 22-Nov-2026.md`.
+depth: the dome shows nulls only down to about −24 dB with 100 nodes and −32 dB with 400, whatever the measurement error
+(`scripts/null_depth.py`).
 
 ## 7. The experiments
 
@@ -319,7 +320,6 @@ The dome uses RBF. The other four stay in the code so an old measurement can be 
 | `handbook.md` | You want to know what exists and how to run it. This file. |
 | `why_rbf.md` | You want to know why the dome uses RBF, on one page. |
 | `Note on 24-Nov-2026.md` | You want the latest results: the real slots, steered beams, integrated error, how far down the nodes go. |
-| `Note on 22-Nov-2026.md` | You want the study on the ideal layout, the MATLAB test antennas, u-v and azimuth-elevation, null depth. |
 | `Advisor.md` | You want the details of the advisor and the placement study. |
 | `data_processing.md` | You want to follow one measurement from counts to pattern, step by step. |
 | `interface.md` | You work on the nodes and need the message format. |
