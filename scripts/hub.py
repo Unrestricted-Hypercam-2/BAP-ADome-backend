@@ -262,7 +262,8 @@ s.add_argument("--equal", action="store_true", help="first check only: expect ev
 sub.add_parser("sessions", parents=[common], help="list the sessions and frames stored in --db, with the ids that export and reprocess ask for").set_defaults(func=cmd_sessions)
 s = sub.add_parser("export", parents=[common], help="write a session's frames as CSV or .mat into --out, offsets applied",
                    description="Copy one stored session out of the database into out/session<N>.csv (or .mat), one row per node per frame: "
-                               "slot id, node id, angles, raw counts and power in dB with the calibration offsets taken off. "
+                               "slot id (pogo_id), node id, the node's direction as theta_deg and phi_deg, as u and v and as az_deg and el_deg, "
+                               "raw counts and power_db with the calibration offsets taken off. "
                                "Example: hub.py export --session 3    Find the session number with: hub.py sessions")
 s.add_argument("--session", type=int, required=True, metavar="N", help="session number, the first column of 'hub.py sessions'")
 s.add_argument("--frame", type=int, nargs="*", metavar="ID", help="only these frame ids, as listed by 'hub.py sessions'; default: every frame of the session")
