@@ -3,6 +3,7 @@
 | File | What it is |
 |---|---|
 | `handbook.md` | Start here: everything on this branch, the command for each part, what comes out, what is done and what is in progress |
+| `commands.md` | Every useful command line on one page, grouped by what you want to do |
 | `data_processing.md` | One measurement followed through every processing step, from the nodes' raw readings to the pattern, with the formula, a worked number and a figure per step |
 | `Note on 24-Nov-2026.md` | What changed after the meeting of Monday 23 November: the dome's real slots, a steered beam, the integrated error, how many nodes and how far down |
 | `why_rbf.md` | One page: what the interpolation must do, what RBF is, why we chose it, what it cannot do |
