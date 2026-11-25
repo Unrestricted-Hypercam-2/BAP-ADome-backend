@@ -230,6 +230,7 @@ known, so the error can be measured.
 | `python scripts/sweep_nodes.py --positions config/slots_dome.csv --steer-u 0 0.2 0.4 0.6 0.8 --turn ...` | The same on the new dome's real slots, with the beam steered in equal steps of u = sin θ and another selection of slots per draw | `docs/figures/dome/sweep_to_75.csv`, `steering_to_75.csv` and `draws_to_75.csv`; the full command is in `Note on 24-Nov-2026.md` | about ten minutes on eight cores |
 | `python scripts/compare_coverage.py` | How far down the dome should the nodes go, from 60° to 90°? | `docs/figures/coverage.png` | seconds |
 | `python scripts/steering_errors.py` | Do the errors grow when the beam is steered? | `docs/figures/steering_errors.png` | seconds |
+| `python scripts/direction_errors.py` | Is one direction around the dome worse than another? | `docs/figures/direction_errors.png` | seconds |
 | `python scripts/show_case.py --positions config/slots_dome.csv --nodes 60 --theta0 20 --phi0 45 --uv` | What does one case look like, with a steered beam? | True pattern, old method, RBF and the cut; `--azel` for azimuth and elevation, `--mat` to hand the case to MATLAB | seconds |
 | `matlab -batch "addpath('scripts'); show_case"` | Does MATLAB draw the same? | The same case drawn by MATLAB, with its own `pattern` and `uv2azel` | a minute |
 | `python scripts/integrated_error.py` | How large is the error over the whole dome, and does it grow when the beam is steered? | `error_map.png` and `error_vs_steering.png` | a few minutes |
