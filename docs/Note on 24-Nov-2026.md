@@ -113,6 +113,7 @@ python scripts/sweep_nodes.py --set shown --positions config/slots_dome.csv --th
     --steer-u 0 0.2 0.4 0.6 0.8 --seeds 8 --turn --nodes 20 30 40 60 80 100 120 160 200 300 400 --out out/dome_75
 python scripts/compare_coverage.py                    # docs/figures/coverage.png, from the runs in docs/figures/dome
 python scripts/steering_errors.py                     # docs/figures/steering_errors.png
+python scripts/direction_errors.py                    # docs/figures/direction_errors.png
 ```
 
 The tables are in `docs/figures/dome`: `sweep_to_75.csv` (the advisor reads it), `steering_to_75.csv` and `draws_to_75.csv` (the same errors
@@ -164,6 +165,24 @@ at 75° and 21 dB down at 85°, so nodes further down keep their own gain error 
 | Horn | 0.5 dB | 0.5 dB | 0.5 dB | 0.5 dB | 0.5 dB |
 
 Steering out to 53° costs at most about 0.5 dB; the beam direction stays within 1.5°.
+
+**Direction around the dome.** The numbers above average over the eight directions around the dome. To see whether
+one of them is worse, the same errors are kept per direction (`directions_to_75.csv`: 4×4, 6×6 and horn, 100 nodes).
+Every point is one beam direction, with the spread over the 8 draws as its bar:
+
+![Errors against the direction around the dome](figures/direction_errors.png)
+
+| Main-lobe error over the 33 directions | Lowest | Highest | Typical bar |
+|---|---|---|---|
+| 4×4 array | 1.4 dB | 2.2 dB | ± 0.3 dB |
+| 6×6 array | 2.9 dB | 4.9 dB | ± 0.8 dB |
+| Horn | 0.4 dB | 0.6 dB | ± 0.1 dB |
+
+No angle around the dome is worse on every line, so the slot layout shows no weak spot, and averaging over the
+directions is fair. The differences between directions are about as large as the bars. One hint, not more: the 6×6
+array steered to 53° is worst along the rows of the array (4.5, 4.9, 4.9 dB at 0°, 90°, 180°) and better along its
+diagonals (3.1 to 4.1 dB), which would be the array and not the dome; the fourth row direction, 270°, does not follow (3.8 dB). With 8 cases per direction a weak spot smaller
+than about 1 dB would not be seen.
 
 ## 5. Small changes
 
