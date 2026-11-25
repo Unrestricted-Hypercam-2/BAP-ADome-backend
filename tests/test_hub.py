@@ -537,6 +537,13 @@ def test_sweep_nodes_steering(tmp_path):
     assert {x["steer_deg"]: x["cases"] for x in rows} == {"0.0": "1", "23.6": "4"}
     assert all(np.isfinite(float(x["width_mean"])) and np.isfinite(float(x["rms_mean"])) for x in rows)
     assert len(list(csv.DictReader(open(tmp_path / "rbf_sweep.csv")))) == 2      # the table over all directions is as before
+    each = list(csv.DictReader(open(tmp_path / "rbf_directions.csv")))           # and the same errors per beam direction
+    assert len(each) == 5 * 2 and {x["cases"] for x in each} == {"1"}
+    assert {x["around_deg"] for x in each if x["steer_deg"] == "23.6"} == {"22.5", "112.5", "202.5", "292.5"}  # the ring turned a quarter step
+    again = subprocess.run([sys.executable, "scripts/direction_errors.py", "--table", str(tmp_path / "rbf_directions.csv"), "--types", "horn", "--nodes", "30",
+                            "--save", str(tmp_path / "d.png")], capture_output=True, text=True)
+    assert again.returncode == 0, again.stderr
+    assert (tmp_path / "d.png").exists() and "292.5" in again.stdout and "horn" in again.stdout
 
 
 # With --turn every random draw fills another even selection of the slots, and the errors are also kept per draw, so
