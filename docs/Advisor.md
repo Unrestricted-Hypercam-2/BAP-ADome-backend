@@ -3,7 +3,7 @@
 ## The sampling study
 
 `scripts/sweep_nodes.py`, rerun in the week of 16 November 2026 on antennas computed by MATLAB
-(`scripts/reference_patterns.m`, see `Note on 22-Nov-2026.md`).
+(`scripts/reference_patterns.m`).
 
 - **Antennas:** sixteen, at 28 GHz. Single antennas: dipole, open waveguide, Vivaldi, patch, corner reflector, small
   horn, horn, dish. Arrays at half a wavelength: 3×3, 4×4, 5×5, 6×6, 8×8, 10×10, 12×12, and an 8×2 fan beam.
