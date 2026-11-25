@@ -319,6 +319,7 @@ The dome uses RBF. The other four stay in the code so an old measurement can be 
 |---|---|
 | `handbook.md` | You want to know what exists and how to run it. This file. |
 | `why_rbf.md` | You want to know why the dome uses RBF, on one page. |
+| `commands.md` | You know what you want to do and only need the command line. |
 | `Note on 24-Nov-2026.md` | You want the latest results: the real slots, steered beams, integrated error, how far down the nodes go. |
 | `Advisor.md` | You want the details of the advisor and the placement study. |
 | `data_processing.md` | You want to follow one measurement from counts to pattern, step by step. |
