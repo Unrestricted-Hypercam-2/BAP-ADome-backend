@@ -2,7 +2,8 @@
 # come from MATLAB, see backend/synthetic.py), for the
 # candidate methods, with every node carrying a random gain error, with and without relative calibration. The errors
 # are those of the antenna measures: beam direction, beamwidth and sidelobe level. One figure per antenna type and a
-# CSV of every curve, which the advisor reads. E.g.
+# CSV of every curve, which the advisor reads; the same errors are also kept per steering angle, per random draw and per
+# beam direction. E.g.
 #   python scripts/sweep_nodes.py                       # all types
 #   python scripts/sweep_nodes.py --types horn --nodes 20 40 80 --seeds 1
 #   python scripts/sweep_nodes.py --set variants        # the same study for the variants of RBF and Slepian
@@ -78,7 +79,7 @@ else:
 score = args.score_max or args.theta_max  # the part of the dome the errors are taken over
 if args.score_max:
     print(f"errors scored out to {score:.0f} degrees")
-rows, by_steer, by_draw = [], [], []  # by_steer, by_draw: the same errors per steering angle and per random draw
+rows, by_steer, by_draw, by_way = [], [], [], []  # the same errors per steering angle, per random draw and per beam direction
 if args.replot:
     rows = [{k: (v if k in ("type", "method") else float(v)) for k, v in r.items()} for r in csv.DictReader(open(args.out / f"{prefix}_sweep.csv"))]
     rows = [{**r, "nodes": int(r["nodes"]), "calibrated": int(r["calibrated"])} for r in rows]
@@ -92,7 +93,7 @@ for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
         err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "peak", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
-        steer, draw, layouts = [], [], {}  # the steering angle and the random draw of every case, in the order the errors are appended
+        steer, draw, way, layouts = [], [], [], {}  # the steering angle, the random draw and the beam direction of every case, in the order the errors are appended
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the harmonic fits grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
             pool = grid if n <= len(grid) else candidate_grid(n, args.theta_max)  # more nodes than the 200 candidates: that many evenly spread positions of their own
@@ -106,7 +107,7 @@ for name in ([] if args.replot else args.types):
             reference = lambda t, f: beam_db(t, f, 0, 0, 2)
             expected = {k: float(reference(t, f)) for k, (t, f) in positions.items()}  # true level at every node, for the calibration frame
             for seed in range(args.seeds):
-                steer.append(round(t0, 1)); draw.append(seed)
+                steer.append((round(t0, 1),)); draw.append((seed,)); way.append((round(t0, 1), round(p0 % 360, 2)))
                 if args.turn:  # this draw's own selection of the slots, the same for every beam direction
                     if seed not in layouts:
                         layouts[seed] = {k: pool[k] for k in sorted(uniform_subset(pool, n, seed=seed))}
@@ -145,10 +146,10 @@ for name in ([] if args.replot else args.types):
         for (m, cal), e in err.items():
             rows.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal),
                          **{f"{k}_mean": over(np.nanmean, v) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, v) for k, v in e.items()}})
-            for table, column, labels in ((by_steer, "steer_deg", steer), (by_draw, "draw", draw)):
+            for table, columns, labels in ((by_steer, ("steer_deg",), steer), (by_draw, ("draw",), draw), (by_way, ("steer_deg", "around_deg"), way)):
                 for t in sorted(set(labels)):
-                    at = np.array(labels) == t
-                    table.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal), column: t, "cases": int(at.sum()),
+                    at = np.array([x == t for x in labels])
+                    table.append({"type": name, "nodes": n, "method": m, "calibrated": int(cal), **dict(zip(columns, t)), "cases": int(at.sum()),
                                   **{f"{k}_mean": over(np.nanmean, np.array(v)[at]) for k, v in e.items()}, **{f"{k}_std": over(np.nanstd, np.array(v)[at]) for k, v in e.items()}})
         print(f"{name:11} {n:4d} nodes, calibrated, beamwidth % / direction % of beamwidth / sidelobes dB:  "
               + "  ".join(f"{m} {r['width_mean']:.0f}/{r['point_rel_mean']:.0f}/{r['sll_mean']:.1f}" for m in CANDIDATES
@@ -157,7 +158,7 @@ for name in ([] if args.replot else args.types):
 if not args.replot:
     with open(args.out / f"{prefix}_sweep.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)
-    for table, name in ((by_steer, "steering"), (by_draw, "draws")):
+    for table, name in ((by_steer, "steering"), (by_draw, "draws"), (by_way, "directions")):
         with open(args.out / f"{prefix}_{name}.csv", "w", newline="") as f:
             w = csv.DictWriter(f, fieldnames=list(table[0])); w.writeheader(); w.writerows(table)
 
