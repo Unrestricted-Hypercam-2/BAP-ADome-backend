@@ -38,6 +38,17 @@ def nmse_db(estimate, truth, theta, theta_max=90):
         return float(10 * np.log10(np.sum(w * (a - b) ** 2) / np.sum(w * b**2)))
 
 
+# The integrated errors of one reconstruction, each pattern relative to its own peak: they compare the shapes, and a
+# level that is off as a whole is no error here (peak_error carries it). RMS in dB over the dome to theta_max and over
+# the main lobe (within 20 dB of the true peak), the RMS error in linear power in dB re peak, and the normalised MSE
+def shape_errors(estimate, truth, theta, theta_max=90):
+    est, tru = estimate - np.max(estimate), truth - np.max(truth)
+    with np.errstate(divide="ignore"):
+        level = float(10 * np.log10(rms_error_lin(est, tru, theta, theta_max)))
+    return {"rms": rms_error_db(est, tru, theta, theta_max=theta_max), "lobe": rms_error_db(est, tru, theta, theta_max=theta_max, above_db=20),
+            "level": level, "nmse": nmse_db(est, tru, theta, theta_max)}
+
+
 # How far (degrees) and how much (dB) the reconstructed peak is off from the true one
 def peak_error(estimate, truth, theta, phi):
     i, j = np.unravel_index(np.argmax(estimate), np.shape(estimate))
