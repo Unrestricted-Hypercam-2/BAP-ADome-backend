@@ -2,12 +2,14 @@
 # them to fill for a given number of nodes: as evenly spread as the slots allow, as far from the top as --theta-max. E.g.
 #   python scripts/show_slots.py                                   # all slots: docs/figures/slots_dome.png
 #   python scripts/show_slots.py --nodes 60 --save-active config/active_dome60.csv   # 60 nodes, and the list of their slots
+#   python scripts/show_slots.py --nodes 100 --sphere 60 75 90 --save docs/figures/coverage_sphere.png   # the coverage angles, on the dome in 3D
 import argparse
 import csv
 
 import matplotlib.pyplot as plt
 import numpy as np
 
+from backend.geom import angular_distance, sph2cart
 from backend.synthetic import uniform_subset
 
 p = argparse.ArgumentParser()
@@ -15,11 +17,35 @@ p.add_argument("--positions", default="config/slots_dome.csv")
 p.add_argument("--nodes", type=int, help="mark this many slots, evenly chosen")
 p.add_argument("--theta-max", type=float, default=75, help="how far from the top the chosen nodes go, degrees")
 p.add_argument("--save-active", help="write the chosen slots to this CSV (pogo_id, theta_deg, phi_deg, panel, point), the active set for hub.py --active")
+p.add_argument("--sphere", type=float, nargs="+", help="with --nodes: draw the dome in 3D, one panel per coverage angle (degrees from the top), with the nodes spread down to that angle")
 p.add_argument("--save", default="docs/figures/slots_dome.png")
 args = p.parse_args()
 
 rows = list(csv.DictReader(open(args.positions)))
 theta, phi = (np.array([float(r[k]) for r in rows]) for k in ("theta_deg", "phi_deg"))
+if args.sphere:  # the same number of nodes, spread over a small cap or down to the horizon
+    fig, axes = plt.subplots(1, len(args.sphere), figsize=(5.6 * len(args.sphere), 5.2), subplot_kw={"projection": "3d"}, layout="constrained", squeeze=False)
+    ring = np.radians(np.arange(0, 361, 2))
+    for ax, edge in zip(axes[0], args.sphere):
+        inside = {i: (t, f) for i, (t, f) in enumerate(zip(theta, phi)) if t <= edge}
+        chosen = sorted(uniform_subset(inside, args.nodes))
+        ct, cf = np.array([inside[k][0] for k in chosen]), np.array([inside[k][1] for k in chosen])
+        d = angular_distance(ct[:, None], cf[:, None], ct[None, :], cf[None, :]); np.fill_diagonal(d, np.inf)
+        ax.computed_zorder = False  # draw in the order given, or the grey slots land on top of the filled ones
+        ax.scatter(*sph2cart(theta, phi), s=3, color="#b8b8b8", depthshade=False)                             # every slot
+        ax.scatter(*sph2cart(ct, cf), s=26, color="#0c2340", edgecolor="white", lw=0.5, depthshade=False)     # the slots filled
+        x, y, z = sph2cart(np.full_like(ring, edge), np.degrees(ring))
+        ax.plot(x, y, z, color="#e4572e", lw=2.2)                                                             # the coverage angle as a ring on the dome
+        ax.plot(*sph2cart(np.full_like(ring, 90.0), np.degrees(ring)), color="black", lw=0.8)                 # the horizon
+        ax.plot([0, 0], [0, 0], [0, 1.12], color="black", lw=0.8); ax.text(0, 0, 1.16, "top", ha="center", fontsize=8)
+        ax.set_box_aspect((1, 1, 0.75), zoom=1.45); ax.set_xlim(-1, 1); ax.set_ylim(-1, 1); ax.set_zlim(-0.5, 1); ax.view_init(elev=24, azim=-60); ax.set_axis_off()
+        ax.set_title(f"Nodes down to {edge:g}° from the top\n{len(chosen)} nodes, about {np.median(d.min(axis=1)):.0f}° apart", fontsize=11)
+        print(f"down to {edge:g} degrees: {len(chosen)} of {len(inside)} slots, median spacing {np.median(d.min(axis=1)):.1f} degrees")
+    fig.suptitle(f"Coverage angle on the dome: the same {args.nodes} nodes spread over a smaller or a larger part\n"
+                 "Grey: all slots. Dark: slots filled. Red ring: the coverage angle. Black ring: the horizon (90°)", fontsize=12)
+    fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
+    raise SystemExit
+
 panels = list(dict.fromkeys(r.get("panel", "") for r in rows))
 color = np.array([panels.index(r.get("panel", "")) for r in rows])
 fig, ax = plt.subplots(figsize=(8.6, 8.2), subplot_kw={"projection": "polar"}, layout="constrained")
