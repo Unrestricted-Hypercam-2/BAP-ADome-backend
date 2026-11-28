@@ -143,7 +143,7 @@ from the top down to 117° (below the level of the antenna).
 The dome will not have a node in every slot. `show_slots.py --nodes N` answers "which N slots do we fill?".
 
 Three things in the table are our own choice until subgroup 1 confirms them: which direction is φ = 0, that the
-antenna sits at the centre, and the numbering of the slots. They are listed in `Note on 24-Nov-2026.md`.
+antenna sits at the centre, and the numbering of the slots. They are listed in `Note on 28-Nov-2026.md`.
 
 ## 6. The Dome Advisor
 
@@ -228,8 +228,11 @@ known, so the error can be measured.
 | Command | The question | What comes out | Time |
 |---|---|---|---|
 | `python scripts/sweep_nodes.py` | How many nodes does each antenna need, on an ideal layout? | One figure per antenna, `docs/figures/nodes_*.png`, and `nodes_sweep.csv` | about an hour |
-| `python scripts/sweep_nodes.py --positions config/slots_dome.csv --steer-u 0 0.2 0.4 0.6 0.8 --turn ...` | The same on the new dome's real slots, with the beam steered in equal steps of u = sin θ and another selection of slots per draw | `docs/figures/dome/sweep_to_75.csv`, `steering_to_75.csv` and `draws_to_75.csv`; the full command is in `Note on 24-Nov-2026.md` | about ten minutes on eight cores |
+| `python scripts/sweep_nodes.py --positions config/slots_dome.csv --steer-u 0 0.2 0.4 0.6 0.8 --turn ...` | The same on the new dome's real slots, with the beam steered in equal steps of u = sin θ and another selection of slots per draw | `docs/figures/dome/sweep_to_75.csv`, `steering_to_75.csv` and `draws_to_75.csv`; the full command is in `commands.md` | about ten minutes on eight cores |
 | `python scripts/compare_coverage.py` | How far down the dome should the nodes go, from 60° to 90°? | `docs/figures/coverage.png` | seconds |
+| `python scripts/scan_map.py` | Which scan states are reconstructed worse? One dot per beam direction, coloured by the error | `docs/figures/scan_map_6x6.png` | seconds |
+| `python scripts/summary_table.py` | The errors per array size and number of nodes, as a table | printed | seconds |
+| `python scripts/error_levels.py --runs ...` | Is the limit the spacing of the nodes or the receivers? | `docs/figures/error_levels.png` | seconds |
 | `python scripts/steering_errors.py` | Do the errors grow when the beam is steered? | `docs/figures/steering_errors.png` | seconds |
 | `python scripts/direction_errors.py` | Is one direction around the dome worse than another? | `docs/figures/direction_errors.png` | seconds |
 | `python scripts/show_case.py --positions config/slots_dome.csv --nodes 60 --theta0 20 --phi0 45 --uv` | What does one case look like, with a steered beam? | True pattern, old method, RBF and the cut; `--azel` for azimuth and elevation, `--mat` to hand the case to MATLAB | seconds |
@@ -320,7 +323,7 @@ The dome uses RBF. The other four stay in the code so an old measurement can be 
 | `handbook.md` | You want to know what exists and how to run it. This file. |
 | `why_rbf.md` | You want to know why the dome uses RBF, on one page. |
 | `commands.md` | You know what you want to do and only need the command line. |
-| `Note on 24-Nov-2026.md` | You want the latest results: the real slots, steered beams, integrated error, how far down the nodes go. |
+| `Note on 28-Nov-2026.md` | You want the latest results: how the error is defined, the summary table per array size and number of nodes, how far down the nodes go. |
 | `Advisor.md` | You want the details of the advisor and the placement study. |
 | `data_processing.md` | You want to follow one measurement from counts to pattern, step by step. |
 | `interface.md` | You work on the nodes and need the message format. |
