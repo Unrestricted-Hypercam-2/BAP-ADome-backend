@@ -1,0 +1,55 @@
+# The errors as a map over the scan states: every dot is one beam direction, placed at its (u0, v0) = sin(theta0) times
+# (cos(phi0), sin(phi0)), coloured by the error of the reconstruction for that beam. Six maps: the RMS error over the
+# dome, the normalised MSE, the peak power, the beam direction, the beamwidth and the sidelobe level. Reads the errors
+# per beam direction that the node study keeps; run that without --turn, so the nodes sit in the same slots for every
+# scan state. E.g.
+#   python scripts/sweep_nodes.py --set rbf --types array_6x6 --nodes 100 --positions config/slots_dome.csv --theta-max 75 \
+#       --steer-u 0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 --around 12 --out out/map
+#   python scripts/scan_map.py --table out/map/rbf_directions.csv --type array_6x6 --nodes 100
+import argparse
+import csv
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+p = argparse.ArgumentParser()
+p.add_argument("--table", default="docs/figures/dome/map_directions.csv")
+p.add_argument("--type", default="array_6x6")
+p.add_argument("--nodes", type=int, default=100)
+p.add_argument("--method", default="RBF")
+p.add_argument("--note", default="", help="extra words for the title, e.g. 'no measurement errors'")
+p.add_argument("--edge", type=float, default=75, help="how far from the top the nodes go, degrees: drawn as a dashed circle")
+p.add_argument("--save", default="docs/figures/scan_map.png")
+args = p.parse_args()
+
+NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 x 6 array", "array": "8 x 8 array"}
+# column, label, colour map, fixed range (None: from the data, starting at 0)
+PANELS = [("rms", "RMSE over the dome (dB)", "viridis", None), ("nmse", "Normalised MSE (dB)", "viridis", "data"),
+          ("peak_db", "Peak power error (dB), reconstructed minus true", "RdBu_r", "centre"), ("point", "Beam direction error (degrees)", "viridis", None),
+          ("width", "Beamwidth error (%)", "viridis", None), ("sll", "Sidelobe level error (dB)", "viridis", None)]
+rows = [r for r in csv.DictReader(open(args.table)) if r["type"] == args.type and r["method"] == args.method and r["calibrated"] == "1" and int(r["nodes"]) == args.nodes]
+if not rows:
+    raise SystemExit(f"no rows for {args.type}, {args.nodes} nodes, {args.method} in {args.table}")
+t0, p0 = (np.radians([float(r[k]) for r in rows]) for k in ("steer_deg", "around_deg"))
+u, v = np.sin(t0) * np.cos(p0), np.sin(t0) * np.sin(p0)
+ring = np.linspace(0, 2 * np.pi, 361)
+fig, axes = plt.subplots(2, 3, figsize=(16, 9.6), layout="constrained")
+print(f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}, calibrated: {len(rows)} scan states, {rows[0]['cases']} draw(s) each")
+for ax, (k, label, cmap, span) in zip(axes.flat, PANELS):
+    z = np.array([float(r[f"{k}_mean"]) for r in rows])
+    if not np.isfinite(z).any():
+        ax.set_axis_off(); continue
+    top = np.nanmax(np.abs(z))
+    lim = {"vmin": -top, "vmax": top} if span == "centre" else {"vmin": np.nanmin(z), "vmax": np.nanmax(z)} if span == "data" else {"vmin": 0, "vmax": np.nanmax(z)}
+    dots = ax.scatter(u, v, c=z, cmap=cmap, s=120, edgecolor="black", lw=0.3, **lim)
+    fig.colorbar(dots, ax=ax, shrink=0.85)
+    ax.plot(np.sin(np.radians(args.edge)) * np.cos(ring), np.sin(np.radians(args.edge)) * np.sin(ring), color="gray", ls="--", lw=0.9)
+    ax.plot(np.cos(ring), np.sin(ring), color="black", lw=1.0)
+    ax.set_aspect("equal"); ax.set_xlim(-1.05, 1.05); ax.set_ylim(-1.05, 1.05)
+    ax.set_xlabel("u0 = sin(theta0) cos(phi0)"); ax.set_ylabel("v0 = sin(theta0) sin(phi0)"); ax.set_title(label, fontsize=11)
+    worst = int(np.nanargmax(np.abs(z)))
+    print(f"  {label:48} mean {np.nanmean(z):7.2f}   worst {z[worst]:7.2f} at theta0 {np.degrees(t0[worst]):.1f}, phi0 {np.degrees(p0[worst]):.1f}")
+note = f", {args.note}" if args.note else ""
+fig.suptitle(f"Errors per scan state: {NAME.get(args.type, args.type)} on {args.nodes} nodes in the same slots for every state, {args.method}, calibrated{note}\n"
+             f"Each dot is one beam direction (u0, v0). Dashed: where the nodes end ({args.edge:g}° from the top). Black circle: the horizon", fontsize=12)
+fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
