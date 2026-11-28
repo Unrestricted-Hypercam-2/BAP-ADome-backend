@@ -292,6 +292,51 @@ old method.
 python scripts/integrated_error.py --steer 0 11.5 23.6 36.9 53.1 --seeds 8 --turn
 ```
 
+The same error map for several beam directions at once, without measurement errors.
+
+```bash
+python scripts/integrated_error.py --type array_6x6 --nodes 100 --map 0 0 23.6 45 53.1 200 --only-map --no-errors
+```
+
+The summary run: three arrays, four node counts, 100 random draws. Slow, about a quarter of an hour per antenna.
+
+```bash
+python scripts/sweep_nodes.py --set shown --types array_4x4 --nodes 36 60 100 200 --seeds 100 --turn \
+    --positions config/slots_dome.csv --theta-max 75 --score-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/summary_4x4
+```
+
+Prints the summary table from the stored runs. Add `--method "Old cubic"` for the old method.
+
+```bash
+python scripts/summary_table.py
+```
+
+The same study without any measurement errors, to see what the node spacing alone costs.
+
+```bash
+python scripts/sweep_nodes.py --set rbf --types array_4x4 --nodes 60 100 --node-db 0 --channel-db 0 --noise 0 \
+    --positions config/slots_dome.csv --theta-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/clean
+```
+
+Draws the errors against the level of the measurement errors, from the four stored runs.
+
+```bash
+python scripts/error_levels.py --runs 0=docs/figures/dome/level_0.csv 0.5=docs/figures/dome/level_0.5.csv \
+    1=docs/figures/dome/level_1.csv 2=docs/figures/dome/level_2.csv
+```
+
+Which beam directions are reconstructed worse? One dot per scan state, coloured by the error.
+
+```bash
+python scripts/scan_map.py --table docs/figures/dome/map_errors_directions.csv --type array_6x6 --nodes 100
+```
+
+The coverage angles drawn on the dome in 3-D.
+
+```bash
+python scripts/show_slots.py --nodes 100 --sphere 60 75 90 --save docs/figures/coverage_sphere.png
+```
+
 How deep a null can the dome still show?
 
 ```bash
