@@ -138,6 +138,7 @@ def test_compare_coverage(tmp_path):
     r = subprocess.run([sys.executable, "scripts/compare_coverage.py", "--save", str(tmp_path / "coverage.png")], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     assert (tmp_path / "coverage.png").exists() and "to 60" in r.stdout and "to 70" in r.stdout and "to 90" in r.stdout
+    assert "only as far down as the nodes go" in r.stdout   # and the same runs scored inside the covered part
 
 
 # The node sweep on a slot table can be limited to the slots within an angle of the top, while the errors are scored
