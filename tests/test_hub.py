@@ -537,6 +537,7 @@ def test_sweep_nodes_steering(tmp_path):
     assert {x["steer_deg"]: x["cases"] for x in rows} == {"0.0": "1", "23.6": "4"}
     assert all(np.isfinite(float(x["width_mean"])) and np.isfinite(float(x["rms_mean"])) for x in rows)
     assert len(list(csv.DictReader(open(tmp_path / "rbf_sweep.csv")))) == 2      # the table over all directions is as before
+    assert all(float(x["nmse_mean"]) < 0 and abs(float(x["peak_db_mean"])) < 6 for x in rows)  # linear error below the pattern itself; peak level off by a few dB at most
     each = list(csv.DictReader(open(tmp_path / "rbf_directions.csv")))           # and the same errors per beam direction
     assert len(each) == 5 * 2 and {x["cases"] for x in each} == {"1"}
     assert {x["around_deg"] for x in each if x["steer_deg"] == "23.6"} == {"22.5", "112.5", "202.5", "292.5"}  # the ring turned a quarter step
@@ -544,6 +545,20 @@ def test_sweep_nodes_steering(tmp_path):
                             "--save", str(tmp_path / "d.png")], capture_output=True, text=True)
     assert again.returncode == 0, again.stderr
     assert (tmp_path / "d.png").exists() and "292.5" in again.stdout and "horn" in again.stdout
+
+
+# Without measurement errors only the spacing of the nodes is left: calibration has nothing to remove, so the
+# calibrated and the uncalibrated curve agree, and the peak level is found more closely than with 2 dB node errors
+def test_sweep_nodes_without_errors(tmp_path):
+    run = lambda *extra: subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "40", "--seeds", "2", "--step", "6",
+                                         "--out", str(tmp_path), *extra], capture_output=True, text=True)
+    r = run("--noise", "0", "--node-db", "0", "--channel-db", "0")
+    assert r.returncode == 0, r.stderr
+    clean = {int(x["calibrated"]): x for x in csv.DictReader(open(tmp_path / "rbf_sweep.csv"))}
+    assert float(clean[0]["rms_mean"]) == pytest.approx(float(clean[1]["rms_mean"]), abs=0.1)
+    assert run().returncode == 0
+    noisy = {int(x["calibrated"]): x for x in csv.DictReader(open(tmp_path / "rbf_sweep.csv"))}
+    assert float(clean[0]["peak_db_std"]) < float(noisy[0]["peak_db_std"])
 
 
 # With --turn every random draw fills another even selection of the slots, and the errors are also kept per draw, so
