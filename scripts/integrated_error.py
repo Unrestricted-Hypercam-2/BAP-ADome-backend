@@ -30,7 +30,9 @@ p.add_argument("--steer", type=float, nargs="*", default=[0, 10, 20, 30, 40, 50]
 p.add_argument("--around", type=int, default=8, help="directions around the dome per steering angle")
 p.add_argument("--seeds", type=int, default=3, help="random draws of the node errors and the noise per direction")
 p.add_argument("--turn", action="store_true", help="fill another even selection of the slots in every random draw of the steering study")
-p.add_argument("--map", type=float, nargs=2, default=[20, 45], metavar=("THETA0", "PHI0"), help="beam direction of the error map")
+p.add_argument("--map", type=float, nargs="+", default=[20, 45], metavar="ANGLE", help="beam directions of the error map: theta0 phi0, and again for every further scan state")
+p.add_argument("--only-map", action="store_true", help="draw the error map and leave the steering study out")
+p.add_argument("--no-errors", action="store_true", help="no gain errors and no noise: what the spacing of the nodes alone costs")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
 args = p.parse_args()
 args.out.mkdir(parents=True, exist_ok=True)
@@ -41,14 +43,15 @@ rim = max(t for t, _ in positions.values())  # errors are taken as far out as th
 GT, GP = hemisphere_grid(2)
 METHODS = {"Old cubic": cubic_old, "RBF": rbf}
 reference = lambda t, f: beam_db(t, f, 0, 0, 2)  # the calibration source, as in the sampling study
+SCALE = 0 if args.no_errors else 1  # on the 2 dB gain error per node, the 0.5 dB per channel and the 0.3 dB noise
 
 
 # One simulated measurement of the antenna steered to (t0, p0): calibrated readings at the nodes, and the true pattern on the grid
 def measure(t0, p0, seed, positions=positions):
     pattern = lambda t, f: ANTENNAS[args.type](t, f, t0, p0)
-    node_err, chan_err = draw_node_errors(positions, 2.0, 0.5, seed)
-    frame = synthetic_frame(positions, seed=seed, pattern=pattern, node_offsets=node_err, channel_offsets=chan_err)
-    cal = synthetic_frame(positions, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err, pol_split=0.5)
+    node_err, chan_err = draw_node_errors(positions, 2.0 * SCALE, 0.5 * SCALE, seed)
+    frame = synthetic_frame(positions, noise_db=0.3 * SCALE, seed=seed, pattern=pattern, node_offsets=node_err, channel_offsets=chan_err)
+    cal = synthetic_frame(positions, noise_db=0.3 * SCALE, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err, pol_split=0.5)
     offsets = offsets_from_frame(cal, {k: float(reference(t, f)) for k, (t, f) in positions.items()})
     located, _ = locate(frame, positions)
     th, ph = np.array([r["theta_deg"] for r in located]), np.array([r["phi_deg"] for r in located])
@@ -60,22 +63,28 @@ def errors(est, truth):
     return shape_errors(est, truth, GT, theta_max=rim)
 
 
-# Error map of one case: true pattern, RBF reconstruction and their difference, on the u-v plane
-t0, p0 = args.map
-th, ph, vals, truth = measure(t0, p0, 0)
-est = rbf(th, ph, vals, GT, GP)
-diff = np.maximum(est - est.max(), -40) - np.maximum(truth - truth.max(), -40)
-e = errors(est, truth)
-fig, axes = plt.subplots(1, 3, figsize=(17, 5.6), layout="constrained")
-plot_uv(axes[0], GT, GP, truth - truth.max(), title="True pattern")
-mesh = plot_uv(axes[1], GT, GP, est - est.max(), points=(th, ph), title="Reconstructed with RBF")
-fig.colorbar(mesh, ax=axes[:2], shrink=0.8, label="Power relative to the peak (dB)")
-dm = plot_uv(axes[2], GT, GP, diff, points=(th, ph), title="Error: reconstructed minus true", vmin=-10, vmax=10, cmap="RdBu_r")
-fig.colorbar(dm, ax=axes[2], shrink=0.8, label="Error (dB), patterns floored at -40 dB")
-fig.suptitle(f"Error map: {args.type.replace('_', ' ')} steered to theta {t0:g}°, phi {p0:g}°, on {len(th)} nodes\n"
-             f"RMS error: {e['rms']:.1f} dB over the dome, {e['lobe']:.1f} dB in the main lobe, {e['level']:.1f} dB relative to the peak in linear power", fontsize=12)
+# Error map: true pattern, RBF reconstruction and their difference on the u-v plane, one row per scan state
+states = list(zip(args.map[::2], args.map[1::2]))
+said = "no measurement errors" if args.no_errors else "2 dB gain error per node, calibrated"
+fig, axes = plt.subplots(len(states), 3, figsize=(17, 5.4 * len(states) + 0.6), layout="constrained", squeeze=False)
+for row, (t0, p0) in zip(axes, states):
+    th, ph, vals, truth = measure(t0, p0, 0)
+    est = rbf(th, ph, vals, GT, GP)
+    diff = np.maximum(est - est.max(), -40) - np.maximum(truth - truth.max(), -40)
+    e = errors(est, truth)
+    plot_uv(row[0], GT, GP, truth - truth.max(), title=f"True pattern, beam at theta {t0:g}°, phi {p0:g}°")
+    mesh = plot_uv(row[1], GT, GP, est - est.max(), points=(th, ph), title="Reconstructed with RBF")
+    fig.colorbar(mesh, ax=row[:2], shrink=0.8, label="Power relative to the peak (dB)")
+    dm = plot_uv(row[2], GT, GP, diff, points=(th, ph), title="Difference", vmin=-10, vmax=10, cmap="RdBu_r")
+    row[2].set_title(f"Difference: RMSE {e['rms']:.1f} dB over the dome,\n{e['lobe']:.1f} dB in the main lobe", fontsize=10)  # two lines, clear of the colour bar
+    fig.colorbar(dm, ax=row[2], shrink=0.8, label="Reconstructed minus true (dB), both floored at -40 dB")
+    print(f"error map, {args.type} at theta {t0:g}, phi {p0:g}, {len(th)} nodes, {said}: RMS {e['rms']:.2f} dB over the dome, {e['lobe']:.2f} dB in the main lobe, "
+          f"normalised MSE {e['nmse']:.1f} dB, {e['level']:.1f} dB re peak (linear power)")
+fig.suptitle(f"Error map: {args.type.replace('_', ' ')} on {len(th)} nodes, {said}. White dots: the nodes", fontsize=13)
 fig.savefig(args.out / "error_map.png", dpi=130); plt.close(fig)
-print(f"error map, {args.type} at theta {t0:g}, phi {p0:g}, {len(th)} nodes: RMS {e['rms']:.2f} dB over the dome, {e['lobe']:.2f} dB in the main lobe, {e['level']:.1f} dB re peak (linear)")
+if args.only_map:
+    print(f"wrote {args.out / 'error_map.png'}")
+    raise SystemExit
 
 # Integrated error against the steering angle
 rows, layouts = [], {}  # layouts: with --turn, the slots filled in each random draw
