@@ -5,7 +5,7 @@ import pytest
 from backend.detector import total_power_db
 from backend.synthetic import beam_db, synthetic_frame
 from backend.positions import load_positions, locate
-from backend.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, nmse_db, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
+from backend.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, nmse_db, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, shape_errors
 
 ALL = list(METHODS.values())
 INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6)]  # reproduce the samples; the fits smooth
@@ -94,6 +94,18 @@ def test_nmse_db():
     truth = np.where(gt > 60, -40.0, 0.0)
     assert nmse_db(truth + 10 * (gt > 60), truth, gt) < -30   # 10 dB off, but only where there is no power
     assert nmse_db(truth + 3, truth, gt, theta_max=60) == pytest.approx(-7.69, abs=0.01)
+
+
+# The integrated errors compare the shapes: each pattern relative to its own peak, so a reconstruction that is 3 dB
+# too high everywhere has no shape error (the peak power error carries that), and a wrong sidelobe does
+def test_shape_errors():
+    gt, gp = hemisphere_grid(4)
+    truth = beam_db(gt, gp, 20, 40, 20)
+    same = shape_errors(truth + 3, truth, gt, theta_max=75)
+    assert same["rms"] < 1e-9 and same["lobe"] < 1e-9 and same["nmse"] < -200 and same["level"] < -100  # nothing but rounding
+    bumped = truth + 6 * (truth < -25)
+    e = shape_errors(bumped, truth, gt, theta_max=75)
+    assert e["rms"] > 1 and e["lobe"] == 0 and e["nmse"] < -20   # off outside the main lobe only, where little power is
 
 
 # Peak error: a beam reconstructed 4 degrees off and 1 dB low reports exactly that
