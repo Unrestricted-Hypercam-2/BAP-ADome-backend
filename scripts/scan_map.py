@@ -13,13 +13,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 p = argparse.ArgumentParser()
-p.add_argument("--table", default="docs/figures/dome/map_directions.csv")
+p.add_argument("--table", default="docs/figures/dome/map_errors_directions.csv")
 p.add_argument("--type", default="array_6x6")
 p.add_argument("--nodes", type=int, default=100)
 p.add_argument("--method", default="RBF")
 p.add_argument("--note", default="", help="extra words for the title, e.g. 'no measurement errors'")
 p.add_argument("--edge", type=float, default=75, help="how far from the top the nodes go, degrees: drawn as a dashed circle")
-p.add_argument("--save", default="docs/figures/scan_map.png")
+p.add_argument("--save", default="docs/figures/scan_map_6x6.png")
 args = p.parse_args()
 
 NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 x 6 array", "array": "8 x 8 array"}
