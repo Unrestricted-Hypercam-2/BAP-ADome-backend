@@ -21,7 +21,7 @@ from backend.advisor import reach
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
 from backend.interpolation import cubic_old, lobe_rbf, rbf, sh_fit, slepian
-from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, peak_error, pointing_error, rms_error_db, rms_error_lin, sidelobe_level
+from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, nmse_db, peak_error, pointing_error, rms_error_db, rms_error_lin, sidelobe_level
 from backend.positions import load_positions, locate
 from backend.plot import METHOD_STYLE, SHOWN
 from backend.synthetic import ANTENNAS, POL_SPLIT, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
@@ -92,7 +92,7 @@ if args.replot:
 for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
-        err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "peak", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
+        err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "nmse", "peak", "peak_db", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
         steer, draw, way, layouts = [], [], [], {}  # the steering angle, the random draw and the beam direction of every case, in the order the errors are appended
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the harmonic fits grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
@@ -135,7 +135,10 @@ for name in ([] if args.replot else args.types):
                         err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT, theta_max=score))
                         err[(m, cal)]["lobe"].append(rms_error_db(est, truth, GT, theta_max=score, above_db=20))  # main lobe only
                         err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=score)))  # error level re peak, dB
-                        err[(m, cal)]["peak"].append(peak_error(est, truth, GT, GP)[0])
+                        err[(m, cal)]["nmse"].append(nmse_db(est, truth, GT, theta_max=score))  # linear first, then dB
+                        off, high = peak_error(est, truth, GT, GP)
+                        err[(m, cal)]["peak"].append(off)
+                        err[(m, cal)]["peak_db"].append(high)  # peak power of the reconstruction minus the true one, signed: the mean is the bias
                         err[(m, cal)]["hpbw"].append(beamwidth_deg(est, GT, GP) - width)
                         # the antenna measures: beam direction in degrees and in % of the beamwidth, beamwidth in %, sidelobe level in dB
                         err[(m, cal)]["point"].append(pointing_error(est, truth, GT, GP))
