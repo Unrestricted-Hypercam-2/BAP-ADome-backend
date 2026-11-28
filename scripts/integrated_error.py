@@ -16,7 +16,7 @@ import numpy as np
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
 from backend.interpolation import cubic_old, rbf
-from backend.metrics import hemisphere_grid, rms_error_db, rms_error_lin
+from backend.metrics import hemisphere_grid, shape_errors
 from backend.plot import METHOD_STYLE, plot_uv
 from backend.positions import load_positions, locate
 from backend.synthetic import ANTENNAS, beam_db, draw_node_errors, synthetic_frame, uniform_subset
@@ -55,11 +55,9 @@ def measure(t0, p0, seed, positions=positions):
     return th, ph, total_power_db(located) - np.array([offsets[r["pogo_ID"]] for r in located]), pattern(GT, GP)
 
 
-# The three integrated errors of one reconstruction, both patterns relative to their own peak
+# The integrated errors of one reconstruction, both patterns relative to their own peak
 def errors(est, truth):
-    est, truth = est - est.max(), truth - truth.max()
-    return {"rms": rms_error_db(est, truth, GT, theta_max=rim), "lobe": rms_error_db(est, truth, GT, theta_max=rim, above_db=20),
-            "level": 10 * np.log10(rms_error_lin(est, truth, GT, theta_max=rim))}
+    return shape_errors(est, truth, GT, theta_max=rim)
 
 
 # Error map of one case: true pattern, RBF reconstruction and their difference, on the u-v plane
@@ -82,7 +80,7 @@ print(f"error map, {args.type} at theta {t0:g}, phi {p0:g}, {len(th)} nodes: RMS
 # Integrated error against the steering angle
 rows, layouts = [], {}  # layouts: with --turn, the slots filled in each random draw
 for t0 in args.steer:
-    acc = {m: {k: [] for k in ("rms", "lobe", "level")} for m in METHODS}
+    acc = {m: {k: [] for k in ("rms", "lobe", "level", "nmse")} for m in METHODS}
     for p0 in (np.arange(args.around) * 360.0 / args.around if t0 else [0.0]):
         for seed in range(args.seeds if t0 else args.seeds * args.around):  # the beam at the top has one direction: more draws instead
             if args.turn and seed not in layouts:
