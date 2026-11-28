@@ -5,7 +5,7 @@ import pytest
 from backend.detector import total_power_db
 from backend.synthetic import beam_db, synthetic_frame
 from backend.positions import load_positions, locate
-from backend.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
+from backend.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, nmse_db, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit
 
 ALL = list(METHODS.values())
 INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6)]  # reproduce the samples; the fits smooth
@@ -82,6 +82,18 @@ def test_rms_error_lin():
     a = np.full(gt.shape, -10.0)
     assert rms_error_lin(a, a, gt) == 0
     assert rms_error_lin(a + 3, a, gt) == pytest.approx(0.0995, abs=1e-3)
+
+
+# Normalised mean square error, linear first and then dB: +3 dB everywhere is 10^(3/20) - 1 = 0.41 of the amplitude,
+# squared 0.17 = -7.7 dB, whatever the level of the pattern; a miss in a -40 dB null hardly counts; identical gives -inf
+def test_nmse_db():
+    gt, gp = hemisphere_grid(10)
+    a = np.full(gt.shape, -10.0)
+    assert nmse_db(a + 3, a, gt) == pytest.approx(-7.69, abs=0.01) and nmse_db(a - 17, a - 20, gt) == pytest.approx(-7.69, abs=0.01)
+    assert nmse_db(a, a, gt) == -np.inf
+    truth = np.where(gt > 60, -40.0, 0.0)
+    assert nmse_db(truth + 10 * (gt > 60), truth, gt) < -30   # 10 dB off, but only where there is no power
+    assert nmse_db(truth + 3, truth, gt, theta_max=60) == pytest.approx(-7.69, abs=0.01)
 
 
 # Peak error: a beam reconstructed 4 degrees off and 1 dB low reports exactly that
