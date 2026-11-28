@@ -107,6 +107,25 @@ def test_integrated_error(tmp_path):
     assert all(float(x["lobe_mean"]) > 0 and float(x["rms_mean"]) > 0 and float(x["level_mean"]) < 0 for x in rows)  # dB errors, and a level below the peak
 
 
+# The error map takes several scan states, one row of three panels each: true, reconstructed, difference. Without
+# measurement errors and with only the map asked for, the steering study is left out
+def test_error_map_of_several_scan_states(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/integrated_error.py", "--nodes", "30", "--map", "0", "0", "30", "45", "--no-errors", "--only-map", "--out", str(tmp_path)],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "error_map.png").exists() and not (tmp_path / "error_vs_steering.csv").exists()
+    assert r.stdout.count("error map,") == 2 and "theta 30, phi 45" in r.stdout and "no measurement errors" in r.stdout
+
+
+# The coverage angles on the sphere: the same number of nodes spread down to 60 and to 90 degrees from the top, drawn
+# on the dome in 3D; the nodes are further apart when they have to reach further down
+def test_show_slots_on_the_sphere(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/show_slots.py", "--nodes", "40", "--sphere", "60", "90", "--save", str(tmp_path / "s.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    gap = [float(x) for x in re.findall(r"median spacing ([0-9.]+)", r.stdout)]
+    assert (tmp_path / "s.png").exists() and len(gap) == 2 and gap[0] < gap[1]
+
+
 # The errors per steering angle that the node study keeps are drawn and tabulated per antenna
 def test_steering_errors(tmp_path):
     r = subprocess.run([sys.executable, "scripts/steering_errors.py", "--save", str(tmp_path / "s.png")], capture_output=True, text=True)
@@ -545,6 +564,10 @@ def test_sweep_nodes_steering(tmp_path):
                             "--save", str(tmp_path / "d.png")], capture_output=True, text=True)
     assert again.returncode == 0, again.stderr
     assert (tmp_path / "d.png").exists() and "292.5" in again.stdout and "horn" in again.stdout
+    scan = subprocess.run([sys.executable, "scripts/scan_map.py", "--table", str(tmp_path / "rbf_directions.csv"), "--type", "horn", "--nodes", "30",
+                           "--save", str(tmp_path / "m.png")], capture_output=True, text=True)   # the same table as a map over the scan states
+    assert scan.returncode == 0, scan.stderr
+    assert (tmp_path / "m.png").exists() and "5 scan states" in scan.stdout and "worst" in scan.stdout
 
 
 # Without measurement errors only the spacing of the nodes is left: calibration has nothing to remove, so the
