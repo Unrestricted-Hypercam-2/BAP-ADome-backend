@@ -21,13 +21,14 @@ from backend.advisor import reach
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
 from backend.interpolation import cubic_old, lobe_rbf, rbf, sh_fit, slepian
-from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, nmse_db, peak_error, pointing_error, rms_error_db, rms_error_lin, sidelobe_level
+from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, peak_error, pointing_error, shape_errors, sidelobe_level
 from backend.positions import load_positions, locate
 from backend.plot import METHOD_STYLE, SHOWN
 from backend.synthetic import ANTENNAS, POL_SPLIT, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
 
 SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
         "rbf": {"RBF": rbf},
+        "summary": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit},  # for the summary table: the previous dome's method, ours and the textbook one
         "shown": {"Old cubic": cubic_old, "RBF": rbf},  # the two the figures show: the previous dome's method and ours
         # the building block of the spline: the thin plate we use against the simpler linear and the stiffer cubic one
         "kernels": {"RBF": rbf, "RBF, linear kernel": partial(rbf, kernel="linear"), "RBF, cubic kernel": partial(rbf, kernel="cubic")},  # the chosen method alone: fast, for the placement study
@@ -132,10 +133,8 @@ for name in ([] if args.replot else args.types):
                         if "smoothed" in m:  # the error per node the spline may miss the samples by: small after calibration, the full node error without
                             kw["noise_db"] = args.smooth_db if cal else float(np.hypot(args.node_db, args.smooth_db))
                         est = f(th, ph, vals, GT, GP, **kw)
-                        err[(m, cal)]["rms"].append(rms_error_db(est, truth, GT, theta_max=score))
-                        err[(m, cal)]["lobe"].append(rms_error_db(est, truth, GT, theta_max=score, above_db=20))  # main lobe only
-                        err[(m, cal)]["level"].append(10 * np.log10(rms_error_lin(est, truth, GT, theta_max=score)))  # error level re peak, dB
-                        err[(m, cal)]["nmse"].append(nmse_db(est, truth, GT, theta_max=score))  # linear first, then dB
+                        for k, v in shape_errors(est, truth, GT, theta_max=score).items():  # rms, lobe, level, nmse: the shapes, each relative to its own peak
+                            err[(m, cal)][k].append(v)
                         off, high = peak_error(est, truth, GT, GP)
                         err[(m, cal)]["peak"].append(off)
                         err[(m, cal)]["peak_db"].append(high)  # peak power of the reconstruction minus the true one, signed: the mean is the bias
