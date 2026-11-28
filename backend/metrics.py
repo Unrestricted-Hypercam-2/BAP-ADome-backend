@@ -29,6 +29,15 @@ def rms_error_lin(estimate, truth, theta, theta_max=90):
     return float(np.sqrt(np.sum(w * d**2) / np.sum(w)))
 
 
+# Normalised mean square error in dB, linear first and then dB: the squared difference of the two field amplitudes,
+# area-weighted over theta <= theta_max, divided by that of the true pattern itself. 0 dB = an error as large as the pattern
+def nmse_db(estimate, truth, theta, theta_max=90):
+    w = np.sin(np.radians(theta)) * (theta <= theta_max)
+    a, b = 10 ** (np.asarray(estimate) / 20), 10 ** (np.asarray(truth) / 20)  # amplitudes; a null adds next to nothing, so no floor is needed
+    with np.errstate(divide="ignore"):
+        return float(10 * np.log10(np.sum(w * (a - b) ** 2) / np.sum(w * b**2)))
+
+
 # How far (degrees) and how much (dB) the reconstructed peak is off from the true one
 def peak_error(estimate, truth, theta, phi):
     i, j = np.unravel_index(np.argmax(estimate), np.shape(estimate))
