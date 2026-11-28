@@ -573,15 +573,25 @@ def test_sweep_nodes_steering(tmp_path):
 # Without measurement errors only the spacing of the nodes is left: calibration has nothing to remove, so the
 # calibrated and the uncalibrated curve agree, and the peak level is found more closely than with 2 dB node errors
 def test_sweep_nodes_without_errors(tmp_path):
-    run = lambda *extra: subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "40", "--seeds", "2", "--step", "6",
-                                         "--out", str(tmp_path), *extra], capture_output=True, text=True)
-    r = run("--noise", "0", "--node-db", "0", "--channel-db", "0")
+    run = lambda out, *extra: subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "40", "--seeds", "2", "--step", "6",
+                                              "--out", str(tmp_path / out), *extra], capture_output=True, text=True)
+    r = run("clean", "--noise", "0", "--node-db", "0", "--channel-db", "0")
     assert r.returncode == 0, r.stderr
-    clean = {int(x["calibrated"]): x for x in csv.DictReader(open(tmp_path / "rbf_sweep.csv"))}
+    clean = {int(x["calibrated"]): x for x in csv.DictReader(open(tmp_path / "clean" / "rbf_sweep.csv"))}
     assert float(clean[0]["rms_mean"]) == pytest.approx(float(clean[1]["rms_mean"]), abs=0.1)
-    assert run().returncode == 0
-    noisy = {int(x["calibrated"]): x for x in csv.DictReader(open(tmp_path / "rbf_sweep.csv"))}
+    assert run("noisy").returncode == 0
+    noisy = {int(x["calibrated"]): x for x in csv.DictReader(open(tmp_path / "noisy" / "rbf_sweep.csv"))}
     assert float(clean[0]["peak_db_std"]) < float(noisy[0]["peak_db_std"])
+    # the two runs side by side: the errors against the level of the measurement errors
+    lv = subprocess.run([sys.executable, "scripts/error_levels.py", "--runs", f"0={tmp_path / 'clean' / 'rbf_sweep.csv'}", f"1={tmp_path / 'noisy' / 'rbf_sweep.csv'}",
+                         "--types", "horn", "--save", str(tmp_path / "l.png")], capture_output=True, text=True)
+    assert lv.returncode == 0, lv.stderr
+    assert (tmp_path / "l.png").exists() and "2 dB" in lv.stdout   # level 1 is the 2 dB gain error per node
+    # and one run as the summary table: a row per antenna and node count
+    tb = subprocess.run([sys.executable, "scripts/summary_table.py", "--tables", str(tmp_path / "noisy" / "rbf_sweep.csv"), "--save", str(tmp_path / "t.md")], capture_output=True, text=True)
+    assert tb.returncode == 0, tb.stderr
+    lines = [x for x in open(tmp_path / "t.md").read().splitlines() if x.startswith("| horn")]
+    assert len(lines) == 1 and "| 40 |" in lines[0] and lines[0].count("±") == 7   # seven errors, each mean ± spread
 
 
 # With --turn every random draw fills another even selection of the slots, and the errors are also kept per draw, so
