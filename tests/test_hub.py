@@ -595,6 +595,21 @@ def test_sweep_nodes_without_errors(tmp_path):
     assert len(lines) == 1 and "| 40 |" in lines[0] and lines[0].count("±") == 7   # seven errors, each mean ± spread
 
 
+# The scan states can also lie on a square grid in u and v, evenly spread inside a circle: with a step of 0.4 out to
+# 0.8 that is the top, 4 states at 0.4 along the axes, 4 on the diagonals and 4 at 0.8, so 13; the map draws them as tiles
+def test_sweep_nodes_on_a_uv_grid(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", "horn", "--nodes", "30", "--seeds", "1", "--step", "6",
+                        "--steer-grid", "0.4", "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "13 beam directions" in r.stdout
+    each = [x for x in csv.DictReader(open(tmp_path / "rbf_directions.csv")) if x["calibrated"] == "1"]
+    assert len(each) == 13 and {x["steer_deg"] for x in each} == {"0.0", "23.6", "34.4", "53.1"}   # asin of 0, 0.4, 0.4 * sqrt(2), 0.8
+    scan = subprocess.run([sys.executable, "scripts/scan_map.py", "--table", str(tmp_path / "rbf_directions.csv"), "--type", "horn", "--nodes", "30",
+                           "--grid", "0.4", "--save", str(tmp_path / "g.png")], capture_output=True, text=True)
+    assert scan.returncode == 0, scan.stderr
+    assert (tmp_path / "g.png").exists() and "13 scan states" in scan.stdout
+
+
 # With --turn every random draw fills another even selection of the slots, and the errors are also kept per draw, so
 # the nodes needed come with their spread over the draws
 def test_sweep_nodes_turned_layouts(tmp_path):
