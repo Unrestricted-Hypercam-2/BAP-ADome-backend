@@ -32,6 +32,8 @@ Every command runs from the repo root. Figures are in `docs/figures/`, tables in
 - **Nulls are not measured at any tested number of nodes.** The reconstruction fills them in. That is where most of the RMSE
   over the whole dome comes from.
 - **Scanning out to 53° costs little:** about 0.5 dB more error at the edge than at the top.
+- **The nodes should go down to 70° to 75°:** as far as the widest beam reaches when steered to 53°. Less, and the
+  steered beam is partly unmeasured; more, and the same nodes are spread thinner for no gain.
 - **RBF is better than the old cubic and than a spherical-harmonic fit** in every case that RBF itself can measure.
 
 ## 1. What is simulated
@@ -319,9 +321,57 @@ nodes go:
 Inside the part that has nodes the small cap is as good as the best case. The whole rise on the left is the ring
 without nodes.
 
-**The choice.** The lowest error is at 70° to 75°, and from 65° to 85° it changes by 0.3 dB or less. 75° is kept.
-The calibration is a second reason not to go further down: the wide reference antenna at the top is 12 dB weaker
-at 75° and 21 dB weaker at 85°, so nodes that far down are hard to calibrate. The slots themselves go on to 117°.
+**Which angle is best.** The error over the dome is judged down to 75°, which favours 75° by construction. A
+fairer test uses the measures of the beam itself, which do not depend on where the scoring stops, and looks at the
+hardest case: the beam steered to the edge of the scan range, 53° from the top.
+
+```bash
+python scripts/compare_coverage.py --steer 53.1 --rows lobe point width --save docs/figures/coverage_edge.png
+```
+
+![Errors for the beam at the edge of the scan range](figures/coverage_edge.png)
+
+Beam steered to 53°, 100 nodes:
+
+| Nodes down to | 60° | 65° | 70° | 75° | 80° | 85° | 90° |
+|---|---|---|---|---|---|---|---|
+| 4×4 array, beam direction error | 1.9° | 0.8° | 0.7° | 0.7° | 0.7° | 0.8° | 0.9° |
+| 4×4 array, beamwidth error | 7 % | 4 % | 4 % | 4 % | 4 % | 5 % | 5 % |
+| 6×6 array, RMSE in the main lobe | 4.7 dB | 4.6 dB | 3.9 dB | 4.1 dB | 4.3 dB | 4.6 dB | 4.8 dB |
+| Horn, beam direction error | 5.6° | 1.0° | 0.7° | 0.6° | 0.7° | 0.6° | 0.7° |
+| Horn, beamwidth error | 20 % | 6 % | 4 % | 4 % | 4 % | 4 % | 4 % |
+
+- **60° is too little.** A beam steered to 53° reaches beyond 60°, so part of the beam itself is not measured:
+  the direction is off by 2° to 6° and the beamwidth by up to 20 %. This is a real loss, not an effect of the scoring.
+- **65° is just short** for the wide beams at the edge (horn: direction 1.0° against 0.6°).
+- **70° to 75° is best.** Every measure is at or near its lowest there, for all three antennas.
+- **Beyond 75° nothing is gained.** With 200 nodes the errors stay flat; with 40 nodes they grow steadily, because
+  the few nodes are spread thinner. For the 6×6 array on 40 nodes, over all scan states:
+
+| Nodes down to | 70° | 75° | 80° | 85° | 90° |
+|---|---|---|---|---|---|
+| Peak power error | −2.1 dB | −2.5 dB | −2.6 dB | −2.9 dB | −3.4 dB |
+| Beam direction error | 3.4° | 4.1° | 4.6° | 5.0° | 5.7° |
+| Sidelobe level error | 3.6 dB | 4.1 dB | 4.4 dB | 4.7 dB | 5.2 dB |
+
+**The rule behind it.** The nodes have to reach as far as the beam does: the largest steering angle plus half the
+width of the beam there. A steered beam is wider by about 1/cos θ₀. For steering to 53°:
+
+| Antenna | Width at 53° | Beam reaches to |
+|---|---|---|
+| Horn, 29° | about 48° | 77° |
+| 4×4 array, 26° | about 43° | 74° |
+| 6×6 array, 17° | about 28° | 67° |
+| 8×8 array, 12.5° | about 21° | 63° |
+
+That matches the runs: the horn and the 4×4 array want 70° to 75°, the 6×6 array is already served at 70°.
+
+**The choice.** 70° to 75°. 75° is kept: it covers the widest of the beams steered to 53°, and it costs 0.1 to
+0.2 dB against 70° only when nodes are scarce. If the dome will only be used for narrow beams or a smaller scan
+range, 70° is slightly better. Going beyond 75° only makes sense for a larger scan range. The slots themselves go
+on to 117°.
+
+The coverage runs have the 4×4 and 6×6 arrays and the horn; the 8×8 array was not run here.
 
 ## 9. Old dome against new dome
 
