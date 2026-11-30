@@ -33,9 +33,10 @@ Every command runs from the repo root. Figures are in `docs/figures/`, tables in
 - **Nulls are not measured at any tested number of nodes.** The reconstruction fills them in. That is where most of the RMSE
   over the whole dome comes from.
 - **Scanning out to 53° costs little:** about 0.5 dB more error at the edge than at the top.
-- **The nodes should go down to 70° to 75°:** as far as the widest beam reaches when steered to 53°. Less, and the
+- **The nodes should go down to 65° to 75°, and 75° is kept:** as far as the widest beam reaches when steered to 53°. Less, and the
   steered beam is partly unmeasured; more, and the same nodes are spread thinner for no gain.
-- **RBF is better than the old cubic and than a spherical-harmonic fit** in every case that RBF itself can measure.
+- **RBF is clearly better than the old cubic.** A spherical-harmonic fit, once tuned, is about as good as RBF on the
+  shape of the beam but reads the peak 1 to 2 dB low and needs settings; RBF needs none. RBF is kept.
 
 ## 1. What is simulated
 
@@ -270,50 +271,77 @@ is not, there is no trend. The table per angle is `summary_steering.csv`.
 ## 7. Why RBF
 
 ```bash
-python scripts/sweep_nodes.py --set summary --types array_4x4 --nodes 36 60 100 200 --seeds 10 --turn ...   # with the harmonic fit
-python scripts/summary_table.py --method "Old cubic"
-python scripts/summary_table.py --tables docs/figures/dome/sh_sweep.csv --method "SH fit"
+python scripts/sweep_nodes.py --set why --types array_4x4 --nodes 36 60 100 200 --seeds 100 --turn --positions config/slots_dome.csv \
+    --theta-max 75 --score-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/why_4x4          # and the same for array_6x6 and array
+python scripts/summary_table.py --tables docs/figures/dome/why_sweep.csv --method "Old cubic"
 ```
 
-The same study with the old cubic of the previous dome (100 draws) and with a fit of spherical harmonics (10 draws,
-because that fit is slow).
+Three methods on exactly the same simulated measurements, 33 scan states × 100 draws each:
 
-| Antenna, nodes | | RBF | Old cubic | Spherical harmonics |
-|---|---|---|---|---|
-| 4×4 array, 100 | RMSE in the main lobe | 1.8 dB | 3.7 dB | 6.1 dB |
-| | Beamwidth error | 4 % | 14 % | 40 % |
-| | Peak power error | +0.1 ± 0.3 dB | +1.0 ± 1.1 dB | +4.0 ± 2.8 dB |
-| 6×6 array, 100 | RMSE in the main lobe | 3.8 dB | 6.7 dB | 10.8 dB |
-| | Beamwidth error | 9 % | 26 % | 44 % |
-| | Peak power error | −0.1 ± 0.5 dB | +2.4 ± 1.9 dB | +7.0 ± 4.6 dB |
-| 8×8 array, 200 | RMSE in the main lobe | 3.8 dB | 6.4 dB | 6.3 dB |
-| | Beamwidth error | 10 % | 25 % | 26 % |
-| | Peak power error | −0.1 ± 0.5 dB | +2.0 ± 1.6 dB | +1.2 ± 2.0 dB |
+- **RBF**, the method of the dome;
+- **the old cubic** of the previous dome;
+- **a fit of spherical harmonics**, the standard way to describe a far field (Dash et al., 2025), in three versions:
+  as first tried, and two tuned ones.
 
-- **RBF has the lowest error in all three cases,** and it is the only one of the three that gets the peak power
-  right within 0.5 dB.
-- **The old cubic overshoots the peak** by 1 to 2.5 dB and widens or narrows the beam by about a quarter.
-- **With very few nodes nothing works.** For the 8×8 array on 36 nodes all three are about equally wrong.
+**Tuning the spherical-harmonic fit.** As first tried, it was fitted to the pattern in dB. Three settings were then
+varied (`harmonics_sweep.csv`, `harmonics2_sweep.csv`, 30 draws):
 
-**Why the spherical-harmonic fit does worse here.** Spherical harmonics are the standard way to describe a far
-field. Dash et al. (2025) fit them to the pattern of one patch element inside an array and need 95 terms for a good
-fit. They have the amplitude and the phase, on a dense grid over the whole sphere. The dome has neither:
+| Setting | What was tried | Effect |
+|---|---|---|
+| What is fitted | dB, or the root of the amplitude as RBF uses | the root halves the error; the largest gain |
+| Penalty on fine shapes | 0.0001 to 1 | 0.01 to 0.1 is best; weaker invents wiggles, stronger flattens the beam |
+| Number of shapes | capped at degree 12 or 20, or never more than nodes | the higher cap helps at 200 nodes |
 
-- It measures power only. The fit then has to describe a pattern in dB or in amplitude, which needs more terms than
-  the complex field does.
-- It has 36 to 200 samples, on a part of the sphere. A fit cannot have more terms than samples, and fewer when part
-  of the sphere is empty.
+Two tuned versions are kept: **A**, root of the amplitude with penalty 0.01, and **B**, root of the amplitude with
+penalty 0.1 and the higher cap.
 
-These two reasons are the usual explanation; they were not tested one by one. The earlier comparison on other
-antennas is in `why_rbf.md`.
+| Antenna, nodes | | RBF | Old cubic | SH as first tried | SH tuned A | SH tuned B |
+|---|---|---|---|---|---|---|
+| 4×4 array, 100 | RMSE in the main lobe | 1.8 dB | 3.7 dB | 6.1 dB | 2.2 dB | 1.5 dB |
+| | RMSE over the dome | 4.0 dB | 5.0 dB | 6.2 dB | 4.1 dB | 4.6 dB |
+| | Peak power error | +0.1 dB | +1.0 dB | +4.0 dB | +0.2 dB | −1.1 dB |
+| | Beamwidth error | 4 % | 14 % | 39 % | 8 % | 6 % |
+| | Sidelobe level error | 0.5 dB | 1.9 dB | 3.3 dB | 1.0 dB | 0.7 dB |
+| 6×6 array, 100 | RMSE in the main lobe | 3.8 dB | 6.7 dB | 10.9 dB | 4.8 dB | 3.2 dB |
+| | RMSE over the dome | 5.3 dB | 6.3 dB | 8.0 dB | 5.7 dB | 5.8 dB |
+| | Peak power error | −0.1 dB | +2.4 dB | +7.2 dB | +0.8 dB | −1.7 dB |
+| | Beamwidth error | 9 % | 26 % | 43 % | 15 % | 10 % |
+| | Sidelobe level error | 1.2 dB | 2.1 dB | 4.7 dB | 1.6 dB | 1.6 dB |
+| 8×8 array, 200 | RMSE in the main lobe | 3.8 dB | 6.4 dB | 6.4 dB | 4.2 dB | 3.6 dB |
+| | RMSE over the dome | 4.3 dB | 5.1 dB | 5.2 dB | 5.4 dB | 4.8 dB |
+| | Peak power error | −0.1 dB | +2.0 dB | +1.3 dB | −1.5 dB | −1.4 dB |
+| | Beamwidth error | 10 % | 25 % | 26 % | 6 % | 14 % |
+| | Sidelobe level error | 1.2 dB | 2.4 dB | 2.5 dB | 1.8 dB | 1.8 dB |
+
+- **Against the old cubic RBF is clearly better** on every line: about half the main-lobe error, and the old cubic
+  overshoots the peak by 1 to 2.5 dB.
+- **Untuned, the spherical-harmonic fit is the worst of the three.** That was our first result, and it was unfair to it.
+- **Tuned, it is about as good as RBF.** Version B follows the shape of the main lobe 0.2 to 0.6 dB better than RBF.
+  It pays for that with the peak: a strong penalty rounds off the top of the beam, so the peak reads 1 to 1.7 dB low.
+  Version A has the peak about right but follows the shape less well. One number trades the one for the other.
+- **RBF has the lowest error over the dome, the right peak power and the lowest sidelobe error** in all three cases.
+
+**Why RBF is kept.**
+
+1. It has no settings. The spherical-harmonic fit goes from 6 to 11 dB main-lobe error down to 1.5 to 3.6 dB
+   depending on two settings, and the best values were found by comparing with the true pattern, which a real
+   measurement does not have.
+2. It gets the peak power right within 0.1 dB once there are enough nodes. For a phased array that is the number
+   that is compared between scan states.
+3. On the other measures the two are close, so nothing is given up.
+
+With very few nodes (8×8 array on 36) all methods are about equally wrong.
+
+The earlier comparison on other antennas is in `why_rbf.md`; it used the fit as first tried.
 
 Reference: T. Dash, N. B. Onat, Y. Aslan and A. Yarovoy, "Using Spherical Harmonics to Model Mutual Coupling Effects
-on Embedded Element Patterns", ICEAA 2025.
+on Embedded Element Patterns", ICEAA 2025. They fit the complex field, amplitude and phase, of one element on a
+dense grid over the whole sphere with 95 terms; the dome has power only at 36 to 442 points on part of the sphere.
 
 ## 8. How far down should the nodes go
 
 ```bash
-python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 horn --nodes 40 100 200 --seeds 100 --turn --steer-u 0 0.2 0.4 0.6 0.8 \
+python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 array --nodes 40 100 200 --seeds 100 --turn --steer-u 0 0.2 0.4 0.6 0.8 \
     --positions config/slots_dome.csv --theta-max 60 --score-max 75 --out out/cov_60     # and 65, 70, ... 90
 python scripts/compare_coverage.py                                                      # docs/figures/coverage.png
 python scripts/show_slots.py --nodes 100 --sphere 60 75 90 117 --save docs/figures/coverage_sphere.png
@@ -324,8 +352,9 @@ cap with the nodes close together, or a large one with the nodes further apart.
 
 ![The coverage angle on the dome](figures/coverage_sphere.png)
 
-The last drawing, 117°, is every slot in subgroup 1's file: 100 nodes are then about 16° apart. The error study
-below stops at 90°, the horizon, because the simulated antennas radiate upwards only.
+Grey: every slot. Dark: the slots filled. Red ring: the coverage angle. Black ring: the horizon. The last drawing,
+117°, is every slot in subgroup 1's file: 100 nodes are then about 16° apart. The error study below stops at 90°,
+the horizon, because the simulated antennas radiate upwards only.
 
 The same number of nodes spread down to 60°, 65°, ... 90°. The error is always taken down to 75°, so every case is
 judged on the same part of the dome. 100 draws.
@@ -338,7 +367,7 @@ RMSE over the dome down to 75°:
 |---|---|---|---|---|---|---|---|
 | 4×4 array, 100 nodes | 5.2 dB | 4.2 dB | 4.0 dB | 4.0 dB | 4.1 dB | 4.3 dB | 4.4 dB |
 | 6×6 array, 100 nodes | 5.9 dB | 5.1 dB | 5.1 dB | 5.3 dB | 5.4 dB | 5.7 dB | 5.9 dB |
-| Horn, 100 nodes | 1.9 dB | 1.0 dB | 0.7 dB | 0.7 dB | 0.7 dB | 0.7 dB | 0.8 dB |
+| 8×8 array, 200 nodes | 5.2 dB | 4.4 dB | 4.2 dB | 4.3 dB | 4.4 dB | 4.4 dB | 4.5 dB |
 
 The error rises on both sides, for two different reasons.
 
@@ -351,11 +380,11 @@ The error rises on both sides, for two different reasons.
 The dashed lines test the second reason. They are the same runs with the error taken only as far down as the
 nodes go:
 
-| 100 nodes, nodes down to 60° | Error down to 75° | Error down to 60° only |
+| Nodes down to 60° | Error down to 75° | Error down to 60° only |
 |---|---|---|
-| 4×4 array | 5.2 dB | 4.0 dB |
-| 6×6 array | 5.9 dB | 4.9 dB |
-| Horn | 1.9 dB | 0.6 dB |
+| 4×4 array, 100 nodes | 5.2 dB | 4.0 dB |
+| 6×6 array, 100 nodes | 5.9 dB | 4.9 dB |
+| 8×8 array, 200 nodes | 5.2 dB | 4.1 dB |
 
 Inside the part that has nodes the small cap is as good as the best case. The whole rise on the left is the ring
 without nodes.
@@ -370,48 +399,44 @@ python scripts/compare_coverage.py --steer 53.1 --rows lobe point width --save d
 
 ![Errors for the beam at the edge of the scan range](figures/coverage_edge.png)
 
-Beam steered to 53°, 100 nodes:
+Beam steered to 53°:
 
 | Nodes down to | 60° | 65° | 70° | 75° | 80° | 85° | 90° |
 |---|---|---|---|---|---|---|---|
-| 4×4 array, beam direction error | 1.9° | 0.8° | 0.7° | 0.7° | 0.7° | 0.8° | 0.9° |
-| 4×4 array, beamwidth error | 7 % | 4 % | 4 % | 4 % | 4 % | 5 % | 5 % |
-| 6×6 array, RMSE in the main lobe | 4.7 dB | 4.6 dB | 3.9 dB | 4.1 dB | 4.3 dB | 4.6 dB | 4.8 dB |
-| Horn, beam direction error | 5.6° | 1.0° | 0.7° | 0.6° | 0.7° | 0.6° | 0.7° |
-| Horn, beamwidth error | 20 % | 6 % | 4 % | 4 % | 4 % | 4 % | 4 % |
+| 4×4 array, 100 nodes, beam direction error | 1.9° | 0.8° | 0.7° | 0.7° | 0.7° | 0.8° | 0.9° |
+| 4×4 array, 100 nodes, beamwidth error | 7 % | 4 % | 4 % | 4 % | 4 % | 5 % | 5 % |
+| 6×6 array, 100 nodes, RMSE in the main lobe | 4.7 dB | 4.6 dB | 3.9 dB | 4.1 dB | 4.3 dB | 4.6 dB | 4.8 dB |
+| 8×8 array, 200 nodes, beam direction error | 3.4° | 0.8° | 0.8° | 0.8° | 0.8° | 0.8° | 0.8° |
+| 8×8 array, 200 nodes, beamwidth error | 17 % | 7 % | 8 % | 8 % | 8 % | 8 % | 8 % |
 
 - **60° is too little.** A beam steered to 53° reaches beyond 60°, so part of the beam itself is not measured:
-  the direction is off by 2° to 6° and the beamwidth by up to 20 %. This is a real loss, not an effect of the scoring.
-- **65° is just short** for the wide beams at the edge (horn: direction 1.0° against 0.6°).
-- **70° to 75° is best.** Every measure is at or near its lowest there, for all three antennas.
-- **Beyond 75° nothing is gained.** With 200 nodes the errors stay flat; with 40 nodes they grow steadily, because
-  the few nodes are spread thinner. For the 6×6 array on 40 nodes, over all scan states:
+  the direction is off by 2° to 3.4° and the beamwidth by up to 17 %. This is a real loss, not an effect of the scoring.
+- **65° to 75° is best,** depending on the antenna: the narrower the beam, the less far down the nodes need to go.
+- **Beyond 75° nothing is gained.** With 200 nodes the errors stay flat; with fewer they grow steadily, because
+  the nodes are spread thinner. Over all scan states:
 
 | Nodes down to | 70° | 75° | 80° | 85° | 90° |
 |---|---|---|---|---|---|
-| Peak power error | −2.1 dB | −2.5 dB | −2.6 dB | −2.9 dB | −3.4 dB |
-| Beam direction error | 3.4° | 4.1° | 4.6° | 5.0° | 5.7° |
-| Sidelobe level error | 3.6 dB | 4.1 dB | 4.4 dB | 4.7 dB | 5.2 dB |
+| 6×6 array, 40 nodes, peak power error | −2.1 dB | −2.5 dB | −2.6 dB | −2.9 dB | −3.4 dB |
+| 6×6 array, 40 nodes, beam direction error | 3.4° | 4.1° | 4.6° | 5.0° | 5.7° |
+| 8×8 array, 100 nodes, peak power error | −0.8 dB | −1.1 dB | −1.4 dB | −1.6 dB | −1.7 dB |
+| 8×8 array, 100 nodes, sidelobe level error | 1.9 dB | 2.5 dB | 2.8 dB | 3.2 dB | 3.3 dB |
 
 **The rule behind it.** The nodes have to reach as far as the beam does: the largest steering angle plus half the
-width of the beam there. A beam steered by an array is wider by about 1/cos θ₀. The horn is not steered but
-tilted as a whole, so its beam keeps its width. For 53°:
+width of the beam there. A beam steered by an array is wider by about 1/cos θ₀. For steering to 53°:
 
-| Antenna | Width at 53° | Beam reaches to |
-|---|---|---|
-| Horn, 29°, tilted | 29° | 68° |
-| 4×4 array, 26° | about 43° | 74° |
-| 6×6 array, 17° | about 28° | 67° |
-| 8×8 array, 12.5° | about 21° | 63° |
+| Antenna | Width at 53° | Beam reaches to | Best in the runs |
+|---|---|---|---|
+| 4×4 array, 26° | about 43° | 74° | 70° to 75° |
+| 6×6 array, 17° | about 28° | 67° | 70° |
+| 8×8 array, 12.5° | about 21° | 63° | 65° to 70° |
 
-That matches the runs: the 4×4 array wants 70° to 75°, the 6×6 array and the horn are already served at 70°.
+The runs follow the rule: the narrower the beam, the smaller the best coverage angle.
 
-**The choice.** 70° to 75°. 75° is kept: it covers the widest of the beams steered to 53°, that of the 4×4 array, and it costs 0.1 to
-0.2 dB against 70° only when nodes are scarce. If the dome will only be used for narrow beams or a smaller scan
-range, 70° is slightly better. Going beyond 75° only makes sense for a larger scan range. The slots themselves go
-on to 117°.
-
-The coverage runs have the 4×4 and 6×6 arrays and the horn; the 8×8 array was not run here.
+**The choice.** 75° is kept. It covers the widest of the beams steered to 53°, that of the 4×4 array, and for the
+narrower arrays it costs 0.1 to 0.3 dB against their own best angle. If the dome will only be used for narrow beams
+or a smaller scan range, 65° to 70° is slightly better. Going beyond 75° only makes sense for a larger scan range.
+The slots themselves go on to 117°.
 
 ## 9. Old dome against new dome
 
@@ -487,5 +512,6 @@ needs fewer nodes than RBF (220 against 351). That is the one case against RBF, 
 - The calibration is simulated as ideal apart from the node errors: the reference pattern is known exactly.
 - The antennas are ideal arrays from MATLAB, without mutual coupling.
 - The four assumptions about the slot file are not confirmed.
-- The spherical-harmonic comparison has 10 draws, not 100.
+- The spherical-harmonic fit was tuned against the true pattern, which favours it; how well it could be tuned on a real measurement is not known.
+- Whether RBF would also follow the main lobe better with some smoothing, at the cost of the peak, was not tested here.
 - The rule of 0.7 beamwidths rests on five array sizes, all with elements half a wavelength apart, and on our own accuracy targets.
