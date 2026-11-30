@@ -15,7 +15,7 @@ p.add_argument("--uncalibrated", action="store_true", help="the rows without the
 p.add_argument("--save", help="also write the table to this Markdown file")
 args = p.parse_args()
 
-NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 x 6 array", "array": "8 x 8 array"}
+NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 x 6 array", "array": "8 x 8 array", "array_10x10": "10 x 10 array", "array_12x12": "12 x 12 array"}
 # column, heading, decimals; the peak power error is signed, so its mean is the bias
 COLUMNS = [("rms", "RMSE over the dome (dB)", 1), ("lobe", "RMSE in the main lobe (dB)", 1), ("nmse", "Normalised MSE (dB)", 1), ("peak_db", "Peak power error (dB)", 2),
            ("point", "Beam direction error (°)", 1), ("width", "Beamwidth error (%)", 0), ("sll", "Sidelobe level error (dB)", 1)]
