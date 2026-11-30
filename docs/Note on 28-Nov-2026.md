@@ -422,18 +422,25 @@ Beam steered to 53°:
 | 8×8 array, 100 nodes, peak power error | −0.8 dB | −1.1 dB | −1.4 dB | −1.6 dB | −1.7 dB |
 | 8×8 array, 100 nodes, sidelobe level error | 1.9 dB | 2.5 dB | 2.8 dB | 3.2 dB | 3.3 dB |
 
-**The rule behind it.** The nodes have to reach as far as the beam does: the largest steering angle plus half the
-width of the beam there. A beam steered by an array is wider by about 1/cos θ₀. For steering to 53°:
+**The rule behind it.** The nodes have to cover the beam at the largest steering angle: its half-power part, and
+a margin for its flank. Where the beams are when steered to 53°, read from the simulated patterns along the
+steering direction:
 
-| Antenna | Width at 53° | Beam reaches to | Best in the runs |
-|---|---|---|---|
-| 4×4 array, 26° | about 43° | 74° | 70° to 75° |
-| 6×6 array, 17° | about 28° | 67° | 70° |
-| 8×8 array, 12.5° | about 21° | 63° | 65° to 70° |
+| Antenna | Width pointing up | Width at 53° | Half-power beam | Within 10 dB of the peak until | Best in the runs |
+|---|---|---|---|---|---|
+| 4×4 array | 26° | 35° | 32° to 67° | 84° | 70° to 75° |
+| 6×6 array | 17° | 25° | 39° to 65° | 79° | 70° |
+| 8×8 array | 12.5° | 20° | 43° to 62° | 73° | 65° to 70° |
 
-The runs follow the rule: the narrower the beam, the smaller the best coverage angle.
+- A steered beam is wider in the direction it is steered in, and its peak sits a few degrees short of the steering
+  angle (47° for the 4×4 array) because the elements radiate less towards the horizon.
+- Every half-power beam ends beyond 60°. That is why 60° fails for all three arrays: the outer side of the beam
+  itself has no nodes.
+- The best coverage angle in the runs is a few degrees beyond the half-power edge and inside the 10 dB edge, and
+  it is smaller for the narrower beams.
 
-**The choice.** 75° is kept. It covers the widest of the beams steered to 53°, that of the 4×4 array, and for the
+**The choice.** 75° is kept. It covers the half-power beam of all three arrays steered to 53° with 8° or more to
+spare, and for the
 narrower arrays it costs 0.1 to 0.3 dB against their own best angle. If the dome will only be used for narrow beams
 or a smaller scan range, 65° to 70° is slightly better. Going beyond 75° only makes sense for a larger scan range.
 The slots themselves go on to 117°.
