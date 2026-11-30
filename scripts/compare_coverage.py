@@ -55,9 +55,9 @@ for j, t in enumerate(args.types):
             ax.set_title(NAME.get(t, t), fontsize=11)
         if i == len(ROWS) - 1:
             ax.set_xlabel("Nodes spread from the top down to (degrees)")
-axes[0][0].legend(frameon=False, fontsize=9, title="Bars: spread (1 standard deviation)\nover beam directions and random draws", title_fontsize=8)
-fig.suptitle("Coverage of the dome: errors for the same number of nodes, RBF, calibrated" + (f", beam steered to {args.steer}° from the top" if args.steer else "")
-             + ("\nSolid: errors taken down to 75°. Dashed: only as far down as the nodes go" if own else ""), fontsize=13)
+axes[0][0].legend(frameon=False, fontsize=9, title="Bars: 1 standard deviation", title_fontsize=8)
+fig.suptitle("Error against the coverage angle" + (f", beam steered to {args.steer}°" if args.steer else "")
+             + (". Solid: scored to 75°. Dashed: scored where the nodes are" if own else ""), fontsize=13)
 fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
 for k, label in ROWS:
     print(f"\n{' '.join(label.split())}, RBF, calibrated{', beam steered to ' + args.steer if args.steer else ''}:\n{'antenna':16}{'nodes':>6}" + "".join(f"{'to ' + str(c):>8}" for c in angles))
