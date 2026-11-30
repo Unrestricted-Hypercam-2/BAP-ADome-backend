@@ -72,15 +72,15 @@ for row, (t0, p0) in zip(axes, states):
     est = rbf(th, ph, vals, GT, GP)
     diff = np.maximum(est - est.max(), -40) - np.maximum(truth - truth.max(), -40)
     e = errors(est, truth)
-    plot_uv(row[0], GT, GP, truth - truth.max(), title=f"True pattern, beam at theta {t0:g}°, phi {p0:g}°")
-    mesh = plot_uv(row[1], GT, GP, est - est.max(), points=(th, ph), title="Reconstructed with RBF")
+    plot_uv(row[0], GT, GP, truth - truth.max(), title=f"True, beam at θ {t0:g}°, φ {p0:g}°")
+    mesh = plot_uv(row[1], GT, GP, est - est.max(), points=(th, ph), title="RBF")
     fig.colorbar(mesh, ax=row[:2], shrink=0.8, label="Power relative to the peak (dB)")
     dm = plot_uv(row[2], GT, GP, diff, points=(th, ph), title="Difference", vmin=-10, vmax=10, cmap="RdBu_r")
-    row[2].set_title(f"Difference: RMSE {e['rms']:.1f} dB over the dome,\n{e['lobe']:.1f} dB in the main lobe", fontsize=10)  # two lines, clear of the colour bar
+    row[2].set_title(f"Difference, RMSE {e['rms']:.1f} dB")
     fig.colorbar(dm, ax=row[2], shrink=0.8, label="Reconstructed minus true (dB), both floored at -40 dB")
     print(f"error map, {args.type} at theta {t0:g}, phi {p0:g}, {len(th)} nodes, {said}: RMS {e['rms']:.2f} dB over the dome, {e['lobe']:.2f} dB in the main lobe, "
           f"normalised MSE {e['nmse']:.1f} dB, {e['level']:.1f} dB re peak (linear power)")
-fig.suptitle(f"Error map: {args.type.replace('_', ' ')} on {len(th)} nodes, {said}. White dots: the nodes", fontsize=13)
+fig.suptitle(f"{args.type.replace('_', ' ')} on {len(th)} nodes, {said}", fontsize=13)  # white dots: the nodes
 fig.savefig(args.out / "error_map.png", dpi=130); plt.close(fig)
 if args.only_map:
     print(f"wrote {args.out / 'error_map.png'}")
