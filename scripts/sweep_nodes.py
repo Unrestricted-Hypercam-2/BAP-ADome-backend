@@ -30,6 +30,23 @@ from backend.synthetic import ANTENNAS, POL_SPLIT, beam_db, candidate_grid, disp
 SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
         "rbf": {"RBF": rbf},
         "summary": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit},  # for the summary table: the previous dome's method, ours and the textbook one
+        # can the harmonic fit be tuned? Fitted to the root of the amplitude as RBF is, with a weaker or a stronger penalty on
+        # the fine shapes, and with no more shapes than there are nodes
+        "harmonics": {"RBF": rbf, "SH fit": sh_fit, "SH fit, weak penalty": partial(sh_fit, reg=1e-4), "SH fit, strong penalty": partial(sh_fit, reg=1e-2),
+                      "SH fit, root amplitude": partial(sh_fit, domain="root_amplitude"),
+                      "SH fit, root amplitude, weak penalty": partial(sh_fit, domain="root_amplitude", reg=1e-4),
+                      "SH fit, root amplitude, strong penalty": partial(sh_fit, domain="root_amplitude", reg=1e-2),
+                      "SH fit, root amplitude, fewer shapes": partial(sh_fit, domain="root_amplitude")},
+        # second round: the strong penalty came out best, so stronger still, and with the cap on the degree raised from 12 to 20
+        "harmonics2": {"RBF": rbf, "SH fit, root amplitude, strong penalty": partial(sh_fit, domain="root_amplitude", reg=1e-2),
+                       "SH fit, root amplitude, penalty 0.1": partial(sh_fit, domain="root_amplitude", reg=1e-1),
+                       "SH fit, root amplitude, penalty 1": partial(sh_fit, domain="root_amplitude", reg=1.0),
+                       "SH fit, root amplitude, strong penalty, more shapes": partial(sh_fit, domain="root_amplitude", reg=1e-2),
+                       "SH fit, root amplitude, penalty 0.1, more shapes": partial(sh_fit, domain="root_amplitude", reg=1e-1),
+                       "SH fit, root amplitude, penalty 1, more shapes": partial(sh_fit, domain="root_amplitude", reg=1.0)},
+        # the comparison for "why RBF": the previous dome's method, ours, the harmonic fit as it was and its two best tuned versions
+        "why": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "SH fit, root amplitude, strong penalty": partial(sh_fit, domain="root_amplitude", reg=1e-2),
+                "SH fit, root amplitude, penalty 0.1, more shapes": partial(sh_fit, domain="root_amplitude", reg=1e-1)},
         "shown": {"Old cubic": cubic_old, "RBF": rbf},  # the two the figures show: the previous dome's method and ours
         # the building block of the spline: the thin plate we use against the simpler linear and the stiffer cubic one
         "kernels": {"RBF": rbf, "RBF, linear kernel": partial(rbf, kernel="linear"), "RBF, cubic kernel": partial(rbf, kernel="cubic")},  # the chosen method alone: fast, for the placement study
@@ -137,7 +154,11 @@ for name in ([] if args.replot else args.types):
                 for m, f in CANDIDATES.items():
                     for cal in (False, True):
                         vals = raw - [offsets[r["pogo_ID"]] for r in located] if cal else raw  # same conversion as the pipeline, on this grid
-                        kw = {"L": L} if m.startswith("Slepian") or m == "SH fit" else {}
+                        kw = {"L": L} if m.startswith("Slepian") or m.startswith("SH fit") else {}
+                        if "more shapes" in m:
+                            kw["L"] = min(20, int(np.sqrt(2 * n)) - 1)  # the same rule, with the cap raised from degree 12 to 20
+                        if "fewer shapes" in m:
+                            kw["L"] = min(12, int(np.sqrt(n)) - 1)  # (L+1)^2 shapes <= n nodes
                         if "smoothed" in m:  # the error per node the spline may miss the samples by: small after calibration, the full node error without
                             kw["noise_db"] = args.smooth_db if cal else float(np.hypot(args.node_db, args.smooth_db))
                         est = f(th, ph, vals, GT, GP, **kw)
@@ -189,7 +210,7 @@ for name in args.types:
     drawn = [m for m in CANDIDATES if m in SHOWN] if args.set == "methods" else list(CANDIDATES)
     for ax, (k, label) in zip(axes[0], panels):
         for m in drawn:
-            color, marker = METHOD_STYLE.get(m) or VARIANT_STYLE[m]
+            color, marker = METHOD_STYLE.get(m) or VARIANT_STYLE.get(m) or ("#888888", "o")  # a variant without a style of its own is drawn grey
             c = sel(m, True)
             ax.plot([r["nodes"] for r in c], [r[f"{k}_mean"] for r in c], "-", color=color, marker=marker, ms=5, lw=1.8, label=m)
         u = sel("RBF", False)
