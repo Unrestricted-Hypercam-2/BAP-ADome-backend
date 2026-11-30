@@ -29,6 +29,7 @@ Every command runs from the repo root. Figures are in `docs/figures/`, tables in
   That is 36 to 60 nodes for a 4×4 array, 100 for a 6×6 and 200 for an 8×8.
 - **With too few nodes the peak reads low,** because the beam falls between the nodes: 3 dB low for a 6×6 array on
   36 nodes, 6 dB for an 8×8.
+- **The narrowest beam the dome can measure is about 8.5°,** with every one of the 442 slots within 75° filled.
 - **Nulls are not measured at any tested number of nodes.** The reconstruction fills them in. That is where most of the RMSE
   over the whole dome comes from.
 - **Scanning out to 53° costs little:** about 0.5 dB more error at the edge than at the top.
@@ -211,13 +212,48 @@ about 1.5 dB, peak power within 0.5 dB on average.
 | 200 | about 9° | yes | yes | yes |
 
 - **The pattern in the table:** an antenna is measured accurately once the spacing between the nodes is about
-  0.7 times its beamwidth or less (21° for 26°, 12° for 17°, 9° for 12.5°). This is read from three antennas, so it
-  is a rule of thumb, not a law.
+  0.7 times its beamwidth or less (21° for 26°, 12° for 17°, 9° for 12.5°). This is read from these three antennas
+  and holds for two narrower ones below; it is a rule of thumb, not a law.
 - **The spacing follows from the number of nodes:** about √(4.66 / K) radians for K nodes down to 75°.
 - **What goes wrong first with too few nodes is the peak power.** It reads low, because the top of the beam falls
   between the nodes and the spline cannot rise above what the nodes saw.
 - **What is not measured at any of these counts: the nulls.** The RMSE over the whole dome stays above 3 dB even
   with 200 nodes, and section 3 shows that it sits on the nulls.
+
+**More nodes and narrower beams: where the dome runs out.** The same study up to all 442 slots within 75°, with the
+10×10 array (10° beam) and the 12×12 array (8.5° beam) added (`extended_sweep.csv`, 100 draws).
+
+```bash
+python scripts/summary_table.py --tables docs/figures/dome/extended_sweep.csv
+```
+
+| Antenna | Nodes | RMSE in the main lobe (dB) | Peak power error (dB) | Beam direction error (°) | Beamwidth error (%) | Sidelobe level error (dB) |
+|---|---|---|---|---|---|---|
+| 8×8 array, 12.5° | 300 | 3.0 ± 1.0 | 0.0 ± 0.4 | 0.6 ± 0.4 | 8 ± 6 | 0.9 ± 0.9 |
+| | 442 | 2.0 ± 0.5 | +0.1 ± 0.3 | 0.4 ± 0.2 | 5 ± 4 | 0.6 ± 0.5 |
+| 10×10 array, 10° | 100 | 6.4 ± 1.7 | −2.4 ± 2.3 | 2.7 ± 1.7 | 17 ± 14 | 4.2 ± 2.6 |
+| | 200 | 5.6 ± 1.7 | −0.7 ± 1.0 | 1.1 ± 0.9 | 11 ± 9 | 2.0 ± 1.6 |
+| | 300 | 4.9 ± 1.9 | −0.3 ± 0.8 | 0.9 ± 0.8 | 9 ± 8 | 1.6 ± 1.4 |
+| | 400 | 4.3 ± 1.8 | +0.1 ± 0.3 | 0.6 ± 0.4 | 7 ± 6 | 1.0 ± 1.0 |
+| 12×12 array, 8.5° | 200 | 5.5 ± 1.5 | −1.6 ± 1.8 | 1.6 ± 1.1 | 14 ± 11 | 3.0 ± 2.3 |
+| | 300 | 4.7 ± 1.4 | −0.8 ± 1.4 | 1.2 ± 1.1 | 12 ± 8 | 2.4 ± 2.1 |
+| | 400 | 4.1 ± 1.2 | 0.0 ± 0.5 | 0.7 ± 0.5 | 10 ± 6 | 1.5 ± 1.2 |
+| | 442 | 3.9 ± 1.1 | 0.0 ± 0.5 | 0.6 ± 0.4 | 10 ± 6 | 1.3 ± 1.2 |
+
+| Nodes | Spacing | 4×4 (26°) | 6×6 (17°) | 8×8 (12.5°) | 10×10 (10°) | 12×12 (8.5°) |
+|---|---|---|---|---|---|---|
+| 100 | about 12° | yes | yes | not yet | no | no |
+| 200 | about 9° | yes | yes | yes | not yet | no |
+| 300 | about 7° | yes | yes | yes | just about | not yet |
+| 400 | about 6° | yes | yes | yes | yes | just about |
+| 442, every slot | about 6° | yes | yes | yes | yes | yes |
+
+- **The rule of 0.7 beamwidths holds for the two narrower arrays as well.** It predicts about 310 nodes for the
+  10° beam and about 430 for the 8.5° beam; the runs give 300 to 400 and 400 to 442.
+- **The narrowest beam the dome can measure is about 8.5°.** The slots are about 6° apart, so with every slot
+  filled the nodes cannot be closer than that, and 6° is 0.7 of 8.5°. A narrower beam needs slots closer together,
+  not more nodes.
+- For the antennas that were already measured well, more nodes still lower the errors, but slowly.
 
 **Against the steering angle.** RMSE in the main lobe, 800 cases per angle (100 at the top):
 
@@ -450,4 +486,4 @@ needs fewer nodes than RBF (220 against 351). That is the one case against RBF, 
 - The antennas are ideal arrays from MATLAB, without mutual coupling.
 - The four assumptions about the slot file are not confirmed.
 - The spherical-harmonic comparison has 10 draws, not 100.
-- The rule of 0.7 beamwidths rests on three array sizes.
+- The rule of 0.7 beamwidths rests on five array sizes, all with elements half a wavelength apart, and on our own accuracy targets.
