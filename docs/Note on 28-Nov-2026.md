@@ -381,7 +381,13 @@ python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 horn --nodes
 python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 horn --nodes 36 --seeds 100 --turn --steer-u 0 0.2 0.4 0.6 0.8 \
     --positions config/slots_dome.csv --theta-max 64 --out out/new36
 python scripts/summary_table.py --tables docs/figures/dome/old36_sweep.csv
+python scripts/show_slots.py --against config/slots_old36.csv --save docs/figures/domes_old_new.png
 ```
+
+![The previous dome and the new dome with the same number of nodes](figures/domes_old_new.png)
+
+Both domes are drawn at the same size; the previous one has a radius of 53 cm, the new one about 77 cm. On the left
+the 36 positions of `config/slots_old36.csv`, on the right 36 of the new dome's slots, spread as far down.
 
 36 nodes, RBF, the same scan states and measurement errors. The old dome's 36 positions go down to 64° from the
 top, so on the new dome the 36 nodes are also spread down to 64°, and the errors are taken down to 64° on both.
