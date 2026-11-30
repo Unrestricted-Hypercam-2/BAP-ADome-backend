@@ -2,7 +2,7 @@
 # them to fill for a given number of nodes: as evenly spread as the slots allow, as far from the top as --theta-max. E.g.
 #   python scripts/show_slots.py                                   # all slots: docs/figures/slots_dome.png
 #   python scripts/show_slots.py --nodes 60 --save-active config/active_dome60.csv   # 60 nodes, and the list of their slots
-#   python scripts/show_slots.py --nodes 100 --sphere 60 75 90 --save docs/figures/coverage_sphere.png   # the coverage angles, on the dome in 3D
+#   python scripts/show_slots.py --nodes 100 --sphere 60 75 90 117 --save docs/figures/coverage_sphere.png   # the coverage angles, on the dome in 3D
 #   python scripts/show_slots.py --against config/slots_old36.csv --save docs/figures/domes_old_new.png  # the previous dome next to this one, in 3D
 import argparse
 import csv
