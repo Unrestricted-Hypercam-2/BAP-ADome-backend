@@ -316,13 +316,16 @@ on Embedded Element Patterns", ICEAA 2025.
 python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 horn --nodes 40 100 200 --seeds 100 --turn --steer-u 0 0.2 0.4 0.6 0.8 \
     --positions config/slots_dome.csv --theta-max 60 --score-max 75 --out out/cov_60     # and 65, 70, ... 90
 python scripts/compare_coverage.py                                                      # docs/figures/coverage.png
-python scripts/show_slots.py --nodes 100 --sphere 60 75 90 --save docs/figures/coverage_sphere.png
+python scripts/show_slots.py --nodes 100 --sphere 60 75 90 117 --save docs/figures/coverage_sphere.png
 ```
 
 The coverage angle is how far from the top the nodes go. With a fixed number of nodes there is a choice: a small
 cap with the nodes close together, or a large one with the nodes further apart.
 
 ![The coverage angle on the dome](figures/coverage_sphere.png)
+
+The last drawing, 117°, is every slot in subgroup 1's file: 100 nodes are then about 16° apart. The error study
+below stops at 90°, the horizon, because the simulated antennas radiate upwards only.
 
 The same number of nodes spread down to 60°, 65°, ... 90°. The error is always taken down to 75°, so every case is
 judged on the same part of the dome. 100 draws.
@@ -413,9 +416,9 @@ The coverage runs have the 4×4 and 6×6 arrays and the horn; the 8×8 array was
 ## 9. Old dome against new dome
 
 ```bash
-python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 horn --nodes 36 --seeds 100 --steer-u 0 0.2 0.4 0.6 0.8 \
+python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 --nodes 36 --seeds 100 --steer-u 0 0.2 0.4 0.6 0.8 \
     --positions config/slots_old36.csv --out out/old36
-python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 horn --nodes 36 --seeds 100 --turn --steer-u 0 0.2 0.4 0.6 0.8 \
+python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 --nodes 36 --seeds 100 --turn --steer-u 0 0.2 0.4 0.6 0.8 \
     --positions config/slots_dome.csv --theta-max 64 --out out/new36
 python scripts/summary_table.py --tables docs/figures/dome/old36_sweep.csv
 python scripts/show_slots.py --against config/slots_old36.csv --save docs/figures/domes_old_new.png
@@ -431,8 +434,6 @@ top, so on the new dome the 36 nodes are also spread down to 64°, and the error
 
 | Antenna | Dome | RMSE in the main lobe | Peak power error | Beam direction error | Beamwidth error | Sidelobe level error |
 |---|---|---|---|---|---|---|
-| Horn, 29° | old | 1.1 dB | −0.3 ± 0.4 dB | 2.2° | 9 % | 0.5 dB |
-| | new | 1.2 dB | −0.3 ± 0.4 dB | 1.6° | 7 % | 0.6 dB |
 | 4×4 array, 26° | old | 3.8 dB | +0.1 ± 0.4 dB | 1.0° | 8 % | 0.9 dB |
 | | new | 3.7 dB | 0.0 ± 0.5 dB | 1.6° | 9 % | 1.1 dB |
 | 6×6 array, 17° | old | 6.1 dB | −1.6 ± 1.2 dB | 3.7° | 19 % | 3.5 dB |
