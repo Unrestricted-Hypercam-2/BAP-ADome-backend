@@ -126,6 +126,14 @@ def test_show_slots_on_the_sphere(tmp_path):
     assert (tmp_path / "s.png").exists() and len(gap) == 2 and gap[0] < gap[1]
 
 
+# Old dome against new dome in 3D: the other table's positions on the left, as many of our slots filled on the
+# right, spread as far down as the other table goes (64 degrees for the previous dome's 36 positions)
+def test_show_slots_against_the_old_dome(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/show_slots.py", "--against", "config/slots_old36.csv", "--save", str(tmp_path / "o.png")], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert (tmp_path / "o.png").exists() and "36 positions down to 64 degrees" in r.stdout and "36 of 302 slots" in r.stdout
+
+
 # The errors per steering angle that the node study keeps are drawn and tabulated per antenna
 def test_steering_errors(tmp_path):
     r = subprocess.run([sys.executable, "scripts/steering_errors.py", "--save", str(tmp_path / "s.png")], capture_output=True, text=True)
