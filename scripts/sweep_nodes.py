@@ -9,6 +9,7 @@
 #   python scripts/sweep_nodes.py --set variants        # the same study for the variants of RBF and Slepian
 #   python scripts/sweep_nodes.py --positions config/slots_old36.csv   # on a real slot table instead of the study's own grid
 #   python scripts/sweep_nodes.py --steer-u 0 0.2 0.4 0.6 0.8          # beam directions in equal steps of u = sin(theta), 8 around the dome at each
+#   python scripts/sweep_nodes.py --steer-grid 0.1                     # beam directions on a square grid in u and v, out to sin(theta) = 0.8: for the scan map
 import argparse
 import csv
 from functools import partial
@@ -56,6 +57,8 @@ p.add_argument("--focus", type=float, default=0, help="fraction of the nodes pla
 p.add_argument("--pos-deg", type=float, default=0, help="RMS error of the node positions, degrees: where a node sits against where the table says")
 p.add_argument("--positions", help="slot table CSV (pogo_id, theta_deg, phi_deg) to place the nodes on, instead of the study's own 200 evenly spread positions")
 p.add_argument("--steer-u", type=float, nargs="*", help="steer the beam in these steps of u = sin(theta) instead of the six fixed directions; an array's pattern shifts by u when steered")
+p.add_argument("--steer-grid", type=float, help="steer the beam to every point of a square grid in u and v with this step, evenly spread, for scripts/scan_map.py")
+p.add_argument("--steer-max", type=float, default=0.8, help="with --steer-grid: how far the grid goes, as sin(theta)")
 p.add_argument("--around", type=int, default=8, help="with --steer-u: beam directions around the dome per steering angle")
 p.add_argument("--turn", action="store_true", help="fill another even selection of the slots in every random draw, instead of the same slots every time")
 p.add_argument("--out", type=Path, default=Path("docs/figures"))
@@ -68,6 +71,11 @@ prefix = "nodes" if args.set == "methods" else args.set  # nodes_sweep.csv, node
 if args.steer_u is not None:  # the top once; each further ring turned a quarter step on, so the beam does not always lie in the same plane of the array
     DIRECTIONS = [(float(np.degrees(np.arcsin(u))), (k + 0.25 * i) * 360 / args.around) for i, u in enumerate(args.steer_u) for k in range(args.around if u else 1)]
     print(f"{len(DIRECTIONS)} beam directions, steered to {', '.join(f'{t:.1f}' for t in sorted({t for t, _ in DIRECTIONS}))} degrees from the top")
+if args.steer_grid:  # counted in whole steps, so the grid is exact and its outermost points are kept
+    k = int(round(args.steer_max / args.steer_grid))
+    DIRECTIONS = [(float(np.degrees(np.arcsin(np.hypot(i, j) * args.steer_grid))), float(np.degrees(np.arctan2(j, i)) % 360))
+                  for i in range(-k, k + 1) for j in range(-k, k + 1) if np.hypot(i, j) <= k + 1e-9]
+    print(f"{len(DIRECTIONS)} beam directions on a grid of {args.steer_grid:g} in u and v, out to sin(theta) = {args.steer_max:g}")
 GT, GP = hemisphere_grid(args.step)
 if args.positions:  # a real slot table: the nodes can only sit where it has a slot, as far from the top as --theta-max allows
     grid = {k: (t, f) for k, (t, f) in load_positions(args.positions).items() if args.theta_max is None or t <= args.theta_max}
