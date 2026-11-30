@@ -4,7 +4,7 @@
 # (1 standard deviation) over the cases. E.g.
 #   python scripts/summary_table.py                                     # RBF, from docs/figures/dome/summary_sweep.csv
 #   python scripts/summary_table.py --method "Old cubic"
-#   python scripts/summary_table.py --tables docs/figures/dome/sh_sweep.csv --method "SH fit"
+#   python scripts/summary_table.py --tables docs/figures/dome/why_sweep.csv --method "SH fit"
 import argparse
 import csv
 
