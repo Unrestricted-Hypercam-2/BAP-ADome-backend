@@ -26,7 +26,7 @@ args = p.parse_args()
 NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 x 6 array", "array": "8 x 8 array"}
 # column, label, colour map, fixed range (None: from the data, starting at 0)
 PANELS = [("rms", "RMSE over the dome (dB)", "viridis", None), ("nmse", "Normalised MSE (dB)", "viridis", "data"),
-          ("peak_db", "Peak power error (dB), reconstructed minus true", "RdBu_r", "centre"), ("point", "Beam direction error (degrees)", "viridis", None),
+          ("peak_db", "Peak power error (dB)", "RdBu_r", "centre"), ("point", "Beam direction error (degrees)", "viridis", None),
           ("width", "Beamwidth error (%)", "viridis", None), ("sll", "Sidelobe level error (dB)", "viridis", None)]
 rows = [r for r in csv.DictReader(open(args.table)) if r["type"] == args.type and r["method"] == args.method and r["calibrated"] == "1" and int(r["nodes"]) == args.nodes]
 if not rows:
@@ -54,6 +54,6 @@ for ax, (k, label, cmap, span) in zip(axes.flat, PANELS):
     worst = int(np.nanargmax(np.abs(z)))
     print(f"  {label:48} mean {np.nanmean(z):7.2f}   worst {z[worst]:7.2f} at theta0 {np.degrees(t0[worst]):.1f}, phi0 {np.degrees(p0[worst]):.1f}")
 note = f", {args.note}" if args.note else ""
-fig.suptitle(f"Errors per scan state: {NAME.get(args.type, args.type)} on {args.nodes} nodes in the same slots for every state, {args.method}, calibrated{note}\n"
-             f"Each {'tile' if args.grid else 'dot'} is one beam direction (u0, v0). Dashed: where the nodes end ({args.edge:g}° from the top). Black circle: the horizon", fontsize=12)
+fig.suptitle(f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}{note}: error per scan state\n"
+             f"Dashed: where the nodes end ({args.edge:g}°). Circle: the horizon", fontsize=13)
 fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
