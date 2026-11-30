@@ -61,11 +61,10 @@ if args.against:  # the other dome with all its positions filled, and ours with 
     ct, cf, available = fill(theta, phi, len(ot), edge)
     fig, axes = plt.subplots(1, 2, figsize=(11.5, 5.4), subplot_kw={"projection": "3d"}, layout="constrained")
     draw_sphere(axes[0], ot, of, ot, of, edge)
-    axes[0].set_title(f"Previous dome: {len(ot)} positions, radius {args.against_radius:g} cm\nabout {spacing(ot, of):.0f}° apart", fontsize=11)
+    axes[0].set_title(f"Previous dome: {len(ot)} positions, {args.against_radius:g} cm", fontsize=12)
     draw_sphere(axes[1], theta, phi, ct, cf, edge)
-    axes[1].set_title(f"New dome: {len(ct)} of its {len(theta)} slots filled, radius {args.radius:g} cm\nabout {spacing(ct, cf):.0f}° apart", fontsize=11)
-    fig.suptitle(f"The same number of nodes on the two domes, down to {edge:g}° from the top (red ring). Both drawn at the same size\n"
-                 "Grey: every slot. Dark: slots filled. Black ring: the horizon (90°)", fontsize=12)
+    axes[1].set_title(f"New dome: {len(ct)} of {len(theta)} slots, {args.radius:g} cm", fontsize=12)
+    fig.suptitle(f"{len(ot)} nodes on each dome, down to {edge:g}°", fontsize=13)  # red ring: that angle; black ring: the horizon; both drawn at the same size
     print(f"{args.against}: {len(ot)} positions down to {edge:g} degrees, median spacing {spacing(ot, of):.1f} degrees")
     print(f"{args.positions}: {len(ct)} of {available} slots within {edge:g} degrees, median spacing {spacing(ct, cf):.1f} degrees")
     fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
@@ -76,10 +75,9 @@ if args.sphere:  # the same number of nodes, spread over a small cap or down to 
     for ax, edge in zip(axes[0], args.sphere):
         ct, cf, available = fill(theta, phi, args.nodes, edge)
         draw_sphere(ax, theta, phi, ct, cf, edge)
-        ax.set_title(f"Nodes down to {edge:g}° from the top\n{len(ct)} nodes, about {spacing(ct, cf):.0f}° apart", fontsize=11)
+        ax.set_title(f"Down to {edge:g}°: about {spacing(ct, cf):.0f}° apart", fontsize=12)
         print(f"down to {edge:g} degrees: {len(ct)} of {available} slots, median spacing {spacing(ct, cf):.1f} degrees")
-    fig.suptitle(f"Coverage angle on the dome: the same {args.nodes} nodes spread over a smaller or a larger part\n"
-                 "Grey: all slots. Dark: slots filled. Red ring: the coverage angle. Black ring: the horizon (90°)", fontsize=12)
+    fig.suptitle(f"The same {args.nodes} nodes, spread down to different angles", fontsize=13)  # grey: all slots; dark: filled; red ring: the angle; black ring: the horizon
     fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
     raise SystemExit
 
