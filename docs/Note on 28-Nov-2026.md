@@ -391,18 +391,19 @@ Beam steered to 53°, 100 nodes:
 | Sidelobe level error | 3.6 dB | 4.1 dB | 4.4 dB | 4.7 dB | 5.2 dB |
 
 **The rule behind it.** The nodes have to reach as far as the beam does: the largest steering angle plus half the
-width of the beam there. A steered beam is wider by about 1/cos θ₀. For steering to 53°:
+width of the beam there. A beam steered by an array is wider by about 1/cos θ₀. The horn is not steered but
+tilted as a whole, so its beam keeps its width. For 53°:
 
 | Antenna | Width at 53° | Beam reaches to |
 |---|---|---|
-| Horn, 29° | about 48° | 77° |
+| Horn, 29°, tilted | 29° | 68° |
 | 4×4 array, 26° | about 43° | 74° |
 | 6×6 array, 17° | about 28° | 67° |
 | 8×8 array, 12.5° | about 21° | 63° |
 
-That matches the runs: the horn and the 4×4 array want 70° to 75°, the 6×6 array is already served at 70°.
+That matches the runs: the 4×4 array wants 70° to 75°, the 6×6 array and the horn are already served at 70°.
 
-**The choice.** 70° to 75°. 75° is kept: it covers the widest of the beams steered to 53°, and it costs 0.1 to
+**The choice.** 70° to 75°. 75° is kept: it covers the widest of the beams steered to 53°, that of the 4×4 array, and it costs 0.1 to
 0.2 dB against 70° only when nodes are scarce. If the dome will only be used for narrow beams or a smaller scan
 range, 70° is slightly better. Going beyond 75° only makes sense for a larger scan range. The slots themselves go
 on to 117°.
