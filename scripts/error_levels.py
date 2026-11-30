@@ -34,10 +34,9 @@ for col, t in enumerate(args.types):
         for n, color in zip(nodes, COLORS):
             ax.plot([args.node_db * l for l in levels], [value(l, t, n, "1", k) for l in levels], "-o", color=color, ms=4, lw=1.8, label=f"{n} nodes")
             ax.plot([args.node_db * l for l in levels], [value(l, t, n, "0", k) for l in levels], "--", color=color, lw=1.0)
-        ax.set_xlabel("Gain error per node before calibration (dB, 1 standard deviation)"); ax.set_ylabel(label); ax.set_ylim(0, None); ax.grid(alpha=0.25)
+        ax.set_xlabel("Gain error per node (dB)"); ax.set_ylabel(label); ax.set_ylim(0, None); ax.grid(alpha=0.25)
         if row == 0:
             ax.set_title(NAME.get(t, t), fontsize=11)
 fig.legend(*axes[0][0].get_legend_handles_labels(), loc="outside lower center", ncol=len(nodes), fontsize=9, frameon=False)
-fig.suptitle(f"Errors against the level of the measurement errors, {args.method}. Solid: with the per-node calibration. Dashed: without.\n"
-             "At 0 dB only the spacing of the nodes is left; channel error and noise are scaled along with the gain error", fontsize=12)
+fig.suptitle(f"Error against the measurement error, {args.method}. Solid: calibrated. Dashed: not", fontsize=13)
 fig.savefig(args.save, dpi=130); print(f"\nwrote {args.save}")
