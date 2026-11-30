@@ -19,6 +19,7 @@ p.add_argument("--nodes", type=int, default=100)
 p.add_argument("--method", default="RBF")
 p.add_argument("--note", default="", help="extra words for the title, e.g. 'no measurement errors'")
 p.add_argument("--edge", type=float, default=75, help="how far from the top the nodes go, degrees: drawn as a dashed circle")
+p.add_argument("--grid", type=float, help="step of the scan states in u and v when they lie on a square grid (sweep_nodes.py --steer-grid): drawn as tiles that touch")
 p.add_argument("--save", default="docs/figures/scan_map_6x6.png")
 args = p.parse_args()
 
@@ -41,7 +42,10 @@ for ax, (k, label, cmap, span) in zip(axes.flat, PANELS):
         ax.set_axis_off(); continue
     top = np.nanmax(np.abs(z))
     lim = {"vmin": -top, "vmax": top} if span == "centre" else {"vmin": np.nanmin(z), "vmax": np.nanmax(z)} if span == "data" else {"vmin": 0, "vmax": np.nanmax(z)}
-    dots = ax.scatter(u, v, c=z, cmap=cmap, s=120, edgecolor="black", lw=0.3, **lim)
+    if args.grid:  # one square tile per scan state, as wide as the step
+        dots = ax.scatter(u, v, c=z, cmap=cmap, marker="s", s=(args.grid * 72 * ax.get_window_extent().width / fig.dpi / 2.1) ** 2 * 0.92, **lim)
+    else:
+        dots = ax.scatter(u, v, c=z, cmap=cmap, s=120, edgecolor="black", lw=0.3, **lim)
     fig.colorbar(dots, ax=ax, shrink=0.85)
     ax.plot(np.sin(np.radians(args.edge)) * np.cos(ring), np.sin(np.radians(args.edge)) * np.sin(ring), color="gray", ls="--", lw=0.9)
     ax.plot(np.cos(ring), np.sin(ring), color="black", lw=1.0)
@@ -51,5 +55,5 @@ for ax, (k, label, cmap, span) in zip(axes.flat, PANELS):
     print(f"  {label:48} mean {np.nanmean(z):7.2f}   worst {z[worst]:7.2f} at theta0 {np.degrees(t0[worst]):.1f}, phi0 {np.degrees(p0[worst]):.1f}")
 note = f", {args.note}" if args.note else ""
 fig.suptitle(f"Errors per scan state: {NAME.get(args.type, args.type)} on {args.nodes} nodes in the same slots for every state, {args.method}, calibrated{note}\n"
-             f"Each dot is one beam direction (u0, v0). Dashed: where the nodes end ({args.edge:g}° from the top). Black circle: the horizon", fontsize=12)
+             f"Each {'tile' if args.grid else 'dot'} is one beam direction (u0, v0). Dashed: where the nodes end ({args.edge:g}° from the top). Black circle: the horizon", fontsize=12)
 fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
