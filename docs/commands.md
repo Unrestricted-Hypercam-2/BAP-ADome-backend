@@ -334,7 +334,7 @@ python scripts/scan_map.py --grid 0.1 --type array_6x6 --nodes 100
 The coverage angles drawn on the dome in 3-D.
 
 ```bash
-python scripts/show_slots.py --nodes 100 --sphere 60 75 90 --save docs/figures/coverage_sphere.png
+python scripts/show_slots.py --nodes 100 --sphere 60 75 90 117 --save docs/figures/coverage_sphere.png
 ```
 
 How deep a null can the dome still show?
