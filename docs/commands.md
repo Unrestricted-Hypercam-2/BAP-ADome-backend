@@ -328,7 +328,7 @@ python scripts/error_levels.py --runs 0=docs/figures/dome/level_0.csv 0.5=docs/f
 Which beam directions are reconstructed worse? One dot per scan state, coloured by the error.
 
 ```bash
-python scripts/scan_map.py --table docs/figures/dome/map_errors_directions.csv --type array_6x6 --nodes 100
+python scripts/scan_map.py --grid 0.1 --type array_6x6 --nodes 100
 ```
 
 The coverage angles drawn on the dome in 3-D.
