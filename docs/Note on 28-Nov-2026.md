@@ -114,27 +114,29 @@ the reconstruction, right the difference.
 
 ```bash
 python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 array --nodes 60 100 --seeds 8 --positions config/slots_dome.csv \
-    --theta-max 75 --score-max 75 --steer-u 0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 --around 12 --out out/map
-python scripts/scan_map.py --table docs/figures/dome/map_errors_directions.csv --type array_6x6 --nodes 100 --save docs/figures/scan_map_6x6.png
+    --theta-max 75 --score-max 75 --steer-grid 0.1 --out out/map
+python scripts/scan_map.py --grid 0.1 --type array_6x6 --nodes 100 --save docs/figures/scan_map_6x6.png
 ```
 
-Here the nodes stay in the same slots for every scan state. 97 scan states: the beam steered in steps of 0.1 in u,
-12 directions around at each. Every dot is one scan state at its (u₀, v₀); the colour is the error for that beam.
+Here the nodes stay in the same slots for every scan state. 197 scan states on a square grid: a beam direction
+every 0.1 in u₀ and in v₀, out to sin θ₀ = 0.8 (53° from the top). Every tile is one scan state at its (u₀, v₀);
+the colour is the error for that beam. A step of 0.1 is less than half the beamwidth of the narrowest array
+(0.22 in u for the 8×8), so no beam position is skipped.
 
 ![Errors per scan state, 6×6 array on 100 nodes](figures/scan_map_6x6.png)
 
 ![Errors per scan state, 4×4 array on 60 nodes](figures/scan_map_4x4.png)
 
-| Over the 97 scan states | 6×6 on 100 nodes, mean | worst | 4×4 on 60 nodes, mean | worst |
+| Over the 197 scan states | 6×6 on 100 nodes, mean | worst | 4×4 on 60 nodes, mean | worst |
 |---|---|---|---|---|
-| RMSE over the dome | 5.2 dB | 6.6 dB | 5.2 dB | 6.3 dB |
-| Peak power error | +0.1 dB | 1.0 dB | +0.2 dB | 0.7 dB |
-| Beam direction error | 0.9° | 2.2° | 1.2° | 4.1° |
-| Beamwidth error | 10 % | 21 % | 7 % | 17 % |
-| Sidelobe level error | 1.0 dB | 4.5 dB | 0.8 dB | 2.4 dB |
+| RMSE over the dome | 5.3 dB | 6.6 dB | 5.4 dB | 6.7 dB |
+| Peak power error | +0.1 dB | 1.1 dB | +0.1 dB | 1.0 dB |
+| Beam direction error | 0.9° | 2.7° | 1.3° | 3.8° |
+| Beamwidth error | 9 % | 20 % | 7 % | 16 % |
+| Sidelobe level error | 1.1 dB | 3.7 dB | 0.9 dB | 3.0 dB |
 
 - **No part of the scan range is clearly worse.** The RMSE is highest at the edge, 53° from the top, by about 1 dB.
-- **The differences between neighbouring dots are as large as the trend.** Whether a beam does well depends on
+- **The differences between neighbouring tiles are as large as the trend.** Whether a beam does well depends on
   where it happens to fall between the nodes, more than on where it points.
 - The maps without measurement errors (`scan_map_6x6_clean.png`, `scan_map_4x4_clean.png`) look the same: the
   means differ by 0.1 dB or less.
