@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 
 p = argparse.ArgumentParser()
 p.add_argument("--folder", type=Path, default=Path("docs/figures/dome/coverage"))
-p.add_argument("--types", nargs="*", default=["array_4x4", "array_6x6", "horn"])
+p.add_argument("--types", nargs="*", default=["array_4x4", "array_6x6", "array"])
 p.add_argument("--nodes", type=int, nargs="*", default=[40, 100, 200])
 p.add_argument("--rows", nargs="*", default=["rms", "width"], help="the errors to draw, one row of panels each: rms, lobe, nmse, peak_db, point, width, sll")
 p.add_argument("--steer", help="only the beams steered this far from the top, degrees as in the tables (e.g. 53.1); all scan states by default")
