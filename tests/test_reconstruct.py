@@ -45,6 +45,18 @@ def test_sh_recovers_bandlimited_pattern(dome):
     assert est == pytest.approx(pattern(gt), abs=1e-3)
 
 
+# The harmonic fit can also work on the root of the amplitude, as RBF does: a pattern whose root amplitude is a
+# degree-2 harmonic (1 at the top, 0.5 on the horizon) is then recovered exactly by an L=2 fit, which the fit in dB cannot do
+def test_sh_fit_on_the_root_amplitude(dome):
+    gt, gp = hemisphere_grid(5)
+    def pattern(theta):
+        return -10 + 40 * np.log10(0.5 + 0.5 * np.cos(np.radians(theta)) ** 2)
+    est = sh_fit(dome[0], dome[1], pattern(dome[0]), gt, gp, L=2, reg=1e-8, pad_db=None, domain="root_amplitude")
+    assert est == pytest.approx(pattern(gt), abs=1e-3)
+    in_db = sh_fit(dome[0], dome[1], pattern(dome[0]), gt, gp, L=2, reg=1e-8, pad_db=None)
+    assert np.abs(in_db - pattern(gt)).max() > 0.01
+
+
 # Output has the same shape as the query grid
 @pytest.mark.parametrize("method", ALL)
 def test_output_shape(dome, method):
