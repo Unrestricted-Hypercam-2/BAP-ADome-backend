@@ -54,6 +54,5 @@ for ax, (k, label, cmap, span) in zip(axes.flat, PANELS):
     worst = int(np.nanargmax(np.abs(z)))
     print(f"  {label:48} mean {np.nanmean(z):7.2f}   worst {z[worst]:7.2f} at theta0 {np.degrees(t0[worst]):.1f}, phi0 {np.degrees(p0[worst]):.1f}")
 note = f", {args.note}" if args.note else ""
-fig.suptitle(f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}{note}: error per scan state\n"
-             f"Dashed: where the nodes end ({args.edge:g}°). Circle: the horizon", fontsize=13)
+fig.suptitle(f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}{note}: error per scan state", fontsize=13)  # dashed circle: where the nodes end; black circle: the horizon
 fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
