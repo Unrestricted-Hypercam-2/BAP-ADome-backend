@@ -2,6 +2,7 @@
 # prepare_measurement request with counts taken from a beam pattern at its own slot position, so the hub shows a
 # real-looking dome. One process can run many nodes, e.g.
 #   python scripts/mqtt_autoreply.py 1 2 3 4 5 6 16 17 18 19 20 21 22 26 --beam 30 45 20
+#   python scripts/mqtt_autoreply.py --positions config/slots_dome.csv --active config/active_dome60.csv --beam 30 45 20   # new dome
 # Run from the repo root (it uses backend.synthetic and the slot table). mqtt_autoreply.run(ID) still works for one node.
 import argparse
 import random
@@ -11,7 +12,7 @@ import time
 from paho.mqtt import client as mqtt_client
 
 from backend.synthetic import beam_db, synthetic_frame
-from backend.positions import load_positions
+from backend.positions import load_active, load_positions
 
 # TODO: automatic broker detection, network based instead of hostname based
 server = 'localhost'  # specify the hub device name
@@ -90,16 +91,33 @@ def run(ID, broker=server):
 	client.loop_forever()
 
 
-if __name__ == '__main__':
+# Read the command line: sets the slot table and the beam, returns the location IDs of the fake nodes
+def setup(argv=None):
+	global POSITIONS, BEAM
 	p = argparse.ArgumentParser()
-	p.add_argument("ids", type=int, nargs="+", help="location IDs of the fake nodes, one thread each")
+	p.add_argument("ids", type=int, nargs="*", help="location IDs of the fake nodes, one thread each")
 	p.add_argument("--broker", default=server)
 	p.add_argument("--beam", type=float, nargs=3, metavar=("THETA0", "PHI0", "N"), help="cos^n beam the nodes see")
-	args = p.parse_args()
+	p.add_argument("--positions", help="slot table CSV, the same one the hub gets; the old dome's 36 positions by default")
+	p.add_argument("--active", help="CSV of pogo IDs to run as fake nodes, instead of typing the IDs")
+	args = p.parse_args(argv)
+	if args.positions:
+		POSITIONS = load_positions(args.positions)
 	if args.beam:
 		BEAM = tuple(args.beam)
-	for ID in args.ids:
-		threading.Thread(target=run, args=(ID, args.broker), daemon=True).start()
-	print(f"{len(args.ids)} fake nodes up, beam theta0 {BEAM[0]:g} phi0 {BEAM[1]:g} n {BEAM[2]:g}; Ctrl-C to stop")
+	ids = sorted(set(args.ids) | (load_active(args.active, POSITIONS) if args.active else set()))
+	if not ids:
+		p.error("give location IDs or --active")
+	unknown = [i for i in ids if i not in POSITIONS]
+	if unknown:  # these would send zeros, which looks like a dark dome
+		print(f"warning: IDs {unknown} have no slot in the position table and will read the floor; pass --positions")
+	return ids, args.broker
+
+
+if __name__ == '__main__':
+	ids, broker = setup()
+	for ID in ids:
+		threading.Thread(target=run, args=(ID, broker), daemon=True).start()
+	print(f"{len(ids)} fake nodes up, beam theta0 {BEAM[0]:g} phi0 {BEAM[1]:g} n {BEAM[2]:g}; Ctrl-C to stop")
 	while True:
 		time.sleep(1)
