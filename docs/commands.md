@@ -174,6 +174,14 @@ python scripts/mqtt_autoreply.py 1 2 3 4 5 6 --beam 30 45 20
 python scripts/hub.py measure --show
 ```
 
+The same on the new dome: give the pretend nodes and the hub the same slot table and the same list of filled
+slots. Without `--positions` the pretend nodes use the old dome's 36 positions and the picture comes out wrong.
+
+```bash
+python scripts/mqtt_autoreply.py --positions config/slots_dome.csv --active config/active_dome60.csv --beam 30 45 20
+python scripts/hub.py measure --positions config/slots_dome.csv --active config/active_dome60.csv --show
+```
+
 Load the real measurements of the previous dome into the database, then look at them like any other session.
 
 ```bash
