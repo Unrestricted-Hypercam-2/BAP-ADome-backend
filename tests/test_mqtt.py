@@ -61,3 +61,15 @@ def test_fake_node():
     off = dict(f.split(":") for f in mqtt_autoreply.message(1, 5).split(", "))
     assert on["T"] == "5" and on["N"] == "1026" and set(on) == {"T", "N", "A1", "A2", "D1", "D2"}
     assert float(on["A1"]) > float(off["A1"]) + 500  # counts, 0.029 V/dB on a 12-bit ADC
+
+
+# The fake nodes on the new dome: IDs from the active list, beam read at the new slots (slot 118 has no old position)
+def test_autoreply_on_the_new_dome():
+    saved = mqtt_autoreply.POSITIONS, mqtt_autoreply.BEAM
+    try:
+        ids, _ = mqtt_autoreply.setup(["--positions", "config/slots_dome.csv", "--active", "config/active_dome60.csv", "--beam", "74.8", "159.5", "20"])
+        assert len(ids) == 60 and 118 in ids
+        reply = dict(f.split(":") for f in mqtt_autoreply.message(118, 5).split(", "))
+        assert int(reply["A1"]) > 0  # slot 118 sits in the beam, so it does not read the floor
+    finally:
+        mqtt_autoreply.POSITIONS, mqtt_autoreply.BEAM = saved
