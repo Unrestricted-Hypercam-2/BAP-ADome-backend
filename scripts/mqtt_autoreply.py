@@ -68,14 +68,14 @@ def publish(client, timestamp, n_samples, ID):
 			print("Failed to send message to topic too many times!")
 			break
 
-
-def subscribe(client: mqtt_client, ID):
-	def on_message(client, userdata, msg):
-		data = msg.payload.decode()
-		print(f"Received `{data}` from `{msg.topic}` topic")
-		if msg.topic == 'F':  # the hub asks who is there: answer with the location ID
-			client.publish('A', str(ID), qos=1)
-			return
+	def subscribe(client: mqtt_client, ID):
+		def on_message(client, userdata, msg):
+			data = msg.payload.decode()
+			print(f"Received `{data}` from topic `{msg.topic}`")
+			if msg.topic == 'F':  # the hub asks who is there: answer with the location ID
+				client.publish('A', str(ID), qos=1)
+				print(f"Sent `{ID}` to topic `A`")
+				return
 		contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
 		timestamp = contents[0][1]
 		n_samples = int(contents[1][1])

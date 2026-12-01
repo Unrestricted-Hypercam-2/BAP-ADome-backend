@@ -28,22 +28,23 @@ def connect_mqtt(broker, port, client_id):
 
 
 def ping_active_nodes(client, timestamp):
-	# Prototype ping signal, sends a message with the relevant topic so that the nodes will respond
+	# Ping signal, sends a message with the relevant topic so that the nodes will respond
 	msg_count = 1
+	print("Finding active nodes:")
 	while True:
 		msg = "1"
 		result = client.publish('F', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent '1' to topic 'find_nodes'")
+			print(f"Sent ping into network with topic `F`, awaiting replies.")
 			break
 		else:
-			print(f"Failed to send message to topic 'find_nodes'")
+			print(f"Failed to ping network on topic `F`.")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
-			print("Failed to send message to topic too many times!")
+			print("Failed to ping network on topic `F` too many times!")
 			break
 
 
@@ -51,13 +52,13 @@ def subscribe(client: mqtt_client, topic, nodes, messages_received_event, expect
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()  # expected data: a node's location_ID
 		topic = msg.topic
-		print(f"Received node location ID '{data}' from '{topic}'")
+		print(f"Node found: location ID `{data}`")
 
 		# add received ID to nodes set; ids are ints like the slot table, anything else is ignored
 		try:
 			nodes.add(int(data))
 		except ValueError:
-			print(f"Ignored '{data}' on '{topic}': not a location ID")
+			print(f"Ignored `{data}` on topic `{topic}`: not a location ID")
 			return
 
 		if nodes == expected_IDs and expected_IDs is not None:  # disconnect once all expected nodes have been received
