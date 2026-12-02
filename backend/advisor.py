@@ -22,6 +22,16 @@ OLD_DOME_NODES = 41  # the previous dome (Musters et al., ARFTG 2021)
 DOME_DISTANCE_CM = 77.0  # the new dome: its slots are 76 to 78 cm from the centre
 
 
+COVERAGE_DEG = 75.0  # both studies spread the nodes down to this angle from the top
+COVERAGE_TESTED = (65.0, 90.0)  # the angles between which the runs of docs/figures/dome/coverage confirm coverage_factor
+
+
+# Nodes needed with the nodes spread down to another angle, as a factor on the count for 75 degrees: the same spacing
+# over the surface of the spherical cap down to that angle, 2 pi (1 - cos angle)
+def coverage_factor(deg):
+    return (1 - np.cos(np.radians(deg))) / (1 - np.cos(np.radians(COVERAGE_DEG)))
+
+
 # Beamwidth in degrees from the aperture: about 60 degrees x wavelength / aperture, the textbook rule for a uniform aperture
 def beamwidth_from(aperture=None, size_cm=None, freq_ghz=None):
     if aperture is None:
