@@ -582,6 +582,10 @@ def test_sweep_nodes_steering(tmp_path):
                            "--save", str(tmp_path / "m.png")], capture_output=True, text=True)   # the same table as a map over the scan states
     assert scan.returncode == 0, scan.stderr
     assert (tmp_path / "m.png").exists() and "5 scan states" in scan.stdout and "worst" in scan.stdout
+    few = subprocess.run([sys.executable, "scripts/scan_map.py", "--table", str(tmp_path / "rbf_directions.csv"), "--type", "horn", "--nodes", "30",
+                          "--panels", "weighted", "width", "--save", str(tmp_path / "m2.png")], capture_output=True, text=True)   # only the maps asked for
+    assert few.returncode == 0, few.stderr
+    assert (tmp_path / "m2.png").exists() and few.stdout.count("worst") == 2 and "weighted by power" in few.stdout and "Peak power" not in few.stdout
 
 
 # Without measurement errors only the spacing of the nodes is left: calibration has nothing to remove, so the
