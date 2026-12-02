@@ -1,11 +1,12 @@
 # The errors as a map over the scan states: every dot is one beam direction, placed at its (u0, v0) = sin(theta0) times
-# (cos(phi0), sin(phi0)), coloured by the error of the reconstruction for that beam. Six maps: the RMS error over the
-# dome, the normalised MSE, the peak power, the beam direction, the beamwidth and the sidelobe level. Reads the errors
+# (cos(phi0), sin(phi0)), coloured by the error of the reconstruction for that beam. Six maps by default: the RMS error over
+# the dome, the normalised MSE, the peak power, the beam direction, the beamwidth and the sidelobe level; --panels picks others. Reads the errors
 # per beam direction that the node study keeps; run that without --turn, so the nodes sit in the same slots for every
 # scan state. E.g.
 #   python scripts/sweep_nodes.py --set rbf --types array_6x6 --nodes 100 --positions config/slots_dome.csv --theta-max 75 \
 #       --steer-u 0 0.1 0.2 0.3 0.4 0.5 0.6 0.7 0.8 --around 12 --out out/map
 #   python scripts/scan_map.py --table out/map/rbf_directions.csv --type array_6x6 --nodes 100
+#   python scripts/scan_map.py --grid 0.1 --panels weighted width sll --save docs/figures/scan_map_6x6_short.png   # the three that matter
 import argparse
 import csv
 
@@ -20,23 +21,29 @@ p.add_argument("--method", default="RBF")
 p.add_argument("--note", default="", help="extra words for the title, e.g. 'no measurement errors'")
 p.add_argument("--edge", type=float, default=75, help="how far from the top the nodes go, degrees: drawn as a dashed circle")
 p.add_argument("--grid", type=float, help="step of the scan states in u and v when they lie on a square grid (sweep_nodes.py --steer-grid): drawn as tiles that touch")
+p.add_argument("--panels", nargs="+", default=["rms", "nmse", "peak_db", "point", "width", "sll"], help="the errors to draw, one map each; also weighted, width_db")
 p.add_argument("--save", default="docs/figures/scan_map_6x6.png")
 args = p.parse_args()
 
 NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 x 6 array", "array": "8 x 8 array"}
-# column, label, colour map, fixed range (None: from the data, starting at 0)
-PANELS = [("rms", "RMSE over the dome (dB)", "viridis", None), ("nmse", "Normalised MSE (dB)", "viridis", "data"),
-          ("peak_db", "Peak power error (dB)", "RdBu_r", "centre"), ("point", "Beam direction error (degrees)", "viridis", None),
-          ("width", "Beamwidth error (%)", "viridis", None), ("sll", "Sidelobe level error (dB)", "viridis", None)]
+# column: label, colour map, range (None: from 0 to the largest; "data": as the data; "centre": around zero)
+PANELS = {"rms": ("RMSE over the dome (dB)", "viridis", None), "nmse": ("Normalised MSE (dB)", "viridis", "data"),
+          "peak_db": ("Peak power error (dB)", "RdBu_r", "centre"), "point": ("Beam direction error (degrees)", "viridis", None),
+          "width": ("Beamwidth error (%)", "viridis", None), "sll": ("Sidelobe level error (dB)", "viridis", None),
+          "weighted": ("RMSE weighted by power (dB)", "viridis", None), "width_db": ("Beamwidth error (dB)", "viridis", None)}
 rows = [r for r in csv.DictReader(open(args.table)) if r["type"] == args.type and r["method"] == args.method and r["calibrated"] == "1" and int(r["nodes"]) == args.nodes]
 if not rows:
     raise SystemExit(f"no rows for {args.type}, {args.nodes} nodes, {args.method} in {args.table}")
 t0, p0 = (np.radians([float(r[k]) for r in rows]) for k in ("steer_deg", "around_deg"))
 u, v = np.sin(t0) * np.cos(p0), np.sin(t0) * np.sin(p0)
 ring = np.linspace(0, 2 * np.pi, 361)
-fig, axes = plt.subplots(2, 3, figsize=(16, 9.6), layout="constrained")
+across = min(3, len(args.panels)); down = -(-len(args.panels) // across)
+fig, axes = plt.subplots(down, across, figsize=(5.33 * across, 4.8 * down), layout="constrained", squeeze=False)
 print(f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}, calibrated: {len(rows)} scan states, {rows[0]['cases']} draw(s) each")
-for ax, (k, label, cmap, span) in zip(axes.flat, PANELS):
+for ax in axes.flat[len(args.panels):]:
+    ax.set_axis_off()
+for ax, k in zip(axes.flat, args.panels):
+    label, cmap, span = PANELS[k]
     z = np.array([float(r[f"{k}_mean"]) for r in rows])
     if not np.isfinite(z).any():
         ax.set_axis_off(); continue
