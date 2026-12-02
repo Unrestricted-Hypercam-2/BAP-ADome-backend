@@ -319,6 +319,12 @@ Prints the summary table from the stored runs. Add `--method "Old cubic"` for th
 python scripts/summary_table.py
 ```
 
+Yes or no per antenna and number of nodes, and which measure misses its target when it is no.
+
+```bash
+python scripts/summary_table.py --verdict --tables docs/figures/dome/summary_sweep.csv docs/figures/dome/extended_sweep.csv
+```
+
 The same study without any measurement errors, to see what the node spacing alone costs.
 
 ```bash
@@ -337,6 +343,12 @@ Which beam directions are reconstructed worse? One dot per scan state, coloured 
 
 ```bash
 python scripts/scan_map.py --grid 0.1 --type array_6x6 --nodes 100
+```
+
+Only the three maps that matter: the error weighted by power, the beamwidth and the sidelobe level.
+
+```bash
+python scripts/scan_map.py --grid 0.1 --panels weighted width sll --save docs/figures/scan_map_6x6_short.png
 ```
 
 The coverage angles drawn on the dome in 3-D.
