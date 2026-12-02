@@ -202,6 +202,30 @@ def test_reach():
     assert reach([10, 20, 40], [float("nan")] * 3, 2) is None       # no curve, as the sidelobe level of a single beam
 
 
+# Nodes down to another angle than 75 degrees: the count follows the surface they cover, 2 pi (1 - cos angle), so
+# down to the horizon needs 1 / (1 - cos 75) = 1.349 times as many and the advisor says so; below 65 degrees it warns
+def test_advise_coverage():
+    from backend.advisor import coverage_factor
+    assert coverage_factor(75) == 1 and coverage_factor(90) == pytest.approx(1.349, abs=1e-3) and coverage_factor(60) == pytest.approx(0.675, abs=1e-3)
+    count = lambda *extra: subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "17", *extra], capture_output=True, text=True).stdout
+    base = int(count().split("if the antenna has sidelobes: about ")[1].split(" ")[0])
+    wide = count("--coverage", "90")
+    assert f"down to 90 degrees: about {round(base * 1.349)} nodes" in wide and "WARNING" not in wide
+    assert "WARNING" in count("--coverage", "60")
+
+
+# A given set of filled slots: the advisor simulates the measurement on exactly those positions for the array of the
+# study nearest in beamwidth and says what comes out; three nodes are too few for a pattern
+def test_advise_positions(tmp_path):
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "25", "--positions", "config/active_dome60.csv", "--draws", "2"], capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert "60 nodes" in out.stdout and "4 x 4 array" in out.stdout and "beamwidth off by" in out.stdout and "sidelobe level off by" in out.stdout
+    three = tmp_path / "three.csv"
+    three.write_text("".join(open("config/active_dome60.csv").readlines()[:4]))
+    out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "25", "--positions", str(three)], capture_output=True, text=True)
+    assert "at least 4 nodes" in out.stdout
+
+
 # The advisor on the command line: a 30-degree beam needs a few tens of nodes, the targets are named in antenna terms,
 # a beam as narrow as the arrays of the study also gets the count for an antenna with sidelobes, and the reverse question works
 def test_advise(tmp_path):
