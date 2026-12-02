@@ -178,6 +178,7 @@ def test_sweep_nodes(tmp_path):
     for x in rows:
         assert 0 <= float(x["point_mean"]) < 90 and 0 <= float(x["point_rel_mean"]) and 0 <= float(x["width_mean"])   # degrees, % of the beamwidth, %
         assert np.isfinite(float(x["sll_mean"])) == (x["type"] == "array_4x4")                                         # dB; a patch has no sidelobes
+        assert 0 <= float(x["weighted_mean"]) and float(x["level_w_mean"]) < 0 <= float(x["width_db_mean"]) < 20     # power-weighted errors, and the beamwidth error as a ratio in dB
     assert Advisor(tmp_path / "nodes_sweep.csv").types == ["patch"]  # a type with sidelobes is no reference for a single beam
 
 
