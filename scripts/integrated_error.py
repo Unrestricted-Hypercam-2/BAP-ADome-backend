@@ -89,7 +89,7 @@ if args.only_map:
 # Integrated error against the steering angle
 rows, layouts = [], {}  # layouts: with --turn, the slots filled in each random draw
 for t0 in args.steer:
-    acc = {m: {k: [] for k in ("rms", "lobe", "level", "nmse")} for m in METHODS}
+    acc = {m: {k: [] for k in ("rms", "lobe", "level", "nmse", "weighted", "level_w")} for m in METHODS}
     for p0 in (np.arange(args.around) * 360.0 / args.around if t0 else [0.0]):
         for seed in range(args.seeds if t0 else args.seeds * args.around):  # the beam at the top has one direction: more draws instead
             if args.turn and seed not in layouts:
