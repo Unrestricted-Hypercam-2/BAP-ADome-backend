@@ -120,6 +120,19 @@ def test_shape_errors():
     assert e["rms"] > 1 and e["lobe"] == 0 and e["nmse"] < -20   # off outside the main lobe only, where little power is
 
 
+# With the true power as weight, an error counts by how much power is where it is made: 6 dB wrong far below the
+# peak is next to nothing, 2 dB wrong on the flank of the beam is nearly the full 2 dB
+def test_shape_errors_weighted_by_power():
+    gt, gp = hemisphere_grid(4)
+    truth = beam_db(gt, gp, 20, 40, 20)
+    same = shape_errors(truth + 3, truth, gt, theta_max=75)
+    assert same["weighted"] < 1e-9 and same["level_w"] < -100
+    low = shape_errors(truth + 6 * (truth < -25), truth, gt, theta_max=75)
+    assert low["weighted"] < 0.5 < low["rms"]
+    flank = shape_errors(truth - 2 * ((truth < -1) & (truth > -10)), truth, gt, theta_max=75)
+    assert 1 < flank["weighted"] < 2 and flank["weighted"] > flank["rms"] and flank["level_w"] > low["level_w"]
+
+
 # Peak error: a beam reconstructed 4 degrees off and 1 dB low reports exactly that
 def test_peak_error():
     gt, gp = hemisphere_grid(2)
