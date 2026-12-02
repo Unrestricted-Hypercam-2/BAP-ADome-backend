@@ -236,6 +236,20 @@ The other way round: we have 41 nodes, what can we measure with them?
 python scripts/advise.py --nodes 41 --freq-ghz 28
 ```
 
+The same when the nodes are spread down to another angle than 75 degrees, here the horizon. The count follows the
+surface the nodes cover; checked against our runs for 65 to 90 degrees.
+
+```bash
+python scripts/advise.py --beamwidth 17 --coverage 90
+```
+
+What exactly a given set of filled slots measures: the advisor simulates the measurement on those positions (33 beam
+directions, 20 draws of the node errors) for the array of the study nearest in beamwidth. About ten seconds.
+
+```bash
+python scripts/advise.py --beamwidth 26 --positions config/active_dome60.csv
+```
+
 The answer for a perfectly even layout instead of our real slots, to see how much the slots cost.
 
 ```bash
