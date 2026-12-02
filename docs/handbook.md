@@ -323,7 +323,8 @@ The dome uses RBF. The other four stay in the code so an old measurement can be 
 | `handbook.md` | You want to know what exists and how to run it. This file. |
 | `why_rbf.md` | You want to know why the dome uses RBF, on one page. |
 | `commands.md` | You know what you want to do and only need the command line. |
-| `Note on 28-Nov-2026.md` | You want the latest results: how the error is defined, the summary table per array size and number of nodes, how far down the nodes go. |
+| `Note on 2-Dec-2026.md` | You want the latest results: the error weighted by power, which measure fails in the node table, the scan map explained, where to place the nodes. |
+| `Note on 28-Nov-2026.md` | You want the full study behind them: how the error is defined, the summary table per array size and number of nodes, how far down the nodes go. |
 | `Advisor.md` | You want the details of the advisor and the placement study. |
 | `data_processing.md` | You want to follow one measurement from counts to pattern, step by step. |
 | `interface.md` | You work on the nodes and need the message format. |
