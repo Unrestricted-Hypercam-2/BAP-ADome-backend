@@ -6,9 +6,18 @@
 #   python scripts/advise.py --beamwidth 22 --sidelobes 1 --method "Lobe+RBF"
 #   python scripts/advise.py --nodes 41 --freq-ghz 28             # the other way round: what can 41 nodes measure
 #   python scripts/advise.py --chart docs/figures/guideline_dome.png   # the whole guideline as one figure
+#   python scripts/advise.py --beamwidth 17 --coverage 90         # the nodes spread down to the horizon instead of 75 degrees
+#   python scripts/advise.py --beamwidth 26 --positions config/active_dome60.csv   # what exactly these filled slots measure
 import argparse
+import csv
+import subprocess
+import sys
+import tempfile
 
-from backend.advisor import CM_PER_GHZ, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, far_field_cm
+import numpy as np
+
+from backend.advisor import CM_PER_GHZ, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, coverage_factor, far_field_cm
+from backend.positions import load_positions
 
 p = argparse.ArgumentParser()
 p.add_argument("--beamwidth", type=float, help="half-power beamwidth of the antenna under test, degrees")
@@ -23,6 +32,9 @@ p.add_argument("--sidelobes", type=float, default=TARGETS["sll"], help="acceptab
 p.add_argument("--method", default="RBF")
 p.add_argument("--chart", help="write the guideline figure (nodes needed against beamwidth, for the targets) to this file")
 p.add_argument("--layout", default="dome", choices=list(LAYOUTS), help="which study to read: the new dome's real slots, or the ideal even layout")
+p.add_argument("--coverage", type=float, help="how far from the top the nodes are spread, degrees, if not 75: the counts are scaled with the surface")
+p.add_argument("--positions", help="CSV of the filled slots (pogo_id, theta_deg, phi_deg): simulate the measurement on exactly these positions instead of reading the study")
+p.add_argument("--draws", type=int, default=20, help="with --positions: random draws of the node errors per beam direction")
 p.add_argument("--curves", help="another output of scripts/sweep_nodes.py to read instead")
 args = p.parse_args()
 if not args.chart and not args.nodes and sum(v is not None for v in (args.beamwidth, args.aperture, args.size_cm)) != 1:
@@ -51,6 +63,29 @@ if args.nodes:
     raise SystemExit
 
 hpbw = args.beamwidth or beamwidth_from(args.aperture, args.size_cm, args.freq_ghz)
+if args.positions:  # the given layout itself, simulated for the array of the study nearest in beamwidth
+    positions = load_positions(args.positions)
+    if len(positions) < 4:
+        print(f"{len(positions)} nodes in {args.positions}: at least 4 nodes are needed to reconstruct a pattern, the hub then only shows the readings")
+        raise SystemExit
+    kind = min(adv.arrays, key=lambda t: abs(np.log(adv.width[t] / hpbw)))
+    steer = ["0", "0.2", "0.4", "0.6", "0.8"]  # sin of the steering angles, as in the summary run: 33 beam directions
+    with tempfile.TemporaryDirectory() as tmp:
+        run = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--set", "rbf", "--types", kind, "--nodes", str(len(positions)), "--positions", args.positions,
+                              "--seeds", str(args.draws), "--steer-u", *steer, "--out", tmp], capture_output=True, text=True)
+        if run.returncode:
+            raise SystemExit(run.stderr)
+        r = next(x for x in csv.DictReader(open(f"{tmp}/rbf_sweep.csv")) if x["calibrated"] == "1")
+    name = {"array": "8 x 8 array"}.get(kind, kind.replace("array_", "").replace("x", " x ") + " array")
+    got = {k: float(r[f"{c}_mean"]) for k, c in (("width", "width"), ("point", "point_rel"), ("sll", "sll"))}
+    print(f"antenna: beamwidth {hpbw:.0f} deg, simulated as the {name} of the study ({adv.width[kind]:.0f} deg beam, the nearest); method RBF, calibrated")
+    print(f"{len(positions)} nodes at the positions of {args.positions}, down to {max(t for t, _ in positions.values()):.0f} degrees from the top; 33 beam directions x {args.draws} draws")
+    print(f"  beamwidth off by about {got['width']:.0f} %, beam direction by about {float(r['point_mean']):.1f} deg, sidelobe level off by about {got['sll']:.1f} dB, "
+          f"peak power by {float(r['peak_db_mean']):+.1f} dB")
+    missed = [f"{label} ({got[k]:.1f} against {targets[k]:g})" for k, label in (("width", "beamwidth %"), ("point", "beam direction % of the beamwidth"), ("sll", "sidelobe level dB")) if got[k] > targets[k]]
+    print("  targets: " + ("missed for " + ", ".join(missed) if missed else "all met") + f" ({goal})")
+    raise SystemExit
+
 a, w = adv.advise(hpbw, targets, args.method), adv.width
 size = "" if args.beamwidth else f"aperture {60.0 / hpbw:.1f} wavelengths, "
 print(f"antenna: {size}beamwidth {hpbw:.0f} deg; method {args.method}\ntargets: {goal}")
@@ -63,6 +98,15 @@ s = a["sidelobes"]
 if s:
     print("  if the antenna has sidelobes: " + (f"{'more than' if s['lower_bound'] else 'about'} {s['nodes']} nodes, sidelobe level then off by about {s['errors']['sll']:.1f} dB"
                                                 if s["nodes"] else f"not reached with up to {a['max_nodes']} nodes"))
+if args.coverage:  # another coverage than the study's 75 degrees: the same spacing over a larger or smaller surface
+    f = coverage_factor(args.coverage)
+    for label, n in (("single beam", a["calibrated"]), ("with sidelobes", s["nodes"] if s else None)):
+        if n:
+            print(f"  {label}, nodes spread down to {args.coverage:g} degrees: about {round(n * f)} nodes ({f:.2f} times the surface down to 75 degrees)")
+    if args.coverage < COVERAGE_TESTED[0]:
+        print(f"  WARNING: below {COVERAGE_TESTED[0]:g} degrees this count is too low for steered beams: in the runs a beam steered to 53 degrees was measured worse with nodes down to 60 degrees")
+    elif args.coverage > COVERAGE_TESTED[1]:
+        print(f"  note: the surface rule is checked against runs for {COVERAGE_TESTED[0]:g} to {COVERAGE_TESTED[1]:g} degrees only")
 if a["old_dome"]:
     print(f"  the previous dome's {OLD_DOME_NODES} nodes reach these targets for single beams wider than about {a['old_dome']:.0f} deg")
 print(f"  valid for nodes {adv.place}")
