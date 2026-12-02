@@ -118,7 +118,7 @@ if args.replot:
 for name in ([] if args.replot else args.types):
     pattern = ANTENNAS[name]
     for n in args.nodes:
-        err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "nmse", "peak", "peak_db", "hpbw", "point", "point_rel", "width", "sll")} for m in CANDIDATES for cal in (False, True)}
+        err = {(m, cal): {k: [] for k in ("rms", "lobe", "level", "nmse", "weighted", "level_w", "peak", "peak_db", "hpbw", "point", "point_rel", "width", "width_db", "sll")} for m in CANDIDATES for cal in (False, True)}
         steer, draw, way, layouts = [], [], [], {}  # the steering angle, the random draw and the beam direction of every case, in the order the errors are appended
         L = min(12, int(np.sqrt(2 * n)) - 1)  # harmonic degree for the harmonic fits grows with the nodes: (L+1)^2 / 2 concentrated functions <= n
         for t0, p0 in DIRECTIONS:
@@ -162,7 +162,7 @@ for name in ([] if args.replot else args.types):
                         if "smoothed" in m:  # the error per node the spline may miss the samples by: small after calibration, the full node error without
                             kw["noise_db"] = args.smooth_db if cal else float(np.hypot(args.node_db, args.smooth_db))
                         est = f(th, ph, vals, GT, GP, **kw)
-                        for k, v in shape_errors(est, truth, GT, theta_max=score).items():  # rms, lobe, level, nmse: the shapes, each relative to its own peak
+                        for k, v in shape_errors(est, truth, GT, theta_max=score).items():  # rms, lobe, level, nmse, weighted, level_w: the shapes, each relative to its own peak
                             err[(m, cal)][k].append(v)
                         off, high = peak_error(est, truth, GT, GP)
                         err[(m, cal)]["peak"].append(off)
@@ -172,6 +172,7 @@ for name in ([] if args.replot else args.types):
                         err[(m, cal)]["point"].append(pointing_error(est, truth, GT, GP))
                         err[(m, cal)]["point_rel"].append(100 * err[(m, cal)]["point"][-1] / width)
                         err[(m, cal)]["width"].append(100 * abs(err[(m, cal)]["hpbw"][-1]) / width)
+                        err[(m, cal)]["width_db"].append(abs(10 * np.log10(1 + err[(m, cal)]["hpbw"][-1] / width)))  # the same as a ratio of the two beamwidths, in dB
                         err[(m, cal)]["sll"].append(abs(sidelobe_level(est, lobe, GT, score) - sidelobes))
         over = lambda f, v: float(f(v)) if np.isfinite(v).any() else float("nan")  # a type without sidelobes has no sidelobe error to average
         for (m, cal), e in err.items():
