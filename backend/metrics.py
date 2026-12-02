@@ -38,15 +38,28 @@ def nmse_db(estimate, truth, theta, theta_max=90):
         return float(10 * np.log10(np.sum(w * (a - b) ** 2) / np.sum(w * b**2)))
 
 
+# The same two errors with the true power as weight (times the cell area), so an error counts by how much power is
+# where it is made and a null or the floor counts for next to nothing: the RMS of the dB error, and the RMS error in
+# linear power in dB re peak. No floor and no main-lobe limit are needed
+def weighted_errors(estimate, truth, theta, theta_max=90):
+    p = 10 ** (np.asarray(truth) / 10)
+    w = np.sin(np.radians(theta)) * (theta <= theta_max) * p
+    with np.errstate(divide="ignore"):
+        return (float(np.sqrt(np.sum(w * (estimate - truth) ** 2) / np.sum(w))),
+                float(5 * np.log10(np.sum(w * (10 ** (np.asarray(estimate) / 10) - p) ** 2) / np.sum(w))))
+
+
 # The integrated errors of one reconstruction, each pattern relative to its own peak: they compare the shapes, and a
 # level that is off as a whole is no error here (peak_error carries it). RMS in dB over the dome to theta_max and over
-# the main lobe (within 20 dB of the true peak), the RMS error in linear power in dB re peak, and the normalised MSE
+# the main lobe (within 20 dB of the true peak), the RMS error in linear power in dB re peak, the normalised MSE, and
+# the two power-weighted errors
 def shape_errors(estimate, truth, theta, theta_max=90):
     est, tru = estimate - np.max(estimate), truth - np.max(truth)
     with np.errstate(divide="ignore"):
         level = float(10 * np.log10(rms_error_lin(est, tru, theta, theta_max)))
+    weighted, level_w = weighted_errors(est, tru, theta, theta_max)
     return {"rms": rms_error_db(est, tru, theta, theta_max=theta_max), "lobe": rms_error_db(est, tru, theta, theta_max=theta_max, above_db=20),
-            "level": level, "nmse": nmse_db(est, tru, theta, theta_max)}
+            "level": level, "nmse": nmse_db(est, tru, theta, theta_max), "weighted": weighted, "level_w": level_w}
 
 
 # How far (degrees) and how much (dB) the reconstructed peak is off from the true one
