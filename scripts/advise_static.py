@@ -175,7 +175,7 @@ function drawChart(method, targets, mark, array) {
     svg.append(el("line", { x1: x(h), x2: x(h), y1: H - B, y2: H - B + 5, stroke: "var(--soft)", "stroke-width": 1 }));
     svg.append(el("text", { x: x(h), y: H - B + 18, "text-anchor": "middle" }, h));
   }
-  for (const a of [7, 5, 4, 3, 2, 1.5, 1, 0.5]) { const h = 60 / a; if (h >= w0 && h <= w1) {
+  for (const a of [7, 5, 4, 3, 2, 1.5, 1, 0.5]) { const h = 50.8 / a; if (h >= w0 && h <= w1) {
     svg.append(el("line", { x1: x(h), x2: x(h), y1: T, y2: T - 5, stroke: "var(--soft)", "stroke-width": 1 }));
     svg.append(el("text", { x: x(h), y: T - 9, "text-anchor": "middle" }, a)); } }
   svg.append(el("rect", { x: L, y: T, width: W - L - R, height: H - B - T, fill: "none", stroke: "var(--soft)", "stroke-width": 1 }));
@@ -209,7 +209,7 @@ function drawChart(method, targets, mark, array) {
 
 function update() {
   D = ALL[$("layout").value];
-  $("fine").textContent = `From a sampling study on antennas computed in MATLAB, measured in simulation, with ${D.nodes[0]} to ${D.nodes[D.nodes.length - 1]} nodes ${D.place}. Each node has a 2 dB gain error before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths.`;
+  $("fine").textContent = `From a sampling study on antennas computed in MATLAB, measured in simulation, with ${D.nodes[0]} to ${D.nodes[D.nodes.length - 1]} nodes ${D.place}. Each node has a 2 dB gain error before calibration. Beamwidth is taken as 50.8 degrees divided by the antenna size in wavelengths, the value for a uniformly fed antenna.`;
   const reading = $("reading"), notes = $("notes"), tiles = $("tiles"), method = $("method").value, array = $("kind_array").checked, v = {};
   notes.replaceChildren(); tiles.replaceChildren(); reading.className = "reading"; $("sll_box").hidden = !array;
   for (const k in LIMITS) {
@@ -219,10 +219,10 @@ function update() {
     v[k] = x;
   }
   const T = { width: v.width, point: v.point, sll: v.sll };
-  const aperture = v.size_cm * v.freq_ghz / 29.9792458, hpbw = Math.min(60 / aperture, 180), a = answer(D, hpbw, T, method, array), top = a.maxNodes;
+  const aperture = v.size_cm * v.freq_ghz / 29.9792458, hpbw = Math.min(50.8 / aperture, 180), a = answer(D, hpbw, T, method, array), top = a.maxNodes;
   const kind = array ? "an array with sidelobes" : "a single beam";
   reading.innerHTML = '<p></p><p class="big"></p><p class="sub"></p>';
-  reading.children[0].textContent = `For ${kind}, ${hpbw.toFixed(0)} degrees wide (${(60 / hpbw).toFixed(1)} wavelengths across), use`;
+  reading.children[0].textContent = `For ${kind}, ${hpbw.toFixed(0)} degrees wide (${(50.8 / hpbw).toFixed(1)} wavelengths across), use`;
   reading.children[1].textContent = a.nodes ? `about ${a.nodes} nodes` : `more than ${top} nodes`;
   reading.children[2].textContent = `${D.place[0].toUpperCase() + D.place.slice(1)}, with calibration, reconstructed with ${method}. Targets: beamwidth within ${v.width} %, beam direction within ${v.point} % of the beamwidth` + (array ? `, sidelobe level within ${v.sll} dB.` : ".");
   if (a.errors) {
