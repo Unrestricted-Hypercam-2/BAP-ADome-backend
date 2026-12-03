@@ -178,9 +178,9 @@ python scripts/advise.py --size-cm 3 --freq-ghz 28
 python scripts/advise.py --size-cm 3 --freq-ghz 28 --layout ideal
 ```
 
-For a 3 cm array at 28 GHz the first prints about 54 nodes on the new dome's slots, with calibration, and not
+For a 3 cm array at 28 GHz the first prints about 79 nodes on the new dome's slots, with calibration, and not
 reachable without calibration. It adds how far off the beamwidth, the beam direction and the sidelobe level will be
-at that number. For a single beam of that width it prints about 118 nodes. The second gives about 68 and 137 on the ideal layout. The default targets are: beamwidth within 10 %, beam direction within 10 % of the beamwidth,
+at that number. For a single beam of that width it prints about 148 nodes. The second gives about 100 and 191 on the ideal layout. The default targets are: beamwidth within 10 %, beam direction within 10 % of the beamwidth,
 sidelobe level within 2 dB.
 
 **How the answer is computed.** The antenna size is the aperture width: the width of the radiating part, for an
@@ -190,13 +190,15 @@ array the full width of the row of elements, not the circuit board. Example: 3 c
 |---|---|---|
 | 1. Wavelength | 30 / frequency in GHz, in cm (the speed of light is 30 cm x GHz) | 30 / 28 = 1.07 cm |
 | 2. Size in wavelengths | size / wavelength | 3 / 1.07 = 2.8 |
-| 3. Beamwidth | 60 degrees / size in wavelengths, at most 180 | 60 / 2.8 = 21 degrees |
+| 3. Beamwidth | 50.8 degrees / size in wavelengths, at most 180 | 50.8 / 2.8 = 18 degrees |
 | 4. Far-field distance | 2 x size x size / wavelength | 2 x 9 / 1.07 = 17 cm |
-| 5. Number of nodes | read from the study of the chosen layout, see below | about 54 |
+| 5. Number of nodes | read from the study of the chosen layout, see below | about 79 |
 
-Step 3 is the textbook rule that the beamwidth in radians is about the wavelength divided by the aperture width;
-one radian is 57 degrees, and 60 is the rounded value for a real antenna. It is good to about 15 percent, so give
-the measured beamwidth with `--beamwidth` if you know it. Step 4 is a check: if the nodes are closer to the antenna
+Step 3 holds for an antenna that is fed equally over its whole width, such as an array with equal elements. Its
+pattern is sin(x)/x with x = pi x size x sin(angle) / wavelength; the power is half at x = 1.3916, which gives a
+beamwidth of 0.886 wavelengths / size in radians, or 50.8 degrees. For 4, 8 and 12 elements at half a wavelength the
+exact values are 26.3, 12.8 and 8.5 degrees, against 25.4, 12.7 and 8.5 from the rule. An antenna fed weaker towards
+its edge has a wider beam than this, so give the measured beamwidth with `--beamwidth` if you know it. Step 4 is a check: if the nodes are closer to the antenna
 than this distance, the page warns that the dome does not see the far-field pattern. Step 5 takes the two test
 antennas of the study whose beamwidths lie on either side (here the 5×5 and the 4×4 array, 20 and 26 degrees), blends
 their curves of error against number of nodes, and reads off the number of nodes from which every error stays below
