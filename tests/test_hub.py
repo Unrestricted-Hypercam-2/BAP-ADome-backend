@@ -207,6 +207,10 @@ def test_reach():
 def test_advise_puts_the_array_answer_first():
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "17"], capture_output=True, text=True).stdout
     assert out.index("if the antenna has sidelobes: about") < out.index("single beam without sidelobes, read between") < out.index("calibrated  :")
+    n = int(out.split("if the antenna has sidelobes: about ")[1].split(" ")[0])
+    assert f"python scripts/show_slots.py --nodes {n} --theta-max 75 --save-active config/active_{n}.csv" in out   # and where to put them
+    wide = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "17", "--coverage", "90"], capture_output=True, text=True).stdout
+    assert f"python scripts/show_slots.py --nodes {round(n * 1.349)} --theta-max 90 " in wide
 
 
 # Nodes down to another angle than 75 degrees: the count follows the surface they cover, 2 pi (1 - cos angle), so
