@@ -16,7 +16,7 @@ import tempfile
 
 import numpy as np
 
-from backend.advisor import BEAM_DEG, CM_PER_GHZ, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, coverage_factor, far_field_cm
+from backend.advisor import BEAM_DEG, CM_PER_GHZ, COVERAGE_DEG, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, coverage_factor, far_field_cm
 from backend.positions import load_positions
 
 p = argparse.ArgumentParser()
@@ -107,6 +107,11 @@ if args.coverage:  # another coverage than the study's 75 degrees: the same spac
         print(f"  WARNING: below {COVERAGE_TESTED[0]:g} degrees this count is too low for steered beams: in the runs a beam steered to 53 degrees was measured worse with nodes down to 60 degrees")
     elif args.coverage > COVERAGE_TESTED[1]:
         print(f"  note: the surface rule is checked against runs for {COVERAGE_TESTED[0]:g} to {COVERAGE_TESTED[1]:g} degrees only")
+best = (s["nodes"] if s else None) or a["calibrated"]  # the array answer if there is one
+if best and args.layout == "dome":  # which slots to fill for that count: the evenly spread selection of scripts/show_slots.py
+    cover = args.coverage or COVERAGE_DEG
+    count = round(best * coverage_factor(cover))
+    print(f"  the slots to fill: python scripts/show_slots.py --nodes {count} --theta-max {cover:g} --save-active config/active_{count}.csv")
 if a["old_dome"]:
     print(f"  the previous dome's {OLD_DOME_NODES} nodes reach these targets for single beams wider than about {a['old_dome']:.0f} deg")
 print(f"  valid for nodes {adv.place}")
