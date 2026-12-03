@@ -53,9 +53,10 @@ def measure(t0, p0, seed, positions=positions):
     frame = synthetic_frame(positions, noise_db=0.3 * SCALE, seed=seed, pattern=pattern, node_offsets=node_err, channel_offsets=chan_err)
     cal = synthetic_frame(positions, noise_db=0.3 * SCALE, seed=seed + 1000, pattern=reference, node_offsets=node_err, channel_offsets=chan_err, pol_split=0.5)
     offsets = offsets_from_frame(cal, {k: float(reference(t, f)) for k, (t, f) in positions.items()})
+    common = float(np.median(list(offsets.values())))  # a node too far down for the reference antenna gets no offset of its own
     located, _ = locate(frame, positions)
     th, ph = np.array([r["theta_deg"] for r in located]), np.array([r["phi_deg"] for r in located])
-    return th, ph, total_power_db(located) - np.array([offsets[r["pogo_ID"]] for r in located]), pattern(GT, GP)
+    return th, ph, total_power_db(located) - np.array([offsets.get(r["pogo_ID"], common) for r in located]), pattern(GT, GP)
 
 
 # The integrated errors of one reconstruction, both patterns relative to their own peak
