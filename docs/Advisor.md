@@ -121,7 +121,7 @@ The static page carries the curves inside the file and is checked to give the sa
 For a given beamwidth it takes the two references that bracket it, interpolates their error-against-nodes curves, and
 reports the smallest node count from which every target is met, calibrated and uncalibrated. For a beam as narrow as
 the arrays it also gives the answer "if the antenna has sidelobes". `--aperture` in wavelengths, or `--size-cm` with
-`--freq-ghz`, converts to beamwidth with the textbook 60 / aperture rule. The method is RBF; the old cubic can be
+`--freq-ghz`, converts to beamwidth with 50.8 / aperture, the value for a uniformly fed aperture. The method is RBF; the old cubic can be
 chosen for comparison. The advice holds for evenly spread nodes.
 
 **Examples** (RBF, calibrated, default targets):
