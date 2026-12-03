@@ -154,7 +154,8 @@ many nodes to use.
 
 | Layout | What it is | Covers |
 |---|---|---|
-| New dome, real slots (the default) | Nodes on subgroup 1's slots, spread evenly down to 75° from the top | 20 to 400 nodes; twelve antennas, from a dish to a patch; 264 cases per point |
+| New dome, all slots (the default) | Nodes on subgroup 1's slots, spread evenly over the whole dome, down to 117° from the top | 20 to 747 nodes; the same antennas; 264 cases per point |
+| New dome, top part (`--layout dome75`, or `--coverage 75`) | Nodes on subgroup 1's slots, spread evenly down to 75° from the top | 20 to 400 nodes; twelve antennas, from a dish to a patch; 264 cases per point |
 | Ideal even layout | Nodes on a perfectly even layout down to 75° | 10 to 400 nodes; the same twelve antennas; 12 cases per point |
 
 Use the first for the dome we are building. The second is kept for comparison, and for fewer than 20 nodes.
@@ -178,9 +179,9 @@ python scripts/advise.py --size-cm 3 --freq-ghz 28
 python scripts/advise.py --size-cm 3 --freq-ghz 28 --layout ideal
 ```
 
-For a 3 cm array at 28 GHz the first prints about 79 nodes on the new dome's slots, with calibration, and not
+For a 3 cm array at 28 GHz the first prints about 135 nodes over the whole new dome, with calibration, and not
 reachable without calibration. It adds how far off the beamwidth, the beam direction and the sidelobe level will be
-at that number. For a single beam of that width it prints about 148 nodes. The second gives about 100 and 191 on the ideal layout. The default targets are: beamwidth within 10 %, beam direction within 10 % of the beamwidth,
+at that number. For a single beam of that width it prints about 292 nodes. With `--coverage 75`, the nodes only down to 75° from the top, it is about 79 and 148. The second gives about 100 and 191 on the ideal layout. The default targets are: beamwidth within 10 %, beam direction within 10 % of the beamwidth,
 sidelobe level within 2 dB.
 
 **How the answer is computed.** The antenna size is the aperture width: the width of the radiating part, for an
@@ -192,7 +193,7 @@ array the full width of the row of elements, not the circuit board. Example: 3 c
 | 2. Size in wavelengths | size / wavelength | 3 / 1.07 = 2.8 |
 | 3. Beamwidth | 50.8 degrees / size in wavelengths, at most 180 | 50.8 / 2.8 = 18 degrees |
 | 4. Far-field distance | 2 x size x size / wavelength | 2 x 9 / 1.07 = 17 cm |
-| 5. Number of nodes | read from the study of the chosen layout, see below | about 79 |
+| 5. Number of nodes | read from the study of the chosen layout, see below | about 135 |
 
 Step 3 holds for an antenna that is fed equally over its whole width, such as an array with equal elements. Its
 pattern is sin(x)/x with x = pi x size x sin(angle) / wavelength; the power is half at x = 1.3916, which gives a
