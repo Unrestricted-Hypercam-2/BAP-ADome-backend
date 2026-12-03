@@ -4,6 +4,22 @@ What changed after the progress meeting of 30 November. The supervisors asked fo
 error, and for fewer figures with a clearer explanation. This note has only what is new; the full study is in
 `Note on 28-Nov-2026.md`. Everything is simulation. Every command runs from the repo root.
 
+## What is given and what is assumed
+
+Nearly every input of this study is an assumption of ours. The results are relations ("this antenna needs this
+many nodes"), and every number of nodes, frequency or angle in this note is an example.
+
+| | Given or assumed | What is used here |
+|---|---|---|
+| 747 slots, down to 117° from the top, at about 77 cm | given, subgroup 1's CAD file | as it is |
+| A node measures power on two channels, no phase | given, the message format | as it is |
+| Number of nodes | not known | 36 to 442 |
+| The antenna | not known | flat square arrays of 4×4 to 12×12 elements, half a wavelength apart, facing up, at the centre |
+| Frequency | not known. The first dome was built for 28 GHz (Musters, MSc thesis, TU Delft 2019) | 28 GHz in examples. The table of nodes against antenna does not depend on it |
+| How far the beam is steered | not known | to 53°, and to 60° in section 6 |
+| What counts as accurate | our own choice | beamwidth within 10 %, sidelobe level within 1.5 dB, peak power within 0.5 dB |
+| Measuring range of a node | not known. The first prototype reached 20 dB (same thesis, section 5.4) | 40 dB, with 0.3 dB noise at every level |
+
 ## What was asked
 
 | Feedback of 30 November | Where |
@@ -15,8 +31,9 @@ error, and for fewer figures with a clearer explanation. This note has only what
 | How are the figures per scan state made? Where is the randomness? | 3, 5 |
 | The purpose of the coverage study is unclear | 4 |
 | Useful figures only, each with an explanation | 2, 3, 4 |
+| Consider steered beams, not only the beam at the top | 2, 3, 6 |
 
-Not done yet: positions as input for the advisor, the positions of the small demonstrator dome.
+Not done yet: the positions of the small demonstrator dome.
 
 ## The short answer
 
@@ -24,6 +41,11 @@ Not done yet: positions as input for the advisor, the positions of the small dem
   accurately has 2.5 dB or less; every case that is not has 3 dB or more. The old RMSE did not do that.
 - **Nothing we concluded before changes.** The number of nodes per antenna is the same.
 - **The plain linear RMSE cannot be compared between antennas.** It needs the power weight or a normalisation.
+- **Where the nodes go is a trade-off, not one angle.** With few nodes, keep them near the top; with many, fill the
+  dome. Over the whole dome an antenna needs about the next step up in nodes: 60 where 36 were enough, 200 for 100.
+- **Steering to 60° changes little.** The same numbers of nodes are enough, with the nodes down to 75°.
+- **The error that is left sits in the nulls.** Measuring those with power-only nodes would take 670 to 1860 nodes for
+  our three arrays, against 442 slots down to 75°, so the dome gives the antenna measures and not the nulls.
 
 ## 1. How the error is calculated now
 
@@ -144,27 +166,49 @@ python scripts/scan_map.py --grid 0.1 --type array_4x4 --nodes 60 --panels weigh
 
 ## 4. Where to place the nodes
 
-**Question.** The dome has 747 slots, down to 117° from the top. There will be about 100 nodes. Which slots get one?
+**Question.** The dome has 747 slots, down to 117° from the top, and there will be fewer nodes than slots. Which
+slots get a node?
 
-**Answer.** Spread them evenly from the top down to 75°.
+**How to read it.** The same number of nodes, once spread evenly from the top down to 75° and once over the whole
+dome down to 117°. The errors are taken over the part down to 75° in both cases. RBF with calibration, 33 beam
+directions × 100 draws.
 
 ![The same 100 nodes spread down to 60°, 75°, 90° and 117°](figures/coverage_sphere.png)
 
-**Why not further down.** The same nodes cover more surface, so they sit further apart where the beam is:
+| Antenna | Nodes | Down to 75°: beamwidth / sidelobes / peak | Whole dome: beamwidth / sidelobes / peak |
+|---|---|---|---|
+| 4×4 | 36 | 9 % / 1.4 dB / −0.4 dB, yes | 15 % / 3.1 dB / −1.8 dB, no |
+| 4×4 | 60 | 7 % / 0.8 dB / +0.2 dB, yes | 9 % / 1.3 dB / −0.4 dB, yes |
+| 6×6 | 100 | 9 % / 1.2 dB / −0.1 dB, yes | 12 % / 2.1 dB / −0.9 dB, no |
+| 6×6 | 200 | 5 % / 0.6 dB / +0.1 dB, yes | 8 % / 0.9 dB / +0.1 dB, yes |
+| 8×8 | 200 | 10 % / 1.2 dB / −0.1 dB, yes | 12 % / 1.6 dB / −0.5 dB, no, just |
 
-| Nodes down to | Surface, against 75° | Spacing with 100 nodes (from the surface per node) |
-|---|---|---|
-| 60° | 0.67 | 10° |
-| 75° | 1 | 12° |
-| 90° | 1.35 | 14° |
-| 117° | 1.96 | 17° |
+**Why.** Two things work against each other.
 
-**Why not less far.** A beam steered to 53° reaches past 60°, so part of it is not measured. For a 4×4 array on 100
-nodes the beam direction is then 1.9° off, against 0.7° with nodes down to 75°.
+- Further down, the same nodes cover more surface and sit further apart where the beam is. The surface down to an
+  angle θ is 2π(1 − cos θ): down to 117° it is 1.96 times that down to 75°. Our flat arrays also radiate next to
+  nothing below 90°, so the nodes there measure the floor.
+- Less far down, a steered beam falls partly outside the nodes. With the nodes down to 60°, a 4×4 beam steered to
+  53° has its direction 1.9° off on 100 nodes, against 0.7° with the nodes down to 75° (note of 28 November,
+  section 8).
 
-**Conclusion.** 75° holds for antennas that radiate upwards and are steered up to about 53°, with a limited number
-of nodes. It is a choice: the backend takes any angle. The runs and curves behind it are in section 8 of the note
-of 28 November.
+**Conclusions.**
+
+- Over the whole dome an antenna needs about the next step up in nodes: the 4×4 array 60 where 36 were enough, the
+  6×6 array 200 where 100 were enough, the 8×8 array more than 200.
+- So with few nodes: spread them from the top as far down as the steered beam reaches: 65° to 75° was enough for
+  steering to 53°, and 75° for 60° (section 6). With many nodes, or an antenna that radiates sideways: fill the dome.
+- The surface ratio is a rule for the number of nodes at another angle. It agrees with the runs for 65° to 90°
+  within 1.5 % points of beamwidth error; for 117° it is on the careful side (6×6 array on 100 nodes: about 15 % beamwidth error from the rule, 12 % in
+  the run). The
+  advisor uses it (`--coverage`).
+
+```bash
+python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 array --nodes 36 60 100 200 --seeds 100 --turn \
+    --positions config/slots_dome.csv --theta-max 117 --score-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/whole
+python scripts/summary_table.py --verdict --tables docs/figures/dome/whole_dome_sweep.csv
+python scripts/advise.py --beamwidth 17 --coverage 90
+```
 
 ## 5. Where the randomness is
 
@@ -180,10 +224,73 @@ of 28 November.
 The summary table moves the nodes, so its numbers hold for "100 nodes spread evenly", not for one layout. The scan
 map keeps them fixed, so it shows what one real layout does with every beam direction.
 
+## 6. Steering to 60°
+
+**Question.** The beam was steered up to 53° (sin θ = 0.8). Flat arrays are steered up to about 60°. Do the numbers
+of nodes still hold there?
+
+**How to read it.** Beam steered to 60°, in 8 directions around, 100 draws. First the nodes down to 75°, then the
+same number of nodes down to 90°. The row for 53° is the same run for the outermost ring of section 2.
+
+| Antenna, nodes | 53°, nodes to 75° | 60°, nodes to 75° | 60°, nodes to 90° |
+|---|---|---|---|
+| 4×4, 60 | 8 % / 0.7 dB / +0.2 dB | 9 % / 0.7 dB / +0.2 dB | 8 % / 0.8 dB / +0.1 dB |
+| 6×6, 100 | 7 % / 1.2 dB / 0.0 dB | 8 % / 0.7 dB / 0.0 dB | 8 % / 1.0 dB / −0.3 dB |
+| 8×8, 200 | 8 % / 0.9 dB / 0.0 dB | 8 % / 0.9 dB / −0.1 dB | 8 % / 1.1 dB / −0.2 dB |
+
+Beamwidth error / sidelobe level error / peak power error.
+
+**Conclusions.**
+
+- At 60° the same numbers of nodes are enough: 60 for the 4×4, 100 for the 6×6, 200 for the 8×8 array.
+- The errors grow a little: at these numbers of nodes the power-weighted RMSE by 0.2 to 0.3 dB and the beam
+  direction by 0.2° at most.
+- Nodes down to 90° do not help; with the same number of nodes they do slightly worse. Read from the simulated
+  patterns, the half-power beam at 60° steering ends at 70° to 72° for all three arrays, inside the 75°.
+
+```bash
+python scripts/sweep_nodes.py --set rbf --types array_4x4 array_6x6 array --nodes 36 60 100 200 --seeds 100 --turn \
+    --positions config/slots_dome.csv --theta-max 75 --score-max 75 --steer-u 0.866 --out out/steer60
+python scripts/summary_table.py --verdict --tables docs/figures/dome/steer60_to_75.csv
+```
+
+## 7. The antenna measures or the whole pattern
+
+**Question.** Sampling theory asks for many more nodes than our table. Which is right?
+
+Both, for different goals.
+
+| Goal | Spacing between the nodes | Source |
+|---|---|---|
+| The antenna measures: beamwidth, sidelobe level, peak power, to our targets | about 0.7 beamwidths | our runs, section 2 |
+| The whole pattern, nulls included, measured with phase | λ / (2(a + λ)) radians, a the size of the antenna | Musters, MSc thesis TU Delft 2019, eq. 2.23, citing Balanis |
+| The same with power only | half of that | Varela et al., IEEE Trans. Antennas Propag. 2021: "removing the phase from the field doubles its bandwidth" |
+
+In nodes, down to 75° (surface 4.66 sr divided by the square of the spacing in radians):
+
+| Antenna | Antenna measures (our table) | Whole pattern, with phase | Whole pattern, power only |
+|---|---|---|---|
+| 4×4, 2 wavelengths | 36 to 60 | about 170 | about 670 |
+| 6×6, 3 wavelengths | 100 | about 300 | about 1190 |
+| 8×8, 4 wavelengths | 200 | about 470 | about 1860 |
+
+**Conclusions.**
+
+- The dome has 442 slots down to 75°. With power-only nodes the whole pattern is out of reach for all three arrays.
+- That is why the error that is left sits in the nulls (note of 28 November, section 3): no node sits in them. The
+  power-weighted RMSE counts them for what they are, places with next to no power.
+- The first dome was judged the same way. Musters (section 3.2) grades a reconstruction on the main beam, the
+  beamwidth and the sidelobes, because a plain error "is not related to any design parameter of the antenna", and
+  finds 15 to 20 sensors over 180° enough for a 5×5 array.
+- The formula of the whole-pattern row is taken from the thesis as it cites it; it is not yet checked in Balanis.
+
 ## Open questions
 
 - Is the weight meant as power on the dB error (our main number) or on the linear error? Both are stored.
 - Is the beamwidth error in dB meant as the ratio of the two beamwidths?
 - Are the three targets (10 %, 1.5 dB, 0.5 dB) the right ones?
+- How many nodes will there be, which antenna, which frequency band, and how far is the beam steered?
+- Do the nulls have to be measured, or are the antenna measures enough?
+- What is the measuring range of a node? With less than 40 dB the errors should be taken down to that range only.
 - Why the linear errors of the 4×4 array stop improving after 100 nodes is not examined. Our guess is the reading
   error of the nodes that is left after calibration; a run without measurement errors would show it.
