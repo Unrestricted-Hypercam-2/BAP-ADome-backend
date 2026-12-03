@@ -236,8 +236,9 @@ The other way round: we have 41 nodes, what can we measure with them?
 python scripts/advise.py --nodes 41 --freq-ghz 28
 ```
 
-The same when the nodes are spread down to another angle than 75 degrees, here the horizon. The count follows the
-surface the nodes cover; checked against our runs for 65 to 90 degrees.
+The advisor answers for nodes over the whole dome. With `--coverage` it answers for nodes spread only down to that
+angle from the top, read from the study down to 75 degrees and scaled with the surface the nodes cover; that rule is
+checked against our runs for 65 to 90 degrees.
 
 ```bash
 python scripts/advise.py --beamwidth 17 --coverage 90
@@ -247,7 +248,7 @@ The advisor also prints the command that writes the list of slots to fill for th
 check the list with `--positions` as below.
 
 ```bash
-python scripts/show_slots.py --nodes 94 --theta-max 75 --save-active config/active_94.csv
+python scripts/show_slots.py --nodes 154 --theta-max 117 --save-active config/active_154.csv
 ```
 
 What exactly a given set of filled slots measures: the advisor simulates the measurement on those positions (33 beam
