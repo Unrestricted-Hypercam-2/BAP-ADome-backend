@@ -22,6 +22,7 @@ p.add_argument("--note", default="", help="extra words for the title, e.g. 'no m
 p.add_argument("--edge", type=float, default=75, help="how far from the top the nodes go, degrees: drawn as a dashed circle")
 p.add_argument("--grid", type=float, help="step of the scan states in u and v when they lie on a square grid (sweep_nodes.py --steer-grid): drawn as tiles that touch")
 p.add_argument("--panels", nargs="+", default=["rms", "nmse", "peak_db", "point", "width", "sll"], help="the errors to draw, one map each; also weighted, width_db, lin, lin_w")
+p.add_argument("--title", help="a title of your own; with one map it is the only title, and the unit goes to the colour bar")
 p.add_argument("--save", default="docs/figures/scan_map_6x6.png")
 args = p.parse_args()
 
@@ -56,13 +57,15 @@ for ax, k in zip(axes.flat, args.panels):
         dots = ax.scatter(u, v, c=z, cmap=cmap, marker="s", s=(args.grid * 72 * ax.get_window_extent().width / fig.dpi / 2.1) ** 2 * 0.92, **lim)
     else:
         dots = ax.scatter(u, v, c=z, cmap=cmap, s=120, edgecolor="black", lw=0.3, **lim)
-    fig.colorbar(dots, ax=ax, shrink=0.85)
+    alone = bool(args.title) and len(args.panels) == 1  # one map under a title of its own: the label moves to the colour bar
+    fig.colorbar(dots, ax=ax, shrink=0.85, label=label.split("(")[-1].rstrip(")").capitalize() if alone and "(" in label else None)
     ax.plot(np.sin(np.radians(args.edge)) * np.cos(ring), np.sin(np.radians(args.edge)) * np.sin(ring), color="gray", ls="--", lw=0.9)
     ax.plot(np.cos(ring), np.sin(ring), color="black", lw=1.0)
     ax.set_aspect("equal"); ax.set_xlim(-1.05, 1.05); ax.set_ylim(-1.05, 1.05)
-    ax.set_xlabel("u0 = sin(theta0) cos(phi0)"); ax.set_ylabel("v0 = sin(theta0) sin(phi0)"); ax.set_title(label, fontsize=11)
+    ax.set_xlabel("u0 = sin(theta0) cos(phi0)"); ax.set_ylabel("v0 = sin(theta0) sin(phi0)"); ax.set_title(args.title if alone else label, fontsize=13 if alone else 11)
     worst = int(np.nanargmax(np.abs(z)))
     print(f"  {label:48} mean {np.nanmean(z):7.2f}   worst {z[worst]:7.2f} at theta0 {np.degrees(t0[worst]):.1f}, phi0 {np.degrees(p0[worst]):.1f}")
 note = f", {args.note}" if args.note else ""
-fig.suptitle(f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}{note}: error per scan state", fontsize=13)  # dashed circle: where the nodes end; black circle: the horizon
+if not (args.title and len(args.panels) == 1):
+    fig.suptitle(args.title or f"{NAME.get(args.type, args.type)}, {args.nodes} nodes, {args.method}{note}: error per scan state", fontsize=13)  # dashed circle: where the nodes end; black circle: the horizon
 fig.savefig(args.save, dpi=130); print(f"wrote {args.save}")
