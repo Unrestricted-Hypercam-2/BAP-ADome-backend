@@ -21,7 +21,7 @@ p.add_argument("--method", default="RBF")
 p.add_argument("--note", default="", help="extra words for the title, e.g. 'no measurement errors'")
 p.add_argument("--edge", type=float, default=75, help="how far from the top the nodes go, degrees: drawn as a dashed circle")
 p.add_argument("--grid", type=float, help="step of the scan states in u and v when they lie on a square grid (sweep_nodes.py --steer-grid): drawn as tiles that touch")
-p.add_argument("--panels", nargs="+", default=["rms", "nmse", "peak_db", "point", "width", "sll"], help="the errors to draw, one map each; also weighted, width_db")
+p.add_argument("--panels", nargs="+", default=["rms", "nmse", "peak_db", "point", "width", "sll"], help="the errors to draw, one map each; also weighted, width_db, lin")
 p.add_argument("--save", default="docs/figures/scan_map_6x6.png")
 args = p.parse_args()
 
@@ -30,7 +30,8 @@ NAME = {"array_4x4": "4 x 4 array", "array_5x5": "5 x 5 array", "array_6x6": "6 
 PANELS = {"rms": ("RMSE over the dome (dB)", "viridis", None), "nmse": ("Normalised MSE (dB)", "viridis", "data"),
           "peak_db": ("Peak power error (dB)", "RdBu_r", "centre"), "point": ("Beam direction error (degrees)", "viridis", None),
           "width": ("Beamwidth error (%)", "viridis", None), "sll": ("Sidelobe level error (dB)", "viridis", None),
-          "weighted": ("RMSE weighted by power (dB)", "viridis", None), "width_db": ("Beamwidth error (dB)", "viridis", None)}
+          "weighted": ("RMSE weighted by power (dB)", "viridis", None), "width_db": ("Beamwidth error (dB)", "viridis", None),
+          "lin": ("Linear RMSE (% of the peak)", "viridis", None)}  # from the column level, which holds it in dB relative to the peak
 rows = [r for r in csv.DictReader(open(args.table)) if r["type"] == args.type and r["method"] == args.method and r["calibrated"] == "1" and int(r["nodes"]) == args.nodes]
 if not rows:
     raise SystemExit(f"no rows for {args.type}, {args.nodes} nodes, {args.method} in {args.table}")
@@ -44,7 +45,7 @@ for ax in axes.flat[len(args.panels):]:
     ax.set_axis_off()
 for ax, k in zip(axes.flat, args.panels):
     label, cmap, span = PANELS[k]
-    z = np.array([float(r[f"{k}_mean"]) for r in rows])
+    z = 100 * 10 ** (np.array([float(r["level_mean"]) for r in rows]) / 10) if k == "lin" else np.array([float(r[f"{k}_mean"]) for r in rows])
     if not np.isfinite(z).any():
         ax.set_axis_off(); continue
     top = np.nanmax(np.abs(z))
