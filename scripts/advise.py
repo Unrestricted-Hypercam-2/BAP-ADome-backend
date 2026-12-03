@@ -1,12 +1,12 @@
 # The advisor on the command line: antenna size (or beamwidth) and the acceptable errors of the antenna measures in,
 # number of evenly spread nodes out. The calculation is backend/advisor.py; the same thing as a page is scripts/advise_page.py. E.g.
-#   python scripts/advise.py --size-cm 5 --freq-ghz 28            # on the new dome's real slots
+#   python scripts/advise.py --size-cm 5 --freq-ghz 28            # nodes over the whole new dome
 #   python scripts/advise.py --size-cm 5 --freq-ghz 28 --layout ideal   # on the ideal even layout instead
 #   python scripts/advise.py --aperture 4 --width 5 --pointing 5  # aperture in wavelengths, tighter targets
 #   python scripts/advise.py --beamwidth 22 --sidelobes 1 --method "Lobe+RBF"
 #   python scripts/advise.py --nodes 41 --freq-ghz 28             # the other way round: what can 41 nodes measure
 #   python scripts/advise.py --chart docs/figures/guideline_dome.png   # the whole guideline as one figure
-#   python scripts/advise.py --beamwidth 17 --coverage 90         # the nodes spread down to the horizon instead of 75 degrees
+#   python scripts/advise.py --beamwidth 17 --coverage 75         # the nodes only down to 75 degrees from the top
 #   python scripts/advise.py --beamwidth 26 --positions config/active_dome60.csv   # what exactly these filled slots measure
 import argparse
 import csv
@@ -16,7 +16,7 @@ import tempfile
 
 import numpy as np
 
-from backend.advisor import BEAM_DEG, CM_PER_GHZ, COVERAGE_DEG, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, coverage_factor, far_field_cm
+from backend.advisor import BEAM_DEG, CM_PER_GHZ, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, WHOLE_DOME_DEG, Advisor, beamwidth_from, coverage_factor, far_field_cm
 from backend.positions import load_positions
 
 p = argparse.ArgumentParser()
@@ -31,8 +31,8 @@ p.add_argument("--pointing", type=float, default=TARGETS["point"], help="accepta
 p.add_argument("--sidelobes", type=float, default=TARGETS["sll"], help="acceptable error of the sidelobe level, dB")
 p.add_argument("--method", default="RBF")
 p.add_argument("--chart", help="write the guideline figure (nodes needed against beamwidth, for the targets) to this file")
-p.add_argument("--layout", default="dome", choices=list(LAYOUTS), help="which study to read: the new dome's real slots, or the ideal even layout")
-p.add_argument("--coverage", type=float, help="how far from the top the nodes are spread, degrees, if not 75: the counts are scaled with the surface")
+p.add_argument("--layout", default="dome", choices=list(LAYOUTS), help="which study to read: the whole new dome, its top part down to 75 degrees, or the ideal even layout")
+p.add_argument("--coverage", type=float, help="how far from the top the nodes are spread, degrees; without it the whole dome. Read from the study down to 75 degrees and scaled with the surface")
 p.add_argument("--positions", help="CSV of the filled slots (pogo_id, theta_deg, phi_deg): simulate the measurement on exactly these positions instead of reading the study")
 p.add_argument("--draws", type=int, default=20, help="with --positions: random draws of the node errors per beam direction")
 p.add_argument("--curves", help="another output of scripts/sweep_nodes.py to read instead")
@@ -42,6 +42,8 @@ if not args.chart and not args.nodes and sum(v is not None for v in (args.beamwi
 if args.size_cm is not None and not args.freq_ghz:
     p.error("--size-cm needs --freq-ghz")
 
+if args.coverage and args.layout == "dome":  # a coverage angle is answered from the study with the nodes down to 75 degrees
+    args.layout = "dome75"
 adv = Advisor(args.curves or args.layout)
 if args.method not in adv.methods:
     raise SystemExit(f"no curves for method {args.method!r} in this study; it has {', '.join(adv.methods)}")
@@ -108,9 +110,9 @@ if args.coverage:  # another coverage than the study's 75 degrees: the same spac
     elif args.coverage > COVERAGE_TESTED[1]:
         print(f"  note: the surface rule is checked against runs for {COVERAGE_TESTED[0]:g} to {COVERAGE_TESTED[1]:g} degrees only")
 best = (s["nodes"] if s else None) or a["calibrated"]  # the array answer if there is one
-if best and args.layout == "dome":  # which slots to fill for that count: the evenly spread selection of scripts/show_slots.py
-    cover = args.coverage or COVERAGE_DEG
-    count = round(best * coverage_factor(cover))
+if best and args.layout in ("dome", "dome75"):  # which slots to fill for that count: the evenly spread selection of scripts/show_slots.py
+    cover = args.coverage or (WHOLE_DOME_DEG if args.layout == "dome" else 75)
+    count = round(best * coverage_factor(args.coverage)) if args.coverage else best
     print(f"  the slots to fill: python scripts/show_slots.py --nodes {count} --theta-max {cover:g} --save-active config/active_{count}.csv")
 if a["old_dome"]:
     print(f"  the previous dome's {OLD_DOME_NODES} nodes reach these targets for single beams wider than about {a['old_dome']:.0f} deg")
