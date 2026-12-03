@@ -647,6 +647,11 @@ def test_sweep_nodes_steering(tmp_path):
                           "--panels", "weighted", "width", "--save", str(tmp_path / "m2.png")], capture_output=True, text=True)   # only the maps asked for
     assert few.returncode == 0, few.stderr
     assert (tmp_path / "m2.png").exists() and few.stdout.count("worst") == 2 and "weighted by power" in few.stdout and "Peak power" not in few.stdout
+    lin = subprocess.run([sys.executable, "scripts/scan_map.py", "--table", str(tmp_path / "rbf_directions.csv"), "--type", "horn", "--nodes", "30",
+                          "--panels", "lin", "--save", str(tmp_path / "m3.png")], capture_output=True, text=True)   # the linear RMSE, as a percentage of the peak
+    assert lin.returncode == 0, lin.stderr
+    value = float(lin.stdout.split("mean")[1].split()[0])
+    assert "Linear RMSE (% of the peak)" in lin.stdout and 0 < value < 100
 
 
 # Without measurement errors only the spacing of the nodes is left: calibration has nothing to remove, so the
