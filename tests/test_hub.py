@@ -208,9 +208,10 @@ def test_advise_puts_the_array_answer_first():
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "17"], capture_output=True, text=True).stdout
     assert out.index("if the antenna has sidelobes: about") < out.index("single beam without sidelobes, read between") < out.index("calibrated  :")
     n = int(out.split("if the antenna has sidelobes: about ")[1].split(" ")[0])
-    assert f"python scripts/show_slots.py --nodes {n} --theta-max 75 --save-active config/active_{n}.csv" in out   # and where to put them
+    assert f"python scripts/show_slots.py --nodes {n} --theta-max 117 --save-active config/active_{n}.csv" in out   # and where to put them
     wide = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "17", "--coverage", "90"], capture_output=True, text=True).stdout
-    assert f"python scripts/show_slots.py --nodes {round(n * 1.349)} --theta-max 90 " in wide
+    top = int(wide.split("if the antenna has sidelobes: about ")[1].split(" ")[0])
+    assert f"python scripts/show_slots.py --nodes {round(top * 1.349)} --theta-max 90 " in wide
 
 
 # Nodes down to another angle than 75 degrees: the count follows the surface they cover, 2 pi (1 - cos angle), so
@@ -219,7 +220,9 @@ def test_advise_coverage():
     from backend.advisor import coverage_factor
     assert coverage_factor(75) == 1 and coverage_factor(90) == pytest.approx(1.349, abs=1e-3) and coverage_factor(60) == pytest.approx(0.675, abs=1e-3)
     count = lambda *extra: subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "17", *extra], capture_output=True, text=True).stdout
-    base = int(count().split("if the antenna has sidelobes: about ")[1].split(" ")[0])
+    whole = int(count().split("if the antenna has sidelobes: about ")[1].split(" ")[0])
+    base = int(count("--coverage", "75").split("if the antenna has sidelobes: about ")[1].split(" ")[0])   # with a coverage the study down to 75 degrees is read
+    assert base < whole and "whole dome" in count() and "75 degrees" in count("--coverage", "75")
     wide = count("--coverage", "90")
     assert f"down to 90 degrees: about {round(base * 1.349)} nodes" in wide and "WARNING" not in wide
     assert "WARNING" in count("--coverage", "60")
@@ -581,16 +584,20 @@ def test_sweep_placement(tmp_path):
     assert "nodes needed" in r.stdout  # per placement, the count from which the targets are met
 
 
-# The advisor answers for the new dome's real slots unless the ideal layout is asked for: the study on subgroup 1's
-# slot table, 20 to 400 nodes, with the same antennas as the ideal layout. The command line and the page say which layout
+# The advisor answers for the whole new dome unless another layout is asked for: the study on all of subgroup 1's
+# slots, 20 to 747 nodes, with the same antennas as the ideal layout. The study with the nodes down to 75 degrees is
+# the layout dome75, and needs fewer nodes for the same antenna. The command line and the page say which layout
 def test_advisor_layouts():
     sys.path.insert(0, "scripts")
     import advise_page
     from backend.advisor import Advisor
     dome, ideal = Advisor(), Advisor("ideal")
-    assert dome.nodes[0] == 20 and dome.nodes[-1] == 400 and ideal.nodes[0] == 10
+    top = Advisor("dome75")
+    assert dome.nodes[0] == 20 and dome.nodes[-1] == 747 and top.nodes[-1] == 400 and ideal.nodes[0] == 10
+    assert "whole dome" in dome.place and "75 degrees" in top.place
+    assert top.needed("RBF", True, 17.0, sidelobes=True) < dome.needed("RBF", True, 17.0, sidelobes=True)  # the same antenna needs more nodes over the whole dome
     assert dome.arrays == ideal.arrays and dome.types == ideal.types
-    assert 25 <= dome.needed("RBF", True, 26.0, sidelobes=True) <= 60   # the 4 x 4 array on the real slots
+    assert 36 <= dome.needed("RBF", True, 26.0, sidelobes=True) <= 60   # the 4 x 4 array over the whole dome: 36 nodes miss, 60 are enough
     assert dome.needed("RBF", True, 26.0, sidelobes=True) < dome.needed("RBF", True, 20.0, sidelobes=True)  # a narrower beam needs more
     out = subprocess.run([sys.executable, "scripts/advise.py", "--beamwidth", "26"], capture_output=True, text=True).stdout
     assert "new dome's slots" in out and "if the antenna has sidelobes: about" in out
