@@ -101,7 +101,8 @@ The advisor reads one of two studies, chosen with `--layout` on the command line
 
 | Layout | Study | Covers |
 |---|---|---|
-| `dome`, the default | Nodes on subgroup 1's real slots, spread evenly down to 75° (`docs/figures/dome/sweep_to_75.csv`) | 20 to 400 nodes; twelve antennas from a dish to a patch; 264 cases per point |
+| `dome`, the default | Nodes on all of subgroup 1's slots, spread evenly over the whole dome, down to 117° (`docs/figures/dome/sweep_to_117.csv`) | 20 to 747 nodes; the same antennas; 264 cases per point |
+| `dome75`, also read with `--coverage` | Nodes on subgroup 1's real slots, spread evenly down to 75° (`docs/figures/dome/sweep_to_75.csv`) | 20 to 400 nodes; twelve antennas from a dish to a patch; 264 cases per point |
 | `ideal` | Nodes on an ideal even layout down to 75° (`docs/figures/nodes_sweep.csv`) | 10 to 400 nodes; the same antennas; 12 cases per point |
 
 The tables and figures further down this page are from the ideal layout. The guideline on the real slots, drawn by
