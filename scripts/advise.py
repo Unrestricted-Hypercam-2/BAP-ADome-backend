@@ -16,12 +16,12 @@ import tempfile
 
 import numpy as np
 
-from backend.advisor import CM_PER_GHZ, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, coverage_factor, far_field_cm
+from backend.advisor import BEAM_DEG, CM_PER_GHZ, COVERAGE_TESTED, DOME_DISTANCE_CM, LAYOUTS, OLD_DOME_NODES, TARGETS, Advisor, beamwidth_from, coverage_factor, far_field_cm
 from backend.positions import load_positions
 
 p = argparse.ArgumentParser()
 p.add_argument("--beamwidth", type=float, help="half-power beamwidth of the antenna under test, degrees")
-p.add_argument("--aperture", type=float, help="aperture size in wavelengths, used as 60 / aperture degrees of beamwidth")
+p.add_argument("--aperture", type=float, help="aperture size in wavelengths, used as 50.8 / aperture degrees of beamwidth")
 p.add_argument("--size-cm", type=float, help="aperture size in centimetres, needs --freq-ghz")
 p.add_argument("--freq-ghz", type=float, help="measurement frequency, GHz")
 p.add_argument("--distance-cm", type=float, default=DOME_DISTANCE_CM, help="distance from the antenna to the nodes, for the far-field check; default the new dome's 77 cm")
@@ -56,8 +56,8 @@ if args.nodes:
     print(f"{args.nodes} nodes {adv.place}, targets: {goal}; method {args.method}")
     for label, cal in (("calibrated  ", True), ("uncalibrated", False)):
         h, s = adv.narrowest(args.method, cal, args.nodes, targets), adv.narrowest(args.method, cal, args.nodes, targets, sidelobes=True)
-        size = f", an antenna up to {60.0 / h * CM_PER_GHZ / args.freq_ghz:.1f} cm at {args.freq_ghz:g} GHz" if h and args.freq_ghz else ""
-        print(f"  {label}: " + (f"single beams down to about {h:.0f} deg wide ({60.0 / h:.1f} wavelengths across{size})" if h else "targets not reached for any single beam in the study")
+        size = f", an antenna up to {BEAM_DEG / h * CM_PER_GHZ / args.freq_ghz:.1f} cm at {args.freq_ghz:g} GHz" if h and args.freq_ghz else ""
+        print(f"  {label}: " + (f"single beams down to about {h:.0f} deg wide ({BEAM_DEG / h:.1f} wavelengths across{size})" if h else "targets not reached for any single beam in the study")
               + "; " + (f"arrays with sidelobes down to about {s:.0f} deg" if s else f"arrays with sidelobes: none of the study, the widest ({adv.width[adv.arrays[-1]]:.0f} deg) needs "
                         + (f"about {wide}" if (wide := adv.needed(args.method, cal, adv.width[adv.arrays[-1]], targets, True)) else f"more than {adv.nodes[-1]}") + " nodes"))
     raise SystemExit
@@ -87,17 +87,17 @@ if args.positions:  # the given layout itself, simulated for the array of the st
     raise SystemExit
 
 a, w = adv.advise(hpbw, targets, args.method), adv.width
-size = "" if args.beamwidth else f"aperture {60.0 / hpbw:.1f} wavelengths, "
+size = "" if args.beamwidth else f"aperture {BEAM_DEG / hpbw:.1f} wavelengths, "
 print(f"antenna: {size}beamwidth {hpbw:.0f} deg; method {args.method}\ntargets: {goal}")
-print(f"reference types: {a['lo']} ({w[a['lo']]:.0f} deg)" + (f" and {a['hi']} ({w[a['hi']]:.0f} deg)" if a["hi"] != a["lo"] else ""))
-for label, n in (("calibrated  ", a["calibrated"]), ("uncalibrated", a["uncalibrated"])):
-    print(f"  {label}: " + (f"use {'more than' if a['lower_bound'] else 'about'} {n} nodes" if n else f"not reached with up to {a['max_nodes']} nodes"))
-if a["errors"]:
-    print(f"  at that count: beamwidth off by about {a['errors']['width']:.0f} %, beam direction by about {a['errors']['point'] * hpbw / 100:.1f} deg")
 s = a["sidelobes"]
-if s:
+if s:  # first: the arrays of the study lie close together in beamwidth, so this answer is the better founded one
     print("  if the antenna has sidelobes: " + (f"{'more than' if s['lower_bound'] else 'about'} {s['nodes']} nodes, sidelobe level then off by about {s['errors']['sll']:.1f} dB"
                                                 if s["nodes"] else f"not reached with up to {a['max_nodes']} nodes"))
+print(f"  single beam without sidelobes, read between the reference types {a['lo']} ({w[a['lo']]:.0f} deg)" + (f" and {a['hi']} ({w[a['hi']]:.0f} deg)" if a["hi"] != a["lo"] else "") + ":")
+for label, n in (("calibrated  ", a["calibrated"]), ("uncalibrated", a["uncalibrated"])):
+    print(f"    {label}: " + (f"use {'more than' if a['lower_bound'] else 'about'} {n} nodes" if n else f"not reached with up to {a['max_nodes']} nodes"))
+if a["errors"]:
+    print(f"    at that count: beamwidth off by about {a['errors']['width']:.0f} %, beam direction by about {a['errors']['point'] * hpbw / 100:.1f} deg")
 if args.coverage:  # another coverage than the study's 75 degrees: the same spacing over a larger or smaller surface
     f = coverage_factor(args.coverage)
     for label, n in (("single beam", a["calibrated"]), ("with sidelobes", s["nodes"] if s else None)):
