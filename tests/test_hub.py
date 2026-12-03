@@ -97,6 +97,15 @@ def test_show_slots(tmp_path):
 
 # The integrated error: an error map for one steered beam, and the RMS error over the pattern against the steering angle,
 # for the old cubic and RBF, with the number of cases behind every point
+# The error map also works with the nodes over the whole dome: a node too low for the reference antenna has no
+# correction of its own and takes the common one, as in the node study
+def test_integrated_error_on_the_whole_dome(tmp_path):
+    r = subprocess.run([sys.executable, "scripts/integrated_error.py", "--type", "array_4x4", "--nodes", "60", "--theta-max", "117", "--map", "36.9", "45", "--only-map",
+                        "--out", str(tmp_path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "error map" in r.stdout and any(tmp_path.glob("*.png"))
+
+
 def test_integrated_error(tmp_path):
     r = subprocess.run([sys.executable, "scripts/integrated_error.py", "--nodes", "30", "--steer", "0", "30", "--around", "2", "--seeds", "1", "--turn", "--out", str(tmp_path)],
                        capture_output=True, text=True)
