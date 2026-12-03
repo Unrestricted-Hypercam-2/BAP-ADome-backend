@@ -11,10 +11,13 @@ from backend.metrics import beamwidth_deg, hemisphere_grid
 from backend.plot import SHOWN
 from backend.synthetic import ANTENNAS, SIDELOBES, UNEVEN
 
-# The two studies the advisor can read: per layout the curves, its name, and the words for where the nodes sit.
-# dome = subgroup 1's real slots (20 to 400 nodes, 264 cases per point); ideal = an even test layout (10 to 400 nodes, 12 cases per point)
-LAYOUTS = {"dome": ("docs/figures/dome/sweep_to_75.csv", "New dome, real slots", "on the new dome's slots, spread evenly down to 75 degrees from the top"),
+# The studies the advisor can read: per layout the curves, its name, and the words for where the nodes sit.
+# dome = all of subgroup 1's slots, down to 117 degrees (20 to 747 nodes); dome75 = the same slots down to 75 degrees
+# (20 to 400 nodes); both 264 cases per point. ideal = an even test layout (10 to 400 nodes, 12 cases per point)
+LAYOUTS = {"dome": ("docs/figures/dome/sweep_to_117.csv", "New dome, all slots", "on the new dome's slots, spread evenly over the whole dome, down to 117 degrees from the top"),
+           "dome75": ("docs/figures/dome/sweep_to_75.csv", "New dome, top part", "on the new dome's slots, spread evenly down to 75 degrees from the top"),
            "ideal": ("docs/figures/nodes_sweep.csv", "Ideal even layout", "on an ideal even layout, spread evenly down to 75 degrees from the top")}
+WHOLE_DOME_DEG = 117.0  # how far from the top the slots go
 CM_PER_GHZ = 29.9792458  # wavelength in cm = this / frequency in GHz
 TARGETS = {"width": 10.0, "point": 10.0, "sll": 2.0}  # acceptable errors: beamwidth in %, beam direction in % of the beamwidth, sidelobe level in dB
 COLUMN = {"width": "width_mean", "point": "point_rel_mean", "sll": "sll_mean"}  # where the study's CSV keeps each of them
@@ -22,7 +25,7 @@ OLD_DOME_NODES = 41  # the previous dome (Musters et al., ARFTG 2021)
 DOME_DISTANCE_CM = 77.0  # the new dome: its slots are 76 to 78 cm from the centre
 
 
-COVERAGE_DEG = 75.0  # both studies spread the nodes down to this angle from the top
+COVERAGE_DEG = 75.0  # the study dome75 spreads the nodes down to this angle from the top; --coverage scales from it
 COVERAGE_TESTED = (65.0, 90.0)  # the angles between which the runs of docs/figures/dome/coverage confirm coverage_factor
 
 
