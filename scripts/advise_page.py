@@ -12,7 +12,7 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from urllib.parse import parse_qs, urlparse
 
-from backend.advisor import CM_PER_GHZ, LAYOUTS, Advisor, beamwidth_from, far_field_cm
+from backend.advisor import BEAM_DEG, CM_PER_GHZ, LAYOUTS, Advisor, beamwidth_from, far_field_cm
 
 DEFAULTS = {"kind": "array", "size_cm": "3", "freq_ghz": "28", "width": "10", "point": "10", "sll": "2", "distance_cm": "77", "method": "RBF", "layout": "dome"}
 LIMITS = {"size_cm": (0.01, 1000, "Antenna size"), "freq_ghz": (0.1, 300, "Frequency"), "width": (1, 100, "Beamwidth error"),
@@ -135,14 +135,14 @@ def render(q, advs):
             notes.append(f"This beam is wider than any {family} in the study; the answer is that of the widest one.")
         png = io.BytesIO()
         adv.chart(png, method, targets, mark=(hpbw, n), sidelobes=array)
-        result = (f'<div class="answer" role="status">For {"an array with sidelobes" if array else "a single beam"}, {hpbw:.0f} degrees wide ({60.0 / hpbw:.1f} wavelengths across), use<br>{head}'
+        result = (f'<div class="answer" role="status">For {"an array with sidelobes" if array else "a single beam"}, {hpbw:.0f} degrees wide ({BEAM_DEG / hpbw:.1f} wavelengths across), use<br>{head}'
                   f'<br><span class="muted">{html.escape(adv.place, quote=False)}, with calibration, reconstructed with {html.escape(method)}. Targets: beamwidth within {targets["width"]:g} %, '
                   f'beam direction within {targets["point"]:g} % of the beamwidth' + (f', sidelobe level within {targets["sll"]:g} dB' if array else "") + f'.</span></div>{tiles}<ul>'
                   + "".join(f"<li>{x}</li>" for x in notes) + "</ul>"
                   f'<img alt="Chart of nodes needed against antenna beamwidth, for a single beam and for an array with sidelobes, with this antenna marked on the line of its kind" '
                   f'src="data:image/png;base64,{base64.b64encode(png.getvalue()).decode()}">'
                   f'<p class="muted">From the sampling study on antennas computed in MATLAB, measured in simulation: nodes {html.escape(adv.place, quote=False)}, {adv.nodes[0]} to {adv.nodes[-1]} nodes, '
-                  '2 dB gain error per node before calibration. Beamwidth is taken as 60 degrees divided by the antenna size in wavelengths.</p>')
+                  '2 dB gain error per node before calibration. Beamwidth is taken as 50.8 degrees divided by the antenna size in wavelengths, the value for a uniformly fed antenna.</p>')
     return PAGE.format(options=options, layouts=layouts, result=result, array_checked=" checked" if array else "", single_checked="" if array else " checked", **{k: html.escape(str(q[k])) for k in ("size_cm", "freq_ghz", "width", "point", "sll", "distance_cm")})
 
 
