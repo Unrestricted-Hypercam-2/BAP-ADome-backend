@@ -243,6 +243,13 @@ surface the nodes cover; checked against our runs for 65 to 90 degrees.
 python scripts/advise.py --beamwidth 17 --coverage 90
 ```
 
+The advisor also prints the command that writes the list of slots to fill for the number it advises. Run that, then
+check the list with `--positions` as below.
+
+```bash
+python scripts/show_slots.py --nodes 94 --theta-max 75 --save-active config/active_94.csv
+```
+
 What exactly a given set of filled slots measures: the advisor simulates the measurement on those positions (33 beam
 directions, 20 draws of the node errors) for the array of the study nearest in beamwidth. About ten seconds.
 
