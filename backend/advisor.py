@@ -32,11 +32,16 @@ def coverage_factor(deg):
     return (1 - np.cos(np.radians(deg))) / (1 - np.cos(np.radians(COVERAGE_DEG)))
 
 
-# Beamwidth in degrees from the aperture: about 60 degrees x wavelength / aperture, the textbook rule for a uniform aperture
+BEAM_DEG = 50.8  # half-power beamwidth x size in wavelengths, for a uniformly fed aperture: 0.886 rad from (sin x / x)^2 = 1/2 at x = 1.3916
+
+
+# Beamwidth in degrees from the aperture, 50.8 degrees x wavelength / aperture: exact for a long uniformly fed row,
+# within 4 % for 4 elements. An aperture fed weaker towards its edge (most horns and dishes) has a wider beam, so for
+# those this is on the safe side: it asks for more nodes, not fewer
 def beamwidth_from(aperture=None, size_cm=None, freq_ghz=None):
     if aperture is None:
         aperture = size_cm * freq_ghz / CM_PER_GHZ
-    return 60.0 / aperture
+    return BEAM_DEG / aperture
 
 
 # Distance in cm beyond which an antenna of this size is in its far field, the usual 2 D^2 / wavelength rule
@@ -156,7 +161,7 @@ class Advisor:
             ax.plot(mark[0], mark[1], "o", color="#0c2340", mec="white", mew=1.5, ms=11, label="your antenna", zorder=5)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_yticks(nodes); ax.set_yticklabels(nodes); ax.minorticks_off()
         ticks = [8, 10, 15, 20, 30, 45, 60]; ax.set_xticks(ticks); ax.set_xticklabels(ticks)
-        top = ax.secondary_xaxis("top", functions=(lambda h: 60.0 / np.maximum(h, 1e-9), lambda a: 60.0 / np.maximum(a, 1e-9)))
+        top = ax.secondary_xaxis("top", functions=(lambda h: BEAM_DEG / np.maximum(h, 1e-9), lambda a: BEAM_DEG / np.maximum(a, 1e-9)))
         top.set_xticks([7, 5, 4, 3, 2, 1.5, 1]); top.set_xticklabels([7, 5, 4, 3, 2, 1.5, 1]); top.set_xlabel("Antenna aperture (wavelengths)"); top.minorticks_off()
         ax.set_xlabel("Half-power beamwidth of the antenna (degrees)"); ax.set_ylabel(f"Evenly spread nodes needed ({nodes[0]} is the fewest tested)")
         ax.grid(alpha=0.25)
