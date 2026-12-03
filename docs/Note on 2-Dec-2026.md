@@ -284,6 +284,29 @@ In nodes, down to 75° (surface 4.66 sr divided by the square of the spacing in 
   finds 15 to 20 sensors over 180° enough for a 5×5 array.
 - The formula of the whole-pattern row is taken from the thesis as it cites it; it is not yet checked in Balanis.
 
+## 8. What limits the 4×4 array beyond 100 nodes
+
+**Question.** For the 4×4 array the linear errors and the beamwidth error stop improving after 100 nodes. Why?
+
+**How to read it.** The same run twice: with the measurement errors (2 dB gain per node, 0.5 dB per channel, 0.3 dB
+noise, with calibration) and with none. 33 beam directions × 100 draws.
+
+| Nodes | With errors: linear RMSE weighted by power / beamwidth error | Without errors |
+|---|---|---|
+| 60 | 6.1 % / 7 % | 5.4 % / 7 % |
+| 100 | 4.2 % / 4 % | 2.5 % / 2 % |
+| 200 | 4.2 % / 4 % | 1.1 % / 1 % |
+| 442 | 4.8 % / 5 % | 0.3 % / 0.2 % |
+
+**Conclusion.** Without measurement errors the reconstruction keeps improving with more nodes. With them it stops
+at about 4 %. So up to about 100 nodes the spacing of the nodes limits the 4×4 array; beyond that, the reading
+error that is left after calibration does. More nodes then no longer help.
+
+```bash
+python scripts/sweep_nodes.py --set rbf --types array_4x4 --nodes 60 100 200 442 --seeds 100 --turn --node-db 0 --channel-db 0 --noise 0 \
+    --positions config/slots_dome.csv --theta-max 75 --score-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/clean
+```
+
 ## Open questions
 
 - Is the weight meant as power on the dB error (our main number) or on the linear error? Both are stored.
@@ -292,5 +315,3 @@ In nodes, down to 75° (surface 4.66 sr divided by the square of the spacing in 
 - How many nodes will there be, which antenna, which frequency band, and how far is the beam steered?
 - Do the nulls have to be measured, or are the antenna measures enough?
 - What is the measuring range of a node? With less than 40 dB the errors should be taken down to that range only.
-- Why the linear errors of the 4×4 array stop improving after 100 nodes is not examined. Our guess is the reading
-  error of the nodes that is left after calibration; a run without measurement errors would show it.
