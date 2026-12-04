@@ -59,12 +59,20 @@ A dict per frame, `{location_id: {"pogo_ID", "node_ID", "antenna_1_avg", "antenn
 set, converts counts to dBm (placeholder constants in `backend/synthetic.py` until subgroup 2 supplies the real curve),
 subtracts the per-node calibration offsets of the session, and reconstructs the pattern.
 
-## Agreed but not implemented
+## Agreed, partly implemented
 
-- **Position from the panel.** Panels store their xyz and pass it to the node over UART (meeting 28 Oct). Proposed:
-  three extra pairs in the reply, `x:<m>, y:<m>, z:<m>` in the dome frame (z up, any length unit). The backend
-  already uses them when a reading carries all three and falls back to the slot table otherwise (`locate` in
-  `backend/positions.py`); the hub parser does not read them yet. Field names to be confirmed before that is added.
+- **Position from the panel.** Each panel keeps the position of its slots in an EEPROM and the node reads it (told by
+  Tytus on 4 Dec 2026). Assumed until subgroup 2 confirms: three extra pairs at the end of the reply,
+  `x:<mm>, y:<mm>, z:<mm>`, in the frame of subgroup 1's CAD file (y up, origin at the centre of the sphere). Only the
+  direction is used, so the unit does not matter. Implemented on our side:
+  - the hub parser reads the three when all are present (`scripts/mqtt_measure.py`); with one missing they are ignored;
+  - the backend uses them for the node's angle and falls back to the slot table for a reply without them (`locate` in
+    `backend/positions.py`); a reply with neither is listed as `unknown`;
+  - a reported position more than 3 degrees from every slot of the table is kept, listed as `off_slot`, and the hub
+    prints a warning. 3 degrees is our own choice, about half the 5.9 degrees between neighbouring slots;
+  - the fake nodes send their position with `--xyz`.
+  Proposed, not agreed: a node that cannot read the EEPROM sends its reply without x, y, z, never zeros or an old position.
+  Not changed: the topic of a reply is still the integer location ID.
 - **Node orientation** via the three signal pins: nice to have, no field reserved yet.
 
 ## Open questions for subgroup 2
