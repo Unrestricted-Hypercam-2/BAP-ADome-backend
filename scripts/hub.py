@@ -61,6 +61,8 @@ def handle_frame(data, frame_id, positions, active, storage, session):
         return None
     out = process_frame(data, positions, active, storage, session, frame_id)
     print(f"frame {frame_id}: {len(out['received'])}/{len(active)} nodes, missing {out['missing']}, unexpected {out['unexpected']}")
+    if out["off_slot"]:
+        print(f"warning: nodes {out['off_slot']} report a position that is not near any slot of the position table")
     return out
 
 
