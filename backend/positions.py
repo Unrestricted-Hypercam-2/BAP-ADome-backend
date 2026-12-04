@@ -1,7 +1,11 @@
 # Node-to-position mapping: slot table from CSV, active slot set, and sorting a frame into received / missing / unexpected.
 import csv
 
-from backend.geom import cart2sph
+import numpy as np
+
+from backend.geom import angular_distance, cart2sph
+
+SLOT_TOLERANCE_DEG = 3.0  # our own choice: about half the 5.9 degrees between neighbouring slots of the new dome
 
 
 # Read the position table (pogo_id, theta_deg, phi_deg) into {pogo_id: (theta, phi)}
@@ -39,17 +43,24 @@ def check_frame(measurement_data, active):
     return received, missing, unexpected
 
 
-# Add theta/phi to every reading: from the reading's own x, y, z when the node reports them (panel position over
-# UART, see docs/interface.md), otherwise from the slot table; pogo IDs with neither are returned separately
+# Add theta/phi to every reading: from the reading's own x, y, z when the node reports them, otherwise from the slot
+# table; pogo IDs with neither are returned separately. The x, y, z are taken to be in subgroup 1's CAD frame (y up,
+# origin at the centre of the sphere; an assumption until subgroup 2 confirms it), turned to ours as in import_slots.py.
+# A reported position further than SLOT_TOLERANCE_DEG from every slot of the table is kept and marked with off_slot_deg
 def locate(measurement_data, positions):
     located, unknown = [], []
+    slots = np.array(list(positions.values())).reshape(-1, 2)
     for pogo_id, reading in measurement_data.items():
+        extra = {}
         if all(k in reading for k in ("x", "y", "z")):
-            theta, phi = cart2sph(float(reading["x"]), float(reading["y"]), float(reading["z"]))
+            theta, phi = cart2sph(float(reading["x"]), -float(reading["z"]), float(reading["y"]))
+            nearest = float(angular_distance(theta, phi, slots[:, 0], slots[:, 1]).min()) if len(slots) else 0.0
+            if nearest > SLOT_TOLERANCE_DEG:
+                extra = {"off_slot_deg": nearest}
         elif pogo_id in positions:
             theta, phi = positions[pogo_id]
         else:
             unknown.append(pogo_id)  # report it instead of silently dropping it
             continue
-        located.append({**reading, "theta_deg": float(theta), "phi_deg": float(phi)})  # copy reading + add angles
+        located.append({**reading, "theta_deg": float(theta), "phi_deg": float(phi), **extra})  # copy reading + add angles
     return located, unknown
