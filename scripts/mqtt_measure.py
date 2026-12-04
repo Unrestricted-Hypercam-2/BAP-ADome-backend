@@ -28,18 +28,19 @@ def connect_mqtt(broker, port, client_id):
 
 
 def prepare_measurement(client, samples, timestamp):
-	# Prototype start signal, sends a message with the relevant topic to prime all nodes to activate
+	# Start signal, sends a message with the relevant topic to prime all nodes to activate
 	msg_count = 1
+	print("Preparing measurement:")
 	while True:
 		msg = "T: " + str(timestamp) + ", S: " + str(samples)
 		result = client.publish('P', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent '{timestamp}' to topic 'prepare_measurement'")
+			print(f"Sent `{msg}` into network with topic `P`")
 			break
 		else:
-			print(f"Failed to send message to topic 'prepare_measurement'")
+			print(f"Failed to send message to topic `P`")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
@@ -48,18 +49,19 @@ def prepare_measurement(client, samples, timestamp):
 
 
 def start_measurement(client, topic):
-	# Prototype start signal, sends a message with the relevant topic to get all nodes to activate
+	# Start signal, sends a message with the relevant topic to get all nodes to activate
 	msg_count = 1
+	print("Starting measurement:")
 	while True:
 		msg = '1'
 		result = client.publish(f'S_{topic}', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent 1 to topic 'S_{topic}'")
+			print(f"Sent start signal `S_{topic}` to node with location ID `{topic}`, awaiting responses.")
 			break
 		else:
-			print(f"Failed to send message to topic 'S_{topic}'")
+			print(f"Failed to send message to topic `S_{topic}`")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
@@ -70,7 +72,7 @@ def start_measurement(client, topic):
 def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset, messages_received_event):
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
-		print(f"Received '{data}' from node with location ID '{msg.topic}'")
+		print(f"Received `{data}` from node with location ID `{msg.topic}`")
 
 		# split the data into useful values, see the names in the 'dataset' dict for info on what these are.
 		# a malformed reply is reported and dropped; an exception here would kill paho's network thread and the whole frame
