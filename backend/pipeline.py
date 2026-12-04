@@ -32,7 +32,8 @@ def reconstruct_frame(measurement_data, positions, active, method=rbf, offsets=N
     pattern = method(theta, phi, values, grid_theta, grid_phi) if len(located) >= 4 else None  # RBF needs 4 points in 3D
     return {"pattern": pattern, "theta": grid_theta, "phi": grid_phi,
             "point_theta": theta, "point_phi": phi, "values_db": values,
-            "received": received, "missing": missing, "unexpected": unexpected, "unknown": unknown}
+            "received": received, "missing": missing, "unexpected": unexpected, "unknown": unknown,
+            "off_slot": [r["pogo_ID"] for r in located if "off_slot_deg" in r]}  # reported a position that is not near any slot
 
 
 # Mean of several frames of one measurement: averaged counts per node over the frames it answered (the log detector is
