@@ -26,7 +26,7 @@ def test_process_frame(positions, tmp_path):
     session = store.new_session(positions, active)
     out = process_frame(data, positions, active, store, session, frame_id=1)
     assert out["missing"] == [3, 17]
-    assert out["unexpected"] == [] and out["unknown"] == []
+    assert out["unexpected"] == [] and out["unknown"] == [] and out["off_slot"] == []
     assert len(out["received"]) == 34
     assert store.load_frame(session, 1) == data
     assert out["pattern"].shape == out["theta"].shape
