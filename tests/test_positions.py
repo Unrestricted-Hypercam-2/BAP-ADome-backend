@@ -75,12 +75,14 @@ def test_load_active_rejects_unknown_slot(tmp_path):
         load_active(path, positions={1: (0.0, 0.0)})
 
 
-# A reading that carries x, y, z places itself, even for an id the slot table does not know; the table is the fallback
+# A reading that carries x, y, z (subgroup 1's CAD frame: y up, mm) places itself, even for an id the slot table does
+# not know; the table is the fallback; a reported position more than 3 degrees from every known slot is marked
 def test_locate_prefers_reported_position():
     from backend.positions import locate
-    positions = {1: (58.55, 272.87)}
-    up = {"pogo_ID": 99, "antenna_1_avg": 1, "antenna_2_avg": 1, "x": 0.0, "y": 0.0, "z": 0.3}
-    tilted = {"pogo_ID": 1, "antenna_1_avg": 1, "antenna_2_avg": 1, "x": 0.5, "y": 0.5, "z": 0.7071}
+    positions = {1: (45.0, 45.0)}
+    up = {"pogo_ID": 99, "antenna_1_avg": 1, "antenna_2_avg": 1, "x": 0.0, "y": 770.0, "z": 0.0}
+    tilted = {"pogo_ID": 1, "antenna_1_avg": 1, "antenna_2_avg": 1, "x": 385.0, "y": 544.47, "z": -385.0}
     located, unknown = locate({99: up, 1: tilted, 7: {"pogo_ID": 7, "antenna_1_avg": 1, "antenna_2_avg": 1}}, positions)
     assert unknown == [7]
     assert located[0]["theta_deg"] == 0 and located[1]["theta_deg"] == pytest.approx(45, abs=0.01) and located[1]["phi_deg"] == pytest.approx(45)
+    assert located[0]["off_slot_deg"] == pytest.approx(45, abs=0.01) and "off_slot_deg" not in located[1]
