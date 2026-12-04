@@ -77,16 +77,17 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 		try:
 			topic = int(msg.topic)  # retrieve the specific node's location_ID
 			contents = [content.replace('"', '').strip().split(":") for content in data.split(',')]
-			if len(contents) == 4:  # a node may leave out the two max deviations: they count as 0
-				contents += [["D1", 0], ["D2", 0]]
+			named = {c[0]: c[1] for c in contents[4:]}  # after the four fixed fields: D1, D2 and x, y, z, each optional
 			reading = {
 				"pogo_ID": topic,
 				"node_ID": int(contents[1][1]),
 				"antenna_1_avg": float(contents[2][1]),
 				"antenna_2_avg": float(contents[3][1]),
-				"antenna_1_max_dev": float(contents[4][1]),
-				"antenna_2_max_dev": float(contents[5][1])
+				"antenna_1_max_dev": float(named.get("D1", 0)),  # a node may leave out the two max deviations: they count as 0
+				"antenna_2_max_dev": float(named.get("D2", 0))
 			}
+			if all(k in named for k in "xyz"):  # the node's own position, read from the panel; all three or none
+				reading.update({k: float(named[k]) for k in "xyz"})
 			stamp = int(contents[0][1])
 		except (ValueError, IndexError) as e:
 			print(f"Ignored malformed reply on '{msg.topic}': {e}")
