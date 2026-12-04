@@ -11,6 +11,7 @@ import time
 
 from paho.mqtt import client as mqtt_client
 
+from backend.geom import sph2cart
 from backend.synthetic import beam_db, synthetic_frame
 from backend.positions import load_active, load_positions
 
@@ -18,6 +19,8 @@ from backend.positions import load_active, load_positions
 server = 'localhost'  # specify the hub device name
 POSITIONS = load_positions("config/slots_old36.csv")
 BEAM = (30.0, 45.0, 20.0)  # theta0, phi0, n of the cos^n beam every fake node measures; --beam overrides
+XYZ = False  # --xyz: also send the node's position as x, y, z in subgroup 1's CAD frame (y up, mm), as a node reading its panel would
+RADIUS_MM = 770  # the slots lie at 762 to 782 mm from the centre; only the direction is used
 #username = ''
 #password = ''
 
@@ -45,7 +48,11 @@ def message(ID, timestamp):
 	pattern = lambda t, p: beam_db(t, p, *BEAM)
 	r = synthetic_frame(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
 	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_max_dev"], r["antenna_2_max_dev"]) if r else (0, 0, 0, 0)
-	return f"T:{timestamp}, N:{ID+1000}, A1:{a1}, A2:{a2}, D1:{d1}, D2:{d2}"
+	reply = f"T:{timestamp}, N:{ID+1000}, A1:{a1}, A2:{a2}, D1:{d1}, D2:{d2}"
+	if XYZ and ID in POSITIONS:
+		x, y, z = (float(RADIUS_MM * c) for c in sph2cart(*POSITIONS[ID]))  # our frame, z up
+		reply += f", x:{x:.1f}, y:{z:.1f}, z:{-y:.1f}"  # to the CAD frame: its y is up, its z is our -y
+	return reply
 
 
 def publish(client, timestamp, n_samples, ID):
@@ -93,14 +100,16 @@ def run(ID, broker=server):
 
 # Read the command line: sets the slot table and the beam, returns the location IDs of the fake nodes
 def setup(argv=None):
-	global POSITIONS, BEAM
+	global POSITIONS, BEAM, XYZ
 	p = argparse.ArgumentParser()
 	p.add_argument("ids", type=int, nargs="*", help="location IDs of the fake nodes, one thread each")
 	p.add_argument("--broker", default=server)
 	p.add_argument("--beam", type=float, nargs=3, metavar=("THETA0", "PHI0", "N"), help="cos^n beam the nodes see")
 	p.add_argument("--positions", help="slot table CSV, the same one the hub gets; the old dome's 36 positions by default")
 	p.add_argument("--active", help="CSV of pogo IDs to run as fake nodes, instead of typing the IDs")
+	p.add_argument("--xyz", action="store_true", help="also send each node's x, y, z (CAD frame, y up, mm)")
 	args = p.parse_args(argv)
+	XYZ = args.xyz
 	if args.positions:
 		POSITIONS = load_positions(args.positions)
 	if args.beam:
