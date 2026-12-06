@@ -1,7 +1,7 @@
 # Step 6: the dome's own slots against three ways of placing the nodes freely (Fibonacci, spiral, igloo), and how many
 # nodes a denser dome would need for the antennas that 747 slots are too few for. From the three files of step 4.
 #   python -m analysis.step6_schemes
-# Writes to analysis/figures: schemes.png, table_schemes.md, table_denser.md
+# Writes to analysis/figures: schemes.png, table_schemes.md, table_denser.md, table_old_new.md
 import csv
 from pathlib import Path
 
@@ -76,3 +76,13 @@ if __name__ == "__main__":
     axes[0, 2].legend(frameon=False, fontsize=9)
     fig.suptitle("The slots of the panels against three free placements", y=0.98)
     fig.savefig(OUT / "schemes.png"); plt.close(fig)
+
+    # the previous dome against the new one with the same 36 nodes and the same interpolation (asked by a supervisor)
+    rows = list(csv.DictReader(open("analysis/data/cases_old_new.csv")))
+    kinds = {"old": "previous dome, 36 positions", "newtop": "new dome, 36 slots within the same reach", "new": "new dome, 36 slots over the whole dome"}
+    value = lambda r, k: np.nanmean([float(r["width_along_pct"]), float(r["width_across_pct"])]) if k == "width_pct" else abs(float(r[k]))
+    lines = ["| Antenna | Measure | " + " | ".join(kinds.values()) + " |", "|---|---|---|---|---|"]
+    for size in sorted({r["size"] for r in rows}, key=int):
+        for k, unit in (("width_pct", "%"), ("sidelobe_db", "dB"), ("peak_db", "dB"), ("rmse_pct", "%")):
+            lines.append(f"| {size}x{size} | {k.split('_')[0]} | " + " | ".join(f"{np.nanmean([value(r, k) for r in rows if r['scheme'] == s and r['size'] == size]):.2f} {unit}" for s in kinds) + " |")
+    (OUT / "table_old_new.md").write_text("\n".join(lines) + "\n"); print("\n" + "\n".join(lines))
