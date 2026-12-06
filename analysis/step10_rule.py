@@ -81,5 +81,5 @@ if __name__ == "__main__":
     ax.axhline(spacing(747), color="0.5", ls="--", lw=1); ax.text(46, spacing(747), "this dome, all 747 slots", va="bottom", ha="right", fontsize=9, color="0.3")
     ax.set_xlabel("Half-power beamwidth of the antenna (degrees)"); ax.set_ylabel("Largest distance between nodes (degrees)")
     ax.set_xlim(0, 47); ax.set_ylim(0, 28); ax.legend(frameon=False, fontsize=9, loc="upper left", title="Nodes needed for")
-    ax.set_title("Node spacing needed against beamwidth", fontsize=11)
+    ax.set_title("Node spacing", fontsize=11)
     fig.savefig(OUT / "rule.png"); plt.close(fig)
