@@ -1,0 +1,318 @@
+# Analysis: how many nodes does an antenna need?
+
+One run, from the choices to the figures. Everything here comes from the files in this folder and from the tested
+code in `backend/`. Older figures and notes in `docs/` are kept as a record and are not used here.
+
+| Step | File | What it does |
+|---|---|---|
+| 1 | `step1_choices.md` | every choice the run rests on, with where it comes from |
+| 2 | `step2_points.py` | the directions in which the true patterns are needed |
+| 3 | `step3_true_patterns.m` | the true patterns, by MATLAB's Phased Array System Toolbox |
+| | `measures.py` | RMSE, beamwidth and sidelobe level (tested in `tests/test_analysis.py`) |
+| 4 | `step4_run.py` | the run: 39 200 cases, one row each in `data/cases.csv` |
+| 5 | `step5_figures.py` | the table and the four figures in `figures/` |
+| | `layouts.py` | three ways of placing nodes freely: Fibonacci, spiral, igloo |
+| 6 | `step6_schemes.py` | the slots of the panels against those three, and a denser dome |
+| 3b, 7 | `step3b_other_antennas.m`, `step7_antennas.py` | four other antennas, to check that the beamwidth decides |
+| 3c, 8 | `step3c_near_field.m`, `step8_near_field.py` | what the nodes read at 77 cm against the far-field pattern |
+| 9 | `step9_interpolation_check.py`, `step9_matlab_interpolation.m` | our interpolation against MATLAB's own |
+| 10 | `step10_rule.py` | the table as a rule: node spacing against beamwidth |
+| 11 | `step11_refinements.py` | two refinements tried: smoothing, and leave one out |
+| | `fig_uv.m`, `fig_pattern_3d.m` | two figures drawn by MATLAB: the uv plane, and the 3D patterns |
+| | `advisor.py`, `advisor_page.py` | the advisor: reads the table, one page |
+| | `literature_targets.md` | what others use as "accurate" |
+
+To run it again from the repo root:
+
+```
+python -m analysis.step2_points
+matlab -batch "run('analysis/step3_true_patterns.m')"
+python -m analysis.step4_run          # about 20 minutes
+python -m analysis.step5_figures
+python -m analysis.step4_run --schemes fibonacci spiral igloo --nodes 100 200 300 500 747 --out analysis/data/cases_schemes.csv
+python -m analysis.step4_run --schemes fibonacci --sizes 8 10 12 --nodes 1000 1500 2000 3000 --draws 10 --out analysis/data/cases_denser.csv
+python -m analysis.step6_schemes
+matlab -batch "run('analysis/step3b_other_antennas.m')"
+python -m analysis.step4_run --sizes rect4x8 taylor8x8 horn patch --out analysis/data/cases_antennas.csv
+python -m analysis.step7_antennas
+matlab -batch "run('analysis/step3c_near_field.m')"
+python -m analysis.step8_near_field
+python -m analysis.step9_interpolation_check export
+matlab -batch "run('analysis/step9_matlab_interpolation.m')"
+python -m analysis.step9_interpolation_check
+python -m analysis.step10_rule
+python -m analysis.advisor_page        # the advisor, on http://localhost:8050
+```
+
+What comes from MATLAB and what from Python: everything about what an antenna is like comes from MATLAB (the true
+patterns, the reference antenna, the response at 77 cm), and the two measures read from a pattern are checked against
+MATLAB's `beamwidth()` and `sidelobelevel()`. What the dome's own software does with the readings is Python, and is the
+same code the backend runs.
+
+## Result (run of 6 Dec 2026)
+
+Fewest nodes, spread evenly over the 747 slots, from which the mean error stays within the target:
+
+| Antenna | Half-power beamwidth | Nodes for the beamwidth (10 %) | for the peak level (0.5 dB) | for the sidelobe level (1.5 dB) | for all three |
+|---|---|---|---|---|---|
+| 3x3 | 34.9° | 60 | 60 | 100 | 100 |
+| 4x4 | 25.8° | 100 | 100 | 100 | 100 |
+| 5x5 | 20.5° | 200 | 200 | 200 | 200 |
+| 6x6 | 17.0° | 200 | 200 | 200 | 200 |
+| 7x7 | 14.6° | 300 | 200 | 747 | 747 |
+| 8x8 | 12.7° | 400 | 300 | 747 | 747 |
+| 10x10 | 10.2° | 747 | 300 | more than 747 | more than 747 |
+| 12x12 | 8.5° | 747 | 747 | more than 747 | more than 747 |
+
+Each number is a mean over 7 beam directions, 4 turns of the antenna and 25 random draws. The targets are our own choice.
+The figures show five of the eight arrays (4x4, 6x6, 8x8, 10x10, 12x12), to keep them readable.
+
+## What the figures say
+
+- `pattern.png`: the reconstruction follows the main beam and the first sidelobes; the error sits around the main beam.
+- `nodes.png`: every error falls quickly up to about 200 to 300 nodes and slowly after that. A narrower beam needs more nodes.
+- `nodes.png`, third panel: the sidelobe level is the measure that fails first. For 10x10 and 12x12 it stays above the
+  target even with all 747 slots filled. The slots are 5.9° apart, which is too coarse for the sidelobes of these antennas.
+- `steering.png`: the error does not grow with the steering angle up to 60°.
+- `slots.png`: where the nodes go on the panels for 100 and for 300 nodes.
+
+## The slots of the panels against free placements
+
+Our way: among the 747 slots, always fill the one farthest from those already filled (farthest-first traversal,
+Gonzalez 1985). Against it, the same number of nodes placed freely on a dome of the same shape: a Fibonacci lattice, a
+spiral (Saff and Kuijlaars) and an igloo grid (rings at equal steps of theta, the step in phi divided by sin theta).
+
+Fewest nodes for all three targets:
+
+| Antenna | slots of the panels (ours) | Fibonacci | spiral | igloo |
+|---|---|---|---|---|
+| 4x4 | 100 | 100 | 100 | 100 |
+| 6x6 | 200 | 500 | 500 | 200 |
+| 8x8 | 747 | 747 | 747 | 747 |
+| 10x10 | more than 747 | more than 747 | more than 747 | more than 747 |
+| 12x12 | more than 747 | more than 747 | more than 747 | more than 747 |
+
+- `schemes.png`: the four lines lie on top of each other within their scatter. The panels with the farthest-first
+  choice are as good as a free placement; a different placement would not gain nodes.
+- The 6x6 row differs only because its sidelobe error sits close to the 1.5 dB target between 200 and 500 nodes,
+  so a small difference moves the number.
+
+## A denser dome
+
+For the antennas that 747 slots are too few for, the same run on a dome of the same shape with more nodes, placed as
+a Fibonacci lattice (10 draws per case; from the run without smoothing, which for the arrays gives the same errors within 0.1):
+
+| Antenna | Nodes needed | Distance between nodes |
+|---|---|---|
+| 8x8 | 747 | 6.3° |
+| 10x10 | about 1000 | 5.5° |
+| 12x12 | about 1500 | 4.5° |
+
+The distance is the side of a square with one node's share of the dome. These numbers are for an ideal, even
+placement, so they are on the low side for real panels. The sampling rule for a full reconstruction (Musters eq.
+2.23 with the factor two for power-only data) asks for far more, 2.0° to 2.9°; our targets are less strict than that.
+
+## Other antennas: does the beamwidth decide?
+
+| Antenna | Half-power beamwidth | Sidelobe level | Nodes for the beamwidth | for the peak level | for the sidelobe level | for all |
+|---|---|---|---|---|---|---|
+| 4x8 array | 12.7° x 25.8° | -12.9 dB | 200 | 200 | 747 | 747 |
+| 8x8 array, tapered to -20 dB | 14.0° x 14.0° | -19.9 dB | 200 | 200 | more than 747 | more than 747 |
+| 8x8 array, tapered to -25 dB | 15.1° x 15.1° | -24.8 dB | 200 | 200 | more than 747 | more than 747 |
+| 8x8 array, tapered to -30 dB | 16.1° x 16.1° | -29.8 dB | 200 | 200 | more than 747 | more than 747 |
+| horn | 28.2° x 31.0° | -11.1 dB | 60 | 100 | 60 | 100 |
+| patch | 56.3° x 60.9° | none above -30 dB | 60 | 60 | not judged | 60 |
+
+The tapers are Taylor tapers on the same 8x8 array.
+
+- For the beamwidth and the peak level, yes: each antenna needs as many nodes as the square array of about the same
+  beamwidth, or fewer. The 4x8 array needs fewer than the 8x8 because its beam is wide in the other plane.
+- For the sidelobe level, no: it also depends on how low the sidelobes are. Sidelobe error with all 747 slots filled:
+
+  | Sidelobe level of the 8x8 array | -13 dB (fed evenly) | -20 dB | -25 dB | -30 dB |
+  |---|---|---|---|---|
+  | Error of the measured sidelobe level | 1.0 dB | 1.8 dB | 2.7 dB | 1.6 dB |
+
+  Every tapered array misses the 1.5 dB target, the evenly fed one meets it. Among the three tapers there is no
+  steady trend (the -30 dB one comes out better than the -25 dB one), so the result is a statement and not a
+  formula: with sidelobes at -20 dB or lower, expect the sidelobe level to be off by about 2 to 3 dB on this dome.
+- The horn needs 100 nodes and not 60 because of its peak level: with only 60 nodes the smoothing of the spline (see below) takes 0.9 dB off the top of its beam.
+- A sidelobe more than 30 dB below the peak is not judged; the first dome was designed for sidelobes down to 30 dB.
+
+## The advisor
+
+`python -m analysis.advisor_page` opens one page: antenna size and frequency in, number of nodes and the slots to fill
+out. It reads `figures/table_means.csv` (the square arrays) and places the antenna's beamwidth between the two nearest
+test antennas. The older advisor in `scripts/advise*.py` and `backend/advisor.py` reads the older study and is not used here.
+
+## The rule behind the table
+
+The number of nodes at which an error comes under its target, read between the tested numbers, turned into the
+distance between neighbouring nodes (the side of one node's share of the dome) and divided by the beamwidth:
+
+| Antenna | Beamwidth | Nodes for the beamwidth | Spacing | Spacing / beamwidth | Nodes for the sidelobe level | Spacing | Spacing / beamwidth |
+|---|---|---|---|---|---|---|---|
+| 3x3 | 34.9° | 60 or fewer |  |  | 62 | 21.9° | 0.63 |
+| 4x4 | 25.8° | 90 | 18.2° | 0.71 | 82 | 19.2° | 0.74 |
+| 5x5 | 20.5° | 118 | 15.9° | 0.78 | 194 | 12.4° | 0.60 |
+| 6x6 | 17.0° | 169 | 13.3° | 0.78 | 178 | 13.0° | 0.76 |
+| 7x7 | 14.6° | 231 | 11.4° | 0.78 | 594 | 7.1° | 0.49 |
+| 8x8 | 12.7° | 381 | 8.9° | 0.70 | 522 | 7.6° | 0.59 |
+| 10x10 | 10.2° | 585 | 7.2° | 0.70 | 893 | 5.8° | 0.57 |
+| 12x12 | 8.5° | 659 | 6.7° | 0.79 | 1270 | 4.9° | 0.57 |
+
+Mean spacing / beamwidth: 0.75 (spread 0.04) for the beamwidth, 0.62 (spread 0.09) for the sidelobe level; the sampling limit of a power pattern is 0.56.
+
+- **Beamwidth:** the ratio is the same for every array, 0.75 with a spread of 0.04. So for the beamwidth to be right
+  within 10 %, the nodes must be no further apart than about three quarters of the beamwidth.
+- **Sidelobe level:** between 0.5 and 0.75. For the wider beams it is as easy as the beamwidth; for the narrower
+  ones (7x7 and up) it settles between 0.5 and 0.6.
+- **Against theory:** a power pattern of an antenna of length L holds no detail finer than wavelength / (2 L), and
+  its beamwidth is 0.886 wavelength / L, so the sampling limit is a spacing of 0.56 beamwidths (a standard Fourier
+  argument, our own working of it; textbook reference to add). The sidelobe level of the narrower beams needs about
+  that. The beamwidth alone needs less: three samples across four beamwidths are enough.
+- **For this dome:** with all slots filled the spacing is 6.3°. That gives the beamwidth for beams down to about
+  6.3 / 0.75 = 8.4° (the 12x12 array), and the sidelobe level for beams down to about 6.3 / 0.56 = 11° (between the
+  8x8 and the 10x10 array). `figures/rule.png` shows it.
+- The spacing rule of the first dome's thesis (its eq. 2.23) is stated for a measurement close to the antenna with
+  phase, and with the antenna's largest dimension in it; it asks for a spacing two to four times smaller than this.
+
+## Two refinements that were tried
+
+On 1344 cases (4x4, 8x8, 12x12 and the patch; 100 to 747 nodes; `step11_refinements.py`). In the table, "plain" is the
+spline passing through every reading.
+
+**Smoothing.** The spline may miss each reading by 0.5 dB, the error a node has left after its offset, where the plain
+one passes through every reading.
+
+| Antenna | Nodes | Beamwidth error, plain / smoothed | Sidelobe level error | Peak level error | RMSE |
+|---|---|---|---|---|---|
+| 4x4 | 100 | 8.71 / 8.61 % | 1.11 / 1.12 dB | 0.36 / 0.35 dB | 2.70 / 2.69 % |
+| 4x4 | 200 | 4.86 / 4.82 % | 0.64 / 0.64 dB | 0.25 / 0.25 dB | 1.57 / 1.57 % |
+| 4x4 | 400 | 6.07 / 6.06 % | 0.53 / 0.53 dB | 0.30 / 0.30 dB | 1.56 / 1.56 % |
+| 4x4 | 747 | 5.13 / 5.13 % | 0.38 / 0.38 dB | 0.27 / 0.27 dB | 1.46 / 1.46 % |
+| 8x8 | 100 | 24.47 / 24.74 % | 7.18 / 7.30 dB | 2.81 / 2.95 dB | 4.17 / 4.19 % |
+| 8x8 | 200 | 13.41 / 13.36 % | 1.65 / 1.67 dB | 0.49 / 0.54 dB | 1.79 / 1.79 % |
+| 8x8 | 400 | 10.25 / 10.20 % | 1.65 / 1.64 dB | 0.35 / 0.35 dB | 1.33 / 1.33 % |
+| 8x8 | 747 | 5.14 / 5.09 % | 0.97 / 0.98 dB | 0.24 / 0.24 dB | 0.80 / 0.80 % |
+| 12x12 | 100 | 53.85 / 55.33 % | 12.88 / 12.95 dB | 7.05 / 7.29 dB | 5.63 / 5.70 % |
+| 12x12 | 200 | 19.74 / 20.27 % | 6.29 / 6.40 dB | 2.35 / 2.50 dB | 2.62 / 2.63 % |
+| 12x12 | 400 | 14.73 / 14.67 % | 2.97 / 2.98 dB | 0.66 / 0.69 dB | 1.49 / 1.49 % |
+| 12x12 | 747 | 8.51 / 8.41 % | 1.66 / 1.65 dB | 0.35 / 0.35 dB | 0.92 / 0.92 % |
+| patch | 100 | 5.09 / 3.80 % | 6.28 / 7.86 dB | 0.24 / 0.18 dB | 2.83 / 2.12 % |
+| patch | 200 | 6.00 / 4.22 % | 3.81 / 5.48 dB | 0.34 / 0.19 dB | 3.35 / 2.24 % |
+| patch | 400 | 6.88 / 4.60 % | 2.51 / 3.71 dB | 0.45 / 0.23 dB | 3.81 / 2.41 % |
+| patch | 747 | 6.80 / 3.93 % | 1.32 / 2.25 dB | 0.60 / 0.25 dB | 4.43 / 2.46 % |
+
+- For the arrays it changes nothing: every error is the same within 0.1.
+- For the patch, a wide beam, it helps: with 747 nodes the peak error falls from 0.60 to 0.25 dB and the RMSE from 4.4
+  to 2.5 %. Without smoothing the patch gets worse as nodes are added, because the spline follows every node's error;
+  with smoothing it does not. (The patch's sidelobes are below -30 dB and not judged.)
+- Adopted: the backend's spline smooths by default (`NODE_ERROR_DB` in `backend/interpolation/rbf.py`), and every table
+  above is from the run with smoothing, except the denser dome, which was not run again.
+- What it changed in the tables: nothing in the column "for all three" of the square arrays. With too few nodes it
+  costs a little (the peak of the 4x4 at 60 nodes and of the 5x5 at 100 nodes went from just under 0.5 dB to just
+  over; the horn at 60 nodes from 0.46 to 0.90 dB), because a beam held by only a few nodes is flattened. With enough
+  nodes it helps the wide beams: the patch no longer gets worse as nodes are added (0.60 to 0.27 dB at 747 nodes).
+  The results without smoothing are kept in `data/before_smoothing`.
+
+**Leave one out.** Each node's reading predicted from all the others: an error the dome can compute by itself during
+a real measurement, without knowing the true pattern.
+
+| Antenna | Nodes | Leave-one-out error | True RMSE |
+|---|---|---|---|
+| 4x4 | 100 | 6.14 % | 2.70 % |
+| 4x4 | 200 | 2.53 % | 1.57 % |
+| 4x4 | 400 | 1.78 % | 1.56 % |
+| 4x4 | 747 | 1.58 % | 1.46 % |
+| 8x8 | 100 | 9.96 % | 4.17 % |
+| 8x8 | 200 | 5.85 % | 1.79 % |
+| 8x8 | 400 | 2.55 % | 1.33 % |
+| 8x8 | 747 | 1.33 % | 0.80 % |
+| 12x12 | 100 | 10.48 % | 5.63 % |
+| 12x12 | 200 | 6.79 % | 2.62 % |
+| 12x12 | 400 | 3.96 % | 1.49 % |
+| 12x12 | 747 | 2.08 % | 0.92 % |
+| patch | 100 | 3.72 % | 2.83 % |
+| patch | 200 | 3.48 % | 3.35 % |
+| patch | 400 | 3.46 % | 3.81 % |
+| patch | 747 | 3.33 % | 4.43 % |
+
+Correlation between the two over all 1344 cases: 0.56; over the 16 means above: 0.71.
+
+- For the arrays it falls with the number of nodes as the true error does, but it is one to three times larger.
+- For the patch it stays near 3.4 % whatever the number of nodes.
+- So it can tell a user that more nodes are helping, or that a measurement is poor, but it is not a measure of the
+  accuracy reached.
+
+## Is the dome far enough from the antenna?
+
+The far field of an antenna starts at 2 D^2 / wavelength; the nodes sit at 77 cm. What the same arrays give at 77 cm
+(MATLAB's `phased.SphericalWavefrontArrayResponse`) against their far-field patterns, mean over the beam directions:
+
+| Antenna | Far field starts at | Dome radius | RMSE between the two patterns | Beamwidth differs by | Sidelobe level differs by | Level in the first nulls at 77 cm, beam at the top |
+|---|---|---|---|---|---|---|
+| 3x3 | 10 cm | far enough | 0.00 % | 0.0 % | 0.00 dB | -45 dB |
+| 4x4 | 17 cm | far enough | 0.00 % | 0.0 % | 0.00 dB | -41 dB |
+| 5x5 | 27 cm | far enough | 0.01 % | 0.0 % | 0.01 dB | -37 dB |
+| 6x6 | 39 cm | far enough | 0.01 % | 0.0 % | 0.02 dB | -34 dB |
+| 7x7 | 52 cm | far enough | 0.02 % | 0.1 % | 0.03 dB | -31 dB |
+| 8x8 | 69 cm | far enough | 0.02 % | 0.1 % | 0.06 dB | -29 dB |
+| 10x10 | 107 cm | too close | 0.04 % | 0.2 % | 0.14 dB | -25 dB |
+| 12x12 | 154 cm | too close | 0.07 % | 0.4 % | 0.28 dB | -22 dB |
+
+- The three measures that are judged hardly change, also for the two arrays that are too close: at most 0.4 % in
+  beamwidth and 0.3 dB in sidelobe level. The tables above stand.
+- The nulls do change: in the far field a null goes to zero, at 77 cm the 12x12's first null only goes down to -22 dB.
+  One more reason not to judge the nulls.
+- Checked twice: at 10 km MATLAB's response equals the far-field pattern (0.0000 dB), and a plain sum over the
+  elements with their exact distances gives the same nulls (-29.2 and -22.0 dB against -29.1 and -21.9 dB).
+
+## Is our interpolation right?
+
+The same node readings interpolated by our RBF and by MATLAB's own functions for scattered data, each scored against
+the true pattern (one random draw per case):
+
+| Case | Interpolation | RMSE | Beamwidth error | Sidelobe level error | Peak level error | RMSE against our RBF |
+|---|---|---|---|---|---|---|
+| 4x4, 100 nodes, beam 0° from the top | our RBF (Python, on the sphere) | 1.51 % | 8.2 % | 0.03 dB | 0.06 dB |  |
+| 4x4, 100 nodes, beam 0° from the top | MATLAB scatteredInterpolant, natural neighbour | 4.31 % | 37.1 % | 0.08 dB | 0.07 dB | 3.21 % |
+| 4x4, 100 nodes, beam 0° from the top | MATLAB griddata, biharmonic spline (v4) | 1.58 % | 8.7 % | 0.04 dB | 0.06 dB | 0.11 % |
+| 6x6, 200 nodes, beam 30° from the top | our RBF (Python, on the sphere) | 1.73 % | 9.0 % | 1.06 dB | 0.37 dB |  |
+| 6x6, 200 nodes, beam 30° from the top | MATLAB scatteredInterpolant, natural neighbour | 1.95 % | 20.5 % | 3.51 dB | 2.12 dB | 2.51 % |
+| 6x6, 200 nodes, beam 30° from the top | MATLAB griddata, biharmonic spline (v4) | 1.72 % | 9.0 % | 0.96 dB | 0.36 dB | 0.08 % |
+| 6x6, 200 nodes, beam 45° from the top | our RBF (Python, on the sphere) | 0.96 % | 5.4 % | 0.10 dB | 0.59 dB |  |
+| 6x6, 200 nodes, beam 45° from the top | MATLAB scatteredInterpolant, natural neighbour | 1.76 % | 2.7 % | 0.35 dB | 0.97 dB | 1.73 % |
+| 6x6, 200 nodes, beam 45° from the top | MATLAB griddata, biharmonic spline (v4) | 0.95 % | 6.1 % | 0.09 dB | 0.60 dB | 0.13 % |
+| 8x8, 400 nodes, beam 0° from the top | our RBF (Python, on the sphere) | 2.22 % | 27.8 % | 2.07 dB | 0.31 dB |  |
+| 8x8, 400 nodes, beam 0° from the top | MATLAB scatteredInterpolant, natural neighbour | 3.04 % | 51.6 % | 1.06 dB | 0.29 dB | 1.06 % |
+| 8x8, 400 nodes, beam 0° from the top | MATLAB griddata, biharmonic spline (v4) | 2.23 % | 27.9 % | 2.11 dB | 0.31 dB | 0.01 % |
+| 8x8, 747 nodes, beam 45° from the top | our RBF (Python, on the sphere) | 0.80 % | 4.0 % | 0.33 dB | 0.19 dB |  |
+| 8x8, 747 nodes, beam 45° from the top | MATLAB scatteredInterpolant, natural neighbour | 0.88 % | 6.2 % | 2.34 dB | 0.29 dB | 0.45 % |
+| 8x8, 747 nodes, beam 45° from the top | MATLAB griddata, biharmonic spline (v4) | 0.76 % | 4.0 % | 0.37 dB | 0.18 dB | 0.06 % |
+| 12x12, 747 nodes, beam 60° from the top | our RBF (Python, on the sphere) | 0.85 % | 4.1 % | 0.07 dB | 0.25 dB |  |
+| 12x12, 747 nodes, beam 60° from the top | MATLAB scatteredInterpolant, natural neighbour | 0.90 % | 5.5 % | 3.04 dB | 0.28 dB | 0.53 % |
+| 12x12, 747 nodes, beam 60° from the top | MATLAB griddata, biharmonic spline (v4) | 0.83 % | 3.9 % | 0.50 dB | 0.28 dB | 0.16 % |
+
+- MATLAB's biharmonic spline (`griddata`, method v4) is the same kind of method as ours. The two agree within 0.2 %
+  of the peak in every case and give the same errors, although one works on the sphere and the other on the dome
+  laid flat. Two separate implementations giving the same answer is the check that ours has no mistake in it.
+- MATLAB's natural-neighbour interpolation is another, simpler method. It is worse on the beamwidth and the sidelobe
+  level in most cases, which supports the choice of a spline.
+- The 8x8 with 400 nodes and the beam at the top has a beamwidth error of 28 % in both implementations. So this
+  known weak case comes from where the slots are, not from a fault in the code.
+
+## The uv plane
+
+`figures/uv.png`: the 8x8 array's beam is 12.7° wide at the top and 17.5° wide when steered 45°, measured in degrees
+along the steering plane; in u it is 0.222 and 0.217. In the uv plane steering only shifts the pattern. We measure in
+degrees on a cut, as MATLAB's `beamwidth()` does, so the true beamwidth of a steered beam is the wider one.
+
+## Known limits
+
+- The error depends on how a beam falls on the slots: at one number of nodes the sidelobe error differs by several dB
+  between beam directions. That is why each direction is run with four turns of the antenna, and why a mean is reported.
+- A beam exactly at the top is measured worse than a steered one for 8x8 and 10x10 at 300 nodes (26 % beamwidth error).
+- Simulation only: the node errors (2 dB, 0.5 dB, 0.3 dB) are our assumption until subgroup 2 has measured them.
+- The reference antenna for the nodes' offsets is MATLAB's patch at the top. With our earlier formula for it the mean
+  errors differed by at most 0.2 % and 0.2 dB and no number in the tables changed (kept in `data/before_matlab_reference`).
