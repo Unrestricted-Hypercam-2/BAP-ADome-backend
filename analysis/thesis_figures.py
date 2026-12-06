@@ -52,7 +52,7 @@ def slots():
 
 
 # The same number of nodes placed in four ways, seen from above: the slots of the panels and the three free placements
-def placements(n=200):
+def placements(n=100):
     slots_all = load_positions("config/slots_dome.csv")
     reach = max(t for t, _ in slots_all.values())
     sets = [np.array([slots_all[k] for k in uniform_subset(slots_all, n)])] + [SCHEMES[k](n, reach) for k in ("fibonacci", "spiral", "igloo")]
