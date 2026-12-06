@@ -8,7 +8,7 @@ from scipy.io import savemat
 from analysis.layouts import SCHEMES
 from backend.geom import cart2sph, sph2cart
 from backend.positions import load_positions
-from backend.synthetic import candidate_grid
+from backend.synthetic import candidate_grid, uniform_subset
 
 DIRECTIONS = [(0, 0), (30, 0), (45, 0), (60, 0), (30, 45), (45, 45), (60, 45)]  # theta0, phi0: along the array's side and along its diagonal
 TURNS = [0, 22.5, 45, 67.5]  # how the antenna is turned about the vertical, degrees: not given, and it decides how a beam falls on the slots
@@ -22,7 +22,18 @@ DENSER = [1000, 1500, 2000, 3000]          # a denser dome of the same shape, Fi
 def layouts(theta_max):
     out = {f"{name}_{n}": f(n, theta_max) for name, f in SCHEMES.items() for n in COUNTS}
     out.update({f"fibonacci_{n}": SCHEMES["fibonacci"](n, theta_max) for n in DENSER})
+    out.update(old_and_new())  # added last, so the places of the earlier ones in the file do not move
     return out
+
+
+# The previous dome against the new one with the same number of nodes: the 36 positions of the previous dome, as many
+# slots of the new dome within the same reach from the top, and as many over the whole new dome
+def old_and_new():
+    old, new = load_positions("config/slots_old36.csv"), load_positions("config/slots_dome.csv")
+    reach = max(t for t, _ in old.values())
+    top = {k: v for k, v in new.items() if v[0] <= reach}
+    pick = lambda slots: np.array([slots[k] for k in sorted(uniform_subset(slots, len(old)))])
+    return {f"old_{len(old)}": np.array(list(old.values())), f"newtop_{len(old)}": pick(top), f"new_{len(old)}": pick(new)}
 
 
 # The two cuts through the beam direction: great circles, one in the plane of steering and one across it. Returns
