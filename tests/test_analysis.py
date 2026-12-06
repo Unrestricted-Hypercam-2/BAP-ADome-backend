@@ -1,0 +1,88 @@
+# Checks the measures of analysis/ against values that do not come from our own code: MATLAB's beamwidth() for the five
+# test arrays, and the -13.26 dB first sidelobe of a uniform array.
+from pathlib import Path
+
+import numpy as np
+import pytest
+from scipy.io import loadmat
+
+from analysis.measures import beam_direction, cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
+
+DATA = Path("analysis/data/true_patterns.mat")
+ANGLE = np.arange(-90, 90.25, 0.25)
+MATLAB_BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 10: 10.18, 12: 8.48}  # beamwidth(array, fc, Cut="Elevation"), R2026b, beam at the top
+
+
+# The beamwidth read from our cut equals MATLAB's own, for every array
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m first")
+@pytest.mark.parametrize("n", MATLAB_BEAMWIDTH)
+def test_cut_beamwidth_equals_matlab(n):
+    cut = loadmat(DATA)[f"cuts_{n}"][0, 0]
+    assert cut_beamwidth(ANGLE, cut) == pytest.approx(MATLAB_BEAMWIDTH[n], abs=0.03)
+
+
+# The sidelobe level read from our cuts equals MATLAB's own, for every antenna and both cuts of the beam at the top
+# (the horn has no sidelobe on its second cut: MATLAB gives NaN there and so do we)
+MATLAB_SIDELOBE = {"3": (-14.04, -14.04), "4": (-12.91, -12.91), "5": (-12.92, -12.92), "6": (-12.99, -12.99), "7": (-13.05, -13.05),
+                   "8": (-13.10, -13.10), "10": (-13.16, -13.16), "12": (-13.19, -13.19), "rect4x8": (-13.10, -12.91),
+                   "taylor8x8_20": (-19.89, -19.89), "taylor8x8": (-24.82, -24.82), "taylor8x8_30": (-29.81, -29.81),
+                   "horn": (-11.09, float("nan"))}  # sidelobelevel(cut in dB), Phased Array System Toolbox, R2026b
+
+
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m and step3b_other_antennas.m first")
+@pytest.mark.parametrize("name", MATLAB_SIDELOBE)
+def test_cut_sidelobe_level_equals_matlab(name):
+    cuts = loadmat(DATA)[f"cuts_{name}"][0]
+    ours = [cut_sidelobe_level(ANGLE, c, main_lobe(ANGLE, c)) for c in cuts]
+    assert ours == pytest.approx(MATLAB_SIDELOBE[name], abs=0.01, nan_ok=True)
+
+
+# A uniform line of sources: first sidelobe 13.26 dB below the peak, half-power width 0.886 / length in wavelengths (rad)
+def test_measures_on_a_sinc():
+    x = np.pi * 5 * np.sin(np.radians(ANGLE))  # 5 wavelengths long
+    cut = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
+    assert cut_sidelobe_level(ANGLE, cut, main_lobe(ANGLE, cut)) == pytest.approx(-13.26, abs=0.02)
+    assert cut_beamwidth(ANGLE, cut) == pytest.approx(np.degrees(0.886 / 5), abs=0.05)
+    assert np.isnan(cut_beamwidth(ANGLE[300:365], cut[300:365]))  # the cut ends before the beam is 3 dB down
+
+
+# The same pattern gives no error whatever its level; half the peak everywhere but at the peak gives a known one
+def test_rmse_linear_and_direction():
+    truth = np.array([0.0, -3.0103, -3.0103, -3.0103])
+    assert rmse_linear(truth + 7, truth) == pytest.approx(0)
+    assert rmse_linear(np.array([0.0, -200, -200, -200]), truth) == pytest.approx(np.sqrt(3 * 0.25 / 4), abs=1e-6)
+    xyz = np.array([[0, 0, 1.0], [0.1, 0, 0.995], [-0.1, 0, 0.995], [1, 0, 0]])
+    assert beam_direction(xyz, np.array([0.0, -1, -1, -30])) == pytest.approx([0, 0, 1], abs=1e-6)
+
+
+# Every placement scheme stays on the dome, gives the number asked for, and is even:
+# the nearest neighbour of a point is never much closer or much further than the spacing its share of the area gives
+@pytest.mark.parametrize("name", ["fibonacci", "spiral", "igloo"])
+def test_layouts_are_even(name):
+    from analysis.layouts import SCHEMES
+    from backend.geom import angular_distance
+    pts = SCHEMES[name](300, 117)
+    assert len(pts) == 300 and len(SCHEMES[name](500, 117)) == 500 and pts[:, 0].min() >= 0 and pts[:, 0].max() <= 117
+    d = angular_distance(pts[:, None, 0], pts[:, None, 1], pts[None, :, 0], pts[None, :, 1]) + 1000 * np.eye(len(pts))
+    share = np.degrees(np.sqrt(2 * np.pi * (1 - np.cos(np.radians(117))) / len(pts)))  # side of a square with one point's share of the area
+    assert 0.5 * share < d.min(axis=1).min() and d.min(axis=1).max() < 1.3 * share
+
+
+# The advisor against the table it reads: a test antenna gets its own row, a beam between two gets a number between
+# theirs, a narrow beam gets "all slots are too few" with the denser dome's estimate, a wide one the widest row
+def test_advisor():
+    from analysis.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
+    # the spacing rule: nodes 0.75 beamwidths apart for the beamwidth, 0.57 for the sidelobe level; step10 read 893 for the 10x10's sidelobes
+    assert rule(10.18)["sidelobe_db"] == pytest.approx(893, rel=0.03) and rule(10.18)["width_pct"] == pytest.approx(515, rel=0.03)
+    assert far_field_cm(9.1, 28) == pytest.approx(154.7, abs=0.2)  # the 12x12 array's diagonal: MATLAB gave 154 cm
+    assert beamwidth(3, 28) == pytest.approx(18.13, abs=0.01)  # 50.8 x 1.0707 cm / 3 cm
+    assert advise(25.84)["nodes"] == 100 and advise(17.04)["nodes"] == 200 and advise(12.74)["nodes"] == 747
+    assert 100 <= advise(21)["nodes"] <= 200
+    narrow = advise(10.18)
+    assert narrow["nodes"] is None and narrow["denser"] == 900 and narrow["errors"]["sidelobe_db"] > 1.5
+    assert advise(6)["narrower"] and advise(6)["nodes"] is None
+    wide = advise(60)
+    assert wide["wider"] and wide["nodes"] == 100
+    assert len(slots_to_fill(100)) == 100
+    looser = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 2.0}  # the targets are a choice: with 2 dB for the sidelobes the 8x8 needs 400
+    assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 60 and advise(12.74)["nodes"] == 747
