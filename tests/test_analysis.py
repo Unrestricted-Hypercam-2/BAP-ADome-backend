@@ -86,3 +86,16 @@ def test_advisor():
     assert len(slots_to_fill(100)) == 100
     looser = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 2.0}  # the targets are a choice: with 2 dB for the sidelobes the 8x8 needs 400
     assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 60 and advise(12.74)["nodes"] == 747
+
+
+# The error settings of the run: with no errors a node reads the true pattern (to the step of its converter), and the
+# spline is then not smoothed; the standard setting smooths by the 0.5 dB between a node's channels
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m first")
+def test_error_settings():
+    from analysis.step4_run import ERRORS, node_values, residual, setting
+    s = setting(6, 100, 1)
+    _, _, values = node_values(s, 0, ERRORS["none"])
+    truth = np.array([s["at_node"][v] for v in s["positions"].values()])
+    strong = truth > -40  # far above the lowest level a node can read
+    assert np.abs(values - truth)[strong].max() < 0.1
+    assert residual(ERRORS["none"]) == 0 and residual(ERRORS["standard"]) == 0.5 and residual(ERRORS["uncorrected"]) > 2
