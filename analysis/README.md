@@ -61,16 +61,19 @@ same code the backend runs.
 
 Fewest nodes, spread evenly over the 747 slots, from which the mean error stays within the target:
 
-| Antenna | Half-power beamwidth | Nodes for the beamwidth (10 %) | for the peak level (0.5 dB) | for the sidelobe level (1.5 dB) | for all three |
-|---|---|---|---|---|---|
-| 3x3 | 34.9° | 60 | 60 | 100 | 100 |
-| 4x4 | 25.8° | 100 | 100 | 100 | 100 |
-| 5x5 | 20.5° | 200 | 200 | 200 | 200 |
-| 6x6 | 17.0° | 200 | 200 | 200 | 200 |
-| 7x7 | 14.6° | 300 | 200 | 747 | 747 |
-| 8x8 | 12.7° | 400 | 300 | 747 | 747 |
-| 10x10 | 10.2° | 747 | 300 | more than 747 | more than 747 |
-| 12x12 | 8.5° | 747 | 747 | more than 747 | more than 747 |
+| Antenna | Half-power beamwidth | Nodes for the beamwidth (10 %) | for the peak level (0.5 dB) | for the sidelobe level (1.5 dB) | for all three | for the beam direction (10 % of the beamwidth) |
+|---|---|---|---|---|---|---|
+| 3x3 | 34.9° | 60 | 60 | 100 | 100 | 60 |
+| 4x4 | 25.8° | 100 | 100 | 100 | 100 | 60 |
+| 5x5 | 20.5° | 200 | 200 | 200 | 200 | 100 |
+| 6x6 | 17.0° | 200 | 200 | 200 | 200 | 200 |
+| 7x7 | 14.6° | 300 | 200 | 747 | 747 | 200 |
+| 8x8 | 12.7° | 400 | 300 | 747 | 747 | 200 |
+| 10x10 | 10.2° | 747 | 300 | more than 747 | more than 747 | 300 |
+| 12x12 | 8.5° | 747 | 747 | more than 747 | more than 747 | 500 |
+
+The last column is the beam direction (the angle between the reconstructed and the true beam, as a share of the
+beamwidth). It is reported next to the three targets and never asks for more nodes than the beamwidth does.
 
 Each number is a mean over 7 beam directions, 4 turns of the antenna and 25 random draws. The targets are our own choice.
 The figures show five of the eight arrays (4x4, 6x6, 8x8, 10x10, 12x12), to keep them readable.
