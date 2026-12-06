@@ -74,7 +74,7 @@ if __name__ == "__main__":
             if col == 0:
                 ax.set_ylabel(label)
     axes[0, 2].legend(frameon=False, fontsize=9)
-    fig.suptitle("The slots of the panels against three free placements", y=0.98)
+    fig.suptitle("Node placements", y=0.98)
     fig.savefig(OUT / "schemes.png"); plt.close(fig)
 
     # the previous dome against the new one with the same 36 nodes and the same interpolation (asked by a supervisor)
