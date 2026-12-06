@@ -19,6 +19,8 @@ code in `backend/`. Older figures and notes in `docs/` are kept as a record and 
 | 10 | `step10_rule.py` | the table as a rule: node spacing against beamwidth |
 | 11 | `step11_refinements.py` | two refinements tried: smoothing, and leave one out |
 | 12 | `step12_error_budget.py` | the sampling alone, and what the nodes' errors add |
+| 13 | `step13_methods.py` | three interpolation methods on the same readings |
+| | `fig_cut.py` | figure: how the beamwidth and the sidelobe level are read from a cut |
 | | `fig_uv.m`, `fig_pattern_3d.m` | two figures drawn by MATLAB: the uv plane, and the 3D patterns |
 | | `advisor.py`, `advisor_page.py` | the advisor: reads the table, one page |
 | | `literature_targets.md` | what others use as "accurate" |
@@ -44,6 +46,9 @@ python -m analysis.step9_interpolation_check
 python -m analysis.step10_rule
 python -m analysis.step4_run --sizes 4 6 8 --errors none noise channel double uncorrected --draws 10 --out analysis/data/cases_errors.csv
 python -m analysis.step12_error_budget
+python -m analysis.step4_run --schemes old newtop new --nodes 36 --sizes 3 4 5 6 --out analysis/data/cases_old_new.csv
+python -m analysis.step13_methods
+python -m analysis.fig_cut
 python -m analysis.advisor_page        # the advisor, on http://localhost:8050
 ```
 
@@ -99,6 +104,34 @@ Fewest nodes for all three targets:
   choice are as good as a free placement; a different placement would not gain nodes.
 - The 6x6 row differs only because its sidelobe error sits close to the 1.5 dB target between 200 and 500 nodes,
   so a small difference moves the number.
+
+## The previous dome against the new dome
+
+Asked by a supervisor: the same number of nodes and the same interpolation on both domes, to see what the different
+node distributions do. The previous dome has 36 positions, reaching 64° from the top (`config/slots_old36.csv`).
+
+| Antenna | Measure | previous dome, 36 positions | new dome, 36 slots within the same reach | new dome, 36 slots over the whole dome |
+|---|---|---|---|---|
+| 3x3 | width | 5.26 % | 5.77 % | 13.73 % |
+| 3x3 | sidelobe | 1.78 dB | 1.68 dB | 2.55 dB |
+| 3x3 | peak | 0.28 dB | 0.27 dB | 0.46 dB |
+| 3x3 | rmse | 3.57 % | 3.63 % | 5.55 % |
+| 4x4 | width | 8.80 % | 11.33 % | 18.75 % |
+| 4x4 | sidelobe | 2.07 dB | 2.53 dB | 4.57 dB |
+| 4x4 | peak | 0.33 dB | 0.34 dB | 1.45 dB |
+| 4x4 | rmse | 3.58 % | 3.70 % | 6.34 % |
+| 5x5 | width | 16.97 % | 16.77 % | 20.68 % |
+| 5x5 | sidelobe | 3.44 dB | 3.27 dB | 7.52 dB |
+| 5x5 | peak | 0.95 dB | 0.73 dB | 2.70 dB |
+| 5x5 | rmse | 4.68 % | 5.02 % | 7.03 % |
+| 6x6 | width | 22.84 % | 25.60 % | 29.95 % |
+| 6x6 | sidelobe | 5.66 dB | 5.88 dB | 10.39 dB |
+| 6x6 | peak | 1.71 dB | 1.47 dB | 4.01 dB |
+| 6x6 | rmse | 5.87 % | 6.08 % | 7.88 % |
+
+- Within the same reach the two domes give about the same errors.
+- The same 36 nodes spread over the whole new dome, down to 117°, give larger errors: the nodes are further apart.
+- So what matters is how close the nodes are, not which layout is used. This agrees with the spacing rule.
 
 ## A denser dome
 
@@ -308,6 +341,67 @@ Correlation between the two over all 1344 cases: 0.56; over the 16 means above: 
 - For the patch it stays near 3.4 % whatever the number of nodes.
 - So it can tell a user that more nodes are helping, or that a measurement is poor, but it is not a measure of the
   accuracy reached.
+
+## Why RBF: three methods on the same readings
+
+Our RBF, the previous dome's cubic interpolation on triangles (MATLAB's `griddata`, method cubic) and a fit of
+spherical harmonics, on the same node readings and with the same measures (`step13_methods.py`; 3 draws per case):
+
+| Antenna | Nodes | Measure | RBF (ours) | Cubic on triangles (previous dome) | Spherical harmonics fit |
+|---|---|---|---|---|---|
+| 4x4 | 100 | width | 8.61 % | 30.15 % | 20.40 % |
+| 4x4 | 100 | sidelobe | 1.12 dB | 2.46 dB | 1.46 dB |
+| 4x4 | 100 | peak | 0.35 dB | 5.72 dB | 1.47 dB |
+| 4x4 | 100 | rmse | 2.69 % | 8.60 % | 5.35 % |
+| 4x4 | 200 | width | 4.82 % | 15.82 % | 13.53 % |
+| 4x4 | 200 | sidelobe | 0.64 dB | 2.15 dB | 0.79 dB |
+| 4x4 | 200 | peak | 0.25 dB | 2.00 dB | 0.63 dB |
+| 4x4 | 200 | rmse | 1.57 % | 5.71 % | 3.06 % |
+| 4x4 | 400 | width | 6.06 % | 13.00 % | 13.23 % |
+| 4x4 | 400 | sidelobe | 0.53 dB | 1.77 dB | 0.95 dB |
+| 4x4 | 400 | peak | 0.30 dB | 2.01 dB | 0.50 dB |
+| 4x4 | 400 | rmse | 1.56 % | 5.34 % | 2.87 % |
+| 4x4 | 747 | width | 5.13 % | 12.91 % | 11.48 % |
+| 4x4 | 747 | sidelobe | 0.38 dB | 1.63 dB | 0.74 dB |
+| 4x4 | 747 | peak | 0.27 dB | 1.57 dB | 0.55 dB |
+| 4x4 | 747 | rmse | 1.46 % | 4.41 % | 2.66 % |
+| 6x6 | 100 | width | 16.76 % | 29.20 % | 13.22 % |
+| 6x6 | 100 | sidelobe | 4.01 dB | 3.35 dB | 3.85 dB |
+| 6x6 | 100 | peak | 1.30 dB | 2.76 dB | 0.87 dB |
+| 6x6 | 100 | rmse | 3.48 % | 5.46 % | 3.76 % |
+| 6x6 | 200 | width | 7.82 % | 19.17 % | 14.84 % |
+| 6x6 | 200 | sidelobe | 0.98 dB | 2.00 dB | 2.61 dB |
+| 6x6 | 200 | peak | 0.31 dB | 1.95 dB | 0.74 dB |
+| 6x6 | 200 | rmse | 1.57 % | 3.91 % | 2.47 % |
+| 6x6 | 400 | width | 6.13 % | 13.09 % | 16.08 % |
+| 6x6 | 400 | sidelobe | 1.34 dB | 1.62 dB | 3.48 dB |
+| 6x6 | 400 | peak | 0.30 dB | 1.79 dB | 0.89 dB |
+| 6x6 | 400 | rmse | 1.21 % | 3.66 % | 2.54 % |
+| 6x6 | 747 | width | 5.06 % | 13.32 % | 15.27 % |
+| 6x6 | 747 | sidelobe | 0.45 dB | 1.46 dB | 3.85 dB |
+| 6x6 | 747 | peak | 0.23 dB | 1.34 dB | 0.88 dB |
+| 6x6 | 747 | rmse | 0.97 % | 3.04 % | 2.40 % |
+| 8x8 | 100 | width | 24.74 % | 24.31 % | 17.22 % |
+| 8x8 | 100 | sidelobe | 7.30 dB | 4.24 dB | 6.40 dB |
+| 8x8 | 100 | peak | 2.95 dB | 1.88 dB | 2.20 dB |
+| 8x8 | 100 | rmse | 4.19 % | 4.45 % | 4.08 % |
+| 8x8 | 200 | width | 13.36 % | 27.79 % | 8.81 % |
+| 8x8 | 200 | sidelobe | 1.67 dB | 2.78 dB | 2.43 dB |
+| 8x8 | 200 | peak | 0.54 dB | 2.35 dB | 1.22 dB |
+| 8x8 | 200 | rmse | 1.79 % | 3.54 % | 2.00 % |
+| 8x8 | 400 | width | 10.20 % | 20.68 % | 9.47 % |
+| 8x8 | 400 | sidelobe | 1.64 dB | 2.86 dB | 2.54 dB |
+| 8x8 | 400 | peak | 0.35 dB | 1.79 dB | 1.11 dB |
+| 8x8 | 400 | rmse | 1.33 % | 2.95 % | 1.84 % |
+| 8x8 | 747 | width | 5.09 % | 12.94 % | 7.43 % |
+| 8x8 | 747 | sidelobe | 0.98 dB | 2.16 dB | 2.09 dB |
+| 8x8 | 747 | peak | 0.24 dB | 1.19 dB | 0.92 dB |
+| 8x8 | 747 | rmse | 0.80 % | 2.19 % | 1.49 % |
+
+- The RBF has the smallest errors in almost every case.
+- The cubic interpolation misses the beamwidth by 13 % and the peak by more than 1 dB even with all 747 slots filled.
+- The harmonic fit is close to the RBF on the beamwidth of the 8x8 array (and better at 200 nodes), but its sidelobe
+  level is off by 2 to 4 dB for the 6x6 and 8x8, and its degree and penalty have to be chosen.
 
 ## Is the dome far enough from the antenna?
 
