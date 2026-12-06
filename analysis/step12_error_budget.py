@@ -66,7 +66,7 @@ if __name__ == "__main__":
             if col == 0:
                 ax.set_ylabel(KEYS[key][0])
     fig.legend(*axes[0, 0].get_legend_handles_labels(), frameon=False, fontsize=9, loc="lower center", ncol=3, bbox_to_anchor=(0.5, -0.04))
-    fig.suptitle("The sampling alone, and what the nodes' errors add", y=0.98)
+    fig.suptitle("Sampling and node errors", y=0.98)
     fig.savefig(OUT / "errors.png"); plt.close(fig)
 
     lines = ["| Antenna | Nodes | Measure | " + " | ".join(v[0] for v in SETTING.values()) + " |", "|---|---|---|" + "---|" * len(SETTING)]
