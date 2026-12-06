@@ -1,4 +1,6 @@
 # Checks the five interpolation methods and the error measures on the old 36 slots, and the RBF options.
+from functools import partial
+
 import numpy as np
 import pytest
 
@@ -8,7 +10,7 @@ from backend.positions import load_positions, locate
 from backend.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, nmse_db, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, shape_errors
 
 ALL = list(METHODS.values())
-INTERPOLATORS = [(cubic_old, 1e-6), (rbf, 1e-6)]  # reproduce the samples; the fits smooth
+INTERPOLATORS = [(cubic_old, 1e-6), (partial(rbf, noise_db=None), 1e-6)]  # reproduce the samples; the fits smooth
 
 
 # 36 old dome positions as arrays
@@ -28,7 +30,7 @@ def test_constant_field(dome, method):
     assert out == pytest.approx(-12.0, abs=1e-5)
 
 
-# Interpolators reproduce the measured values at the sample points
+# Interpolators reproduce the measured values at the sample points (the RBF with its smoothing switched off)
 @pytest.mark.parametrize("method, tol", INTERPOLATORS)
 def test_exact_at_samples(dome, method, tol):
     values = np.random.default_rng(1).uniform(-30, 0, 36)
@@ -224,11 +226,11 @@ def test_lobe_rbf(dome):
     assert rms_error_db(lobe_rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) <= rms_error_db(rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) + 1e-6
 
 
-# Fitting linear power or amplitude instead of dB still passes through the samples
+# Fitting linear power or amplitude instead of dB still passes through the samples, with the smoothing switched off
 @pytest.mark.parametrize("domain", ["power", "amplitude", "root_amplitude"])
 def test_rbf_domain_exact_at_samples(dome, domain):
     values = np.random.default_rng(1).uniform(-30, 0, 36)
-    assert rbf(dome[0], dome[1], values, dome[0], dome[1], domain=domain) == pytest.approx(values, abs=1e-5)
+    assert rbf(dome[0], dome[1], values, dome[0], dome[1], domain=domain, noise_db=None) == pytest.approx(values, abs=1e-5)
 
 
 # With a known node error the spline misses the samples by that much, in every domain, and is closer to the truth
@@ -242,7 +244,7 @@ def test_rbf_smoothing_matches_noise(dome, domain):
         assert np.sqrt(np.mean((fitted - truth) ** 2)) < np.sqrt(np.mean((noisy - truth) ** 2))  # closer to the truth than the noisy samples
 
 
-# The RBF's building block can be changed; whichever is used, the surface still passes through the measured values
+# The RBF's building block can be changed; whichever is used, without smoothing the surface passes through the measured values
 @pytest.mark.parametrize("kernel", ["thin_plate_spline", "linear", "cubic"])
 def test_rbf_kernels_pass_through_samples(kernel):
     from backend.interpolation import rbf
@@ -250,7 +252,7 @@ def test_rbf_kernels_pass_through_samples(kernel):
     pos = candidate_grid(40, 75)
     th = np.array([t for t, _ in pos.values()]); ph = np.array([p for _, p in pos.values()])
     v = beam_db(th, ph, 20, 45, 20)
-    assert np.allclose(rbf(th, ph, v, th, ph, kernel=kernel), v, atol=1e-6)
+    assert np.allclose(rbf(th, ph, v, th, ph, kernel=kernel, noise_db=None), v, atol=1e-6)
 
 
 # Pointing error: the centre of the half-power region, so a beam moved 5 degrees reads 5 whatever its level, and one
@@ -277,3 +279,16 @@ def test_null_depth():
     assert null_depth(cut, 0, 45) == pytest.approx(-30, abs=0.3)
     assert null_depth(lambda t, p: cut(t, p) + 7, 0, 45) == pytest.approx(-30, abs=0.3)  # relative to the peak, whatever the level
     assert np.isnan(first_sidelobe_deg(lambda t, p: -t.astype(float), 0))
+
+
+# By default the spline takes the readings to be off by the error a node has left after its offset, and does not follow
+# them exactly: on a flat pattern read with 0.5 dB of error the highest point of the reconstruction stays close to
+# the true level, where the plain spline (noise_db=None) takes over the largest of the errors
+def test_rbf_smooths_to_the_node_error_by_default():
+    from backend.synthetic import candidate_grid
+    nodes = np.array(list(candidate_grid(300, 90).values()))
+    readings = np.random.default_rng(0).normal(0, 0.5, len(nodes))  # the true pattern is 0 dB everywhere
+    gt, gp = hemisphere_grid(4)
+    plain = rbf(nodes[:, 0], nodes[:, 1], readings, gt, gp, noise_db=None).max()
+    default = rbf(nodes[:, 0], nodes[:, 1], readings, gt, gp).max()
+    assert plain > 1.0 and default < 0.5 * plain
