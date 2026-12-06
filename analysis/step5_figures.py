@@ -9,6 +9,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 
+from analysis.advisor import BEAMWIDTH
 from analysis.step4_run import NODES, reconstruct, setting
 from backend.geom import sph2cart
 from backend.synthetic import uniform_subset
@@ -20,7 +21,8 @@ COLOUR = {4: "#0072B2", 6: "#E69F00", 8: "#009E73", 10: "#CC79A7", 12: "#D55E00"
 plt.rcParams.update({"font.size": 11, "axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 200, "savefig.bbox": "tight"})
 
 
-KEYS = ["rmse_pct", *TARGET]
+DIRECTION_TARGET = 10  # beam direction within this many % of the beamwidth: reported next to the three targets, our own choice
+KEYS = ["rmse_pct", *TARGET, "direction_pct"]
 
 
 # The cases as columns, with the errors that are judged: the beamwidth error as the mean of the two cuts (a cut on
@@ -31,7 +33,8 @@ def load():
         __import__("warnings").simplefilter("ignore")
         width = np.nanmean([c["width_along_pct"], c["width_across_pct"]], axis=0)
     return {"size": c["size"].astype(int), "nodes": c["nodes"].astype(int), "theta0": c["theta0"].astype(int), "rmse_pct": c["rmse_pct"],
-            "width_pct": width, "sidelobe_db": c["sidelobe_db"], "peak_db": np.abs(c["peak_db"])}
+            "width_pct": width, "sidelobe_db": c["sidelobe_db"], "peak_db": np.abs(c["peak_db"]),
+            "direction_pct": 100 * c["direction_deg"] / np.array([BEAMWIDTH[int(z)] for z in c["size"]])}  # the angle between the reconstructed and the true beam direction
 
 
 # Mean of every error over the cases of each combination of the columns `by`: {combination: {error: mean}}
@@ -51,11 +54,15 @@ def table(c):
         first = next((i for i in range(len(nodes)) if all(ok[i:])), None)
         return str(nodes[first]) if first is not None else f"more than {nodes[-1]}"
 
-    lines = ["| Antenna | Half-power beamwidth | Nodes for the beamwidth (10 %) | for the peak level (0.5 dB) | for the sidelobe level (1.5 dB) | for all three |",
-             "|---|---|---|---|---|---|"]
+    lines = ["| Antenna | Half-power beamwidth | Nodes for the beamwidth (10 %) | for the peak level (0.5 dB) | for the sidelobe level (1.5 dB) | for all three | for the beam direction (10 % of the beamwidth) |",
+             "|---|---|---|---|---|---|---|"]
+    def direction(size):  # fewest nodes from which the beam direction stays within its target
+        ok = [m[(size, n)]["direction_pct"] <= DIRECTION_TARGET for n in nodes]
+        first = next((i for i in range(len(nodes)) if all(ok[i:])), None)
+        return str(nodes[first]) if first is not None else f"more than {nodes[-1]}"
     for size in sizes:
         width = setting(size, 60, 0)["true_width"][0]
-        lines.append(f"| {size}x{size} | {width:.1f}° | " + " | ".join(needed(size, k) for k in (["width_pct"], ["peak_db"], ["sidelobe_db"], list(TARGET))) + " |")
+        lines.append(f"| {size}x{size} | {width:.1f}° | " + " | ".join(needed(size, k) for k in (["width_pct"], ["peak_db"], ["sidelobe_db"], list(TARGET))) + f" | {direction(size)} |")
     (OUT / "table_nodes.md").write_text("\n".join(lines) + "\n")
     with open(OUT / "table_means.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["size", "nodes", *KEYS])
@@ -76,7 +83,7 @@ def figure_nodes(m):
             ax.axhline(TARGET[key], color="0.4", ls="--", lw=1); ax.text(NODES[-1], TARGET[key], "target ", va="bottom", ha="right", color="0.3", fontsize=9, bbox=dict(fc="w", ec="none", pad=0.5, alpha=0.8))
         ax.set_xlabel("Number of nodes"); ax.set_ylabel(label); ax.set_ylim(bottom=0); ax.set_xticks([60, 200, 400, 747])
     axes[0].legend(title="Array", frameon=False, fontsize=9)
-    fig.suptitle("Error against the number of nodes", y=1.02); fig.subplots_adjust(wspace=0.3)
+    fig.suptitle("Error against nodes", y=1.02); fig.subplots_adjust(wspace=0.3)
     fig.savefig(OUT / "nodes.png"); plt.close(fig)
 
 
@@ -91,7 +98,7 @@ def figure_steering(c, nodes=300):
         ax.axhline(TARGET[key], color="0.4", ls="--", lw=1)
         ax.set_xlabel("Steering angle from the top (degrees)"); ax.set_ylabel(label); ax.set_ylim(bottom=0); ax.set_xticks([0, 30, 45, 60])
     axes[1].legend(title="Array", frameon=False, fontsize=9, loc="center left", bbox_to_anchor=(1.02, 0.5))
-    fig.suptitle(f"Error against the steering angle, {nodes} nodes", y=1.02); fig.subplots_adjust(wspace=0.3)
+    fig.suptitle(f"Steered beams, {nodes} nodes", y=1.02); fig.subplots_adjust(wspace=0.3)
     fig.savefig(OUT / "steering.png"); plt.close(fig)
 
 
@@ -106,7 +113,7 @@ def figure_pattern(size=6, nodes=200, d=1, draw=0):
     diff = 100 * (10 ** (est / 10) - 10 ** (truth / 10))
     rmse = float(np.sqrt(np.mean(diff ** 2)))
     fig, axes = plt.subplots(1, 3, figsize=(14, 4.4), layout="constrained")
-    for ax, z, title in zip(axes[:2], (truth, est), ("True pattern", f"Reconstruction from {nodes} nodes")):
+    for ax, z, title in zip(axes[:2], (truth, est), ("True pattern", "Reconstruction")):
         im = ax.tricontourf(x, y, np.maximum(z, -30), levels=np.arange(-30, 1, 3), cmap="viridis")
         ax.set_title(title)
     fig.colorbar(im, ax=axes[1], label="Power (dB below the peak)", shrink=0.8)
@@ -114,7 +121,7 @@ def figure_pattern(size=6, nodes=200, d=1, draw=0):
     axes[1].plot(nt * np.cos(np.radians(nf)), nt * np.sin(np.radians(nf)), ".", color="white", ms=2.5)
     lim = np.ceil(np.abs(diff).max())
     im = axes[2].tricontourf(x, y, diff, levels=np.linspace(-lim, lim, 2 * int(lim) + 1), cmap="RdBu_r")
-    axes[2].set_title(f"Difference (RMSE {rmse:.1f} %)")
+    axes[2].set_title("Difference")
     fig.colorbar(im, ax=axes[2], label="Difference in power (% of the peak)", shrink=0.8, format="%.0f")
     for ax in axes:
         for r in (30, 60, 90):
@@ -169,7 +176,7 @@ def figure_slots(counts=(100, 300)):
     for ax, n in zip(axes, counts):
         draw_slots(ax, n); ax.set_title(f"{n} nodes")
     fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, loc="lower center", ncol=3, fontsize=10)
-    fig.suptitle("The dome from above: 747 slots on 21 panels", y=0.97)
+    fig.suptitle("Slots of the dome", y=0.97)
     fig.savefig(OUT / "slots.png"); plt.close(fig)
 
 
