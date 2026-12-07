@@ -27,12 +27,12 @@ KEYS = ["rmse_pct", *TARGET, "direction_pct"]
 
 # The cases as columns, with the errors that are judged: the beamwidth error as the mean of the two cuts (a cut on
 # which the beam does not come 3 dB down gives none), the peak error without its sign
-def load():
-    c = np.genfromtxt("analysis/data/cases.csv", delimiter=",", names=True)
+def load(path="analysis/data/cases.csv"):
+    c = np.genfromtxt(path, delimiter=",", names=True)
     with np.errstate(invalid="ignore"), __import__("warnings").catch_warnings():
         __import__("warnings").simplefilter("ignore")
         width = np.nanmean([c["width_along_pct"], c["width_across_pct"]], axis=0)
-    return {"size": c["size"].astype(int), "nodes": c["nodes"].astype(int), "theta0": c["theta0"].astype(int), "rmse_pct": c["rmse_pct"],
+    return {"size": c["size"].astype(int), "nodes": c["nodes"].astype(int), "theta0": c["theta0"].astype(int), "phi0": c["phi0"].astype(int), "rmse_pct": c["rmse_pct"],
             "width_pct": width, "sidelobe_db": c["sidelobe_db"], "peak_db": np.abs(c["peak_db"]),
             "direction_pct": 100 * c["direction_deg"] / np.array([BEAMWIDTH[int(z)] for z in c["size"]])}  # the angle between the reconstructed and the true beam direction
 
