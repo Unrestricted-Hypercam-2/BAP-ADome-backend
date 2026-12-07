@@ -12,9 +12,9 @@ from backend.synthetic import uniform_subset
 TARGET = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5}  # what counts as accurate unless the user says otherwise: our own choice
 NAME = {"width_pct": "beamwidth", "peak_db": "peak level", "sidelobe_db": "sidelobe level"}
 UNIT = {"width_pct": "%", "peak_db": "dB", "sidelobe_db": "dB"}
-BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 10: 10.18, 12: 8.48}  # degrees, the test antennas, from MATLAB's beamwidth()
-SPACING = {"width_pct": 0.76, "sidelobe_db": 0.57}  # largest distance between nodes in beamwidths, for the standard targets (beamwidth: analysis/figures/table_spacing.md, 16 numbers of nodes; sidelobes: table_rule.md; 0.57 is the value of the narrower beams, on the safe side for wider ones)
-SPACING_RANGE = (0.68, 0.85)  # the same ratio for the beamwidth, lowest and highest of the eight test antennas (analysis/figures/table_spacing.md)
+BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 9: 11.24, 10: 10.18, 11: 9.20, 12: 8.48}  # degrees, the test antennas, from MATLAB's beamwidth()
+SPACING = {"width_pct": 0.75, "sidelobe_db": 0.57}  # largest distance between nodes in beamwidths, for the standard targets (beamwidth: analysis/figures/table_spacing.md, 8 orientations, 16 numbers of nodes; sidelobes: table_rule.md; 0.57 is the value of the narrower beams, on the safe side for wider ones)
+SPACING_RANGE = (0.63, 0.82)  # the same ratio for the beamwidth, lowest and highest of the ten test antennas (analysis/figures/table_spacing.md)
 DOME_SR = 2 * np.pi * (1 - np.cos(np.radians(116.75)))  # the part of the sphere the dome covers, steradians
 CM_PER_GHZ = 29.9792458             # wavelength in cm = this / frequency in GHz
 BEAM_DEG = 50.8                     # beamwidth x size in wavelengths for an evenly fed antenna: 0.886 rad (standard; textbook reference to add)
@@ -54,7 +54,7 @@ def table(path="analysis/figures/table_summary.csv", worst=False):
 # are too few), the expected errors at that number (or at 747), and notes on where the beam lies against the test antennas
 def advise(width, targets=TARGET, tab=None, every_direction=False):
     tab = tab or table(worst=every_direction)  # every_direction: the targets hold in the worst of the tested beam directions, not only on average
-    sizes, nodes = sorted(BEAMWIDTH, key=BEAMWIDTH.get), sorted({n for _, n in tab})  # narrowest beam first
+    sizes, nodes = sorted({s for s, _ in tab}, key=BEAMWIDTH.get), sorted({n for _, n in tab})  # the test antennas in the table, narrowest beam first
     w = float(np.clip(width, BEAMWIDTH[sizes[0]], BEAMWIDTH[sizes[-1]]))
     lo = max((s for s in sizes if BEAMWIDTH[s] <= w), key=BEAMWIDTH.get)
     hi = min((s for s in sizes if BEAMWIDTH[s] >= w), key=BEAMWIDTH.get)
