@@ -3,6 +3,7 @@
 # Our frame: z up (CAD +y), x along CAD +x (phi = 0), y along CAD -z, which keeps the frame right-handed. Which way
 # the antenna under test faces around the vertical is not in the file, so phi = 0 is provisional. E.g.
 #   python scripts/import_slots.py data/subgroup1/dome_points_spherical_def.csv        # writes config/slots_dome.csv
+#   python scripts/import_slots.py data/subgroup1/dome_points_spherical_oversampled.csv --out config/slots_dome_1107.csv
 import argparse
 import csv
 from collections import Counter
@@ -10,12 +11,18 @@ from collections import Counter
 import numpy as np
 
 p = argparse.ArgumentParser()
-p.add_argument("source", help="CAD export with the columns occurrence, point, dx_mm, dy_mm, dz_mm, r_mm")
+p.add_argument("source", help="CAD export with the columns occurrence, point, r_mm and either dx_mm, dy_mm, dz_mm or theta_deg, phi_deg")
 p.add_argument("--out", default="config/slots_dome.csv")
 args = p.parse_args()
 
 rows = list(csv.DictReader(open(args.source, encoding="utf-8-sig")))  # the export starts with a byte-order mark
-x, up, minus_y, r = (np.array([float(q[k]) for q in rows]) for k in ("dx_mm", "dy_mm", "dz_mm", "r_mm"))
+col = lambda k: np.array([float(q[k]) for q in rows])
+r = col("r_mm")
+if "dx_mm" in rows[0]:
+    x, up, minus_y = col("dx_mm"), col("dy_mm"), col("dz_mm")
+else:  # the export of 7 Dec 2026 gives the points in the CAD's own origin; its r, theta, phi are about the centre of the sphere
+    t, f = np.radians(col("theta_deg")), np.radians(col("phi_deg"))
+    x, up, minus_y = r * np.sin(t) * np.cos(f), r * np.sin(t) * np.sin(f), r * np.cos(t)
 theta = np.degrees(np.arccos(np.clip(up / r, -1, 1)))
 phi = np.degrees(np.arctan2(-minus_y, x)) % 360
 with open(args.out, "w", newline="") as f:
