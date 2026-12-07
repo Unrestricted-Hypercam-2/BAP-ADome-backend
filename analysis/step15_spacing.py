@@ -40,14 +40,14 @@ if __name__ == "__main__":
     from pathlib import Path
     parts = [load(f) for f in FILES if Path(f).exists()]
     s = summary({k: np.concatenate([p[k] for p in parts]) for k in parts[0]})
-    slots, nodes = load_positions("config/slots_dome.csv"), sorted({n for _, n in s})
+    slots, nodes, sizes = load_positions("config/slots_dome.csv"), sorted({n for _, n in s}), sorted({z for z, _ in s})
     hole = {n: largest_hole([slots[k] for k in uniform_subset(slots, n)]) for n in nodes}
     even = {n: spacing(n) for n in nodes}
     lines = ["| Nodes | Even spacing (°) | Largest hole above the antenna's plane (°) |", "|---|---|---|"] + [f"| {n} | {even[n]:.1f} | {hole[n]:.1f} |" for n in nodes]
     lines += ["", "Ratio spacing / beamwidth at which the beamwidth error comes within 10 %:", "",
-              "| Error taken as | Spacing taken as | " + " | ".join(f"{z}x{z}" for z in sorted(BEAMWIDTH)) + " | Mean | Spread (std / mean) |", "|---|---|" + "---|" * (len(BEAMWIDTH) + 2)]
+              "| Error taken as | Spacing taken as | " + " | ".join(f"{z}x{z}" for z in sizes) + " | Mean | Spread (std / mean) |", "|---|---|" + "---|" * (len(sizes) + 2)]
     for col, what in ((0, "mean over the beam directions"), (1, "worst beam direction")):
         for name, sp in (("even spacing", even), ("largest hole", hole)):
             c = crossing(s, sp, "width_pct", col); v = np.array(list(c.values()))
-            lines.append(f"| {what} | {name} | " + " | ".join(f"{c[z]:.2f}" if z in c else "-" for z in sorted(BEAMWIDTH)) + f" | {v.mean():.2f} | {v.std() / v.mean():.2f} |")
+            lines.append(f"| {what} | {name} | " + " | ".join(f"{c[z]:.2f}" if z in c else "-" for z in sizes) + f" | {v.mean():.2f} | {v.std() / v.mean():.2f} |")
     (OUT / "table_spacing.md").write_text("\n".join(lines) + "\n"); print("\n".join(lines))
