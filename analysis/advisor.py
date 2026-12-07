@@ -1,5 +1,5 @@
 # The advisor: how many nodes the dome needs for an antenna, read from the table of the analysis
-# (analysis/figures/table_means.csv, the square arrays on the dome's own slots). Three steps: antenna size and frequency
+# (analysis/figures/table_summary.csv of step 14, the square arrays on the dome's own slots). Three steps: antenna size and frequency
 # give a beamwidth, the beamwidth is placed between the two nearest test antennas, and the answer is the fewest nodes
 # at which the three errors are within the targets.
 import csv
@@ -13,7 +13,8 @@ TARGET = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5}  # what counts as
 NAME = {"width_pct": "beamwidth", "peak_db": "peak level", "sidelobe_db": "sidelobe level"}
 UNIT = {"width_pct": "%", "peak_db": "dB", "sidelobe_db": "dB"}
 BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 10: 10.18, 12: 8.48}  # degrees, the test antennas, from MATLAB's beamwidth()
-SPACING = {"width_pct": 0.75, "sidelobe_db": 0.57}  # largest distance between nodes in beamwidths, for the standard targets (analysis/figures/table_rule.md; 0.57 is the value of the narrower beams, on the safe side for wider ones)
+SPACING = {"width_pct": 0.76, "sidelobe_db": 0.57}  # largest distance between nodes in beamwidths, for the standard targets (beamwidth: analysis/figures/table_spacing.md, 16 numbers of nodes; sidelobes: table_rule.md; 0.57 is the value of the narrower beams, on the safe side for wider ones)
+SPACING_RANGE = (0.68, 0.85)  # the same ratio for the beamwidth, lowest and highest of the eight test antennas (analysis/figures/table_spacing.md)
 DOME_SR = 2 * np.pi * (1 - np.cos(np.radians(116.75)))  # the part of the sphere the dome covers, steradians
 CM_PER_GHZ = 29.9792458             # wavelength in cm = this / frequency in GHz
 BEAM_DEG = 50.8                     # beamwidth x size in wavelengths for an evenly fed antenna: 0.886 rad (standard; textbook reference to add)
@@ -39,15 +40,20 @@ def rule(width):
     return {k: DOME_SR / np.radians(c * width) ** 2 for k, c in SPACING.items()}
 
 
-# The table: {(size, nodes): {error: mean}}
-def table(path="analysis/figures/table_means.csv"):
-    return {(int(r["size"]), int(r["nodes"])): {k: float(r[k]) for k in TARGET} for r in csv.DictReader(open(path))}
+# The fewest and the most nodes the rule gives for the beamwidth, over the spread of the ratio between the test antennas
+def rule_range(width):
+    return tuple(DOME_SR / np.radians(c * width) ** 2 for c in reversed(SPACING_RANGE))
+
+
+# The table: {(size, nodes): {error: its mean over all beam directions, or over the worst beam direction}}
+def table(path="analysis/figures/table_summary.csv", worst=False):
+    return {(int(r["size"]), int(r["nodes"])): {k: float(r[f"{k}_{'worst' if worst else 'mean'}"]) for k in TARGET} for r in csv.DictReader(open(path))}
 
 
 # The answer for a beam of `width` degrees: the nodes needed for the errors to be within `targets` (None if all 747 slots
 # are too few), the expected errors at that number (or at 747), and notes on where the beam lies against the test antennas
-def advise(width, targets=TARGET, tab=None):
-    tab = tab or table()
+def advise(width, targets=TARGET, tab=None, every_direction=False):
+    tab = tab or table(worst=every_direction)  # every_direction: the targets hold in the worst of the tested beam directions, not only on average
     sizes, nodes = sorted(BEAMWIDTH, key=BEAMWIDTH.get), sorted({n for _, n in tab})  # narrowest beam first
     w = float(np.clip(width, BEAMWIDTH[sizes[0]], BEAMWIDTH[sizes[-1]]))
     lo = max((s for s in sizes if BEAMWIDTH[s] <= w), key=BEAMWIDTH.get)
