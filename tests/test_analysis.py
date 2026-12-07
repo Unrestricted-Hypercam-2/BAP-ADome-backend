@@ -175,3 +175,15 @@ def test_lobes_by_peak_search():
     assert np.isnan(lobes(ANGLE, smooth)["sidelobe_db"])
     filled = np.maximum(cut, -18.0)                                         # nulls filled up to -18 dB: the sidelobe is still there, the null is not deep
     assert lobes(ANGLE, filled)["sidelobe_db"] == pytest.approx(-13.26, abs=0.02) and lobes(ANGLE, filled)["null_db"] == pytest.approx(-18, abs=0.1)
+
+
+# A reconstructed cut read against the true one: the same cut gives the same numbers, a cut with a wider beam gives a wider beamwidth
+def test_read_cut():
+    from analysis.step16_cuts import read_cut
+    x = np.pi * 5 * np.sin(np.radians(ANGLE))
+    truth = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
+    wide = 20 * np.log10(np.maximum(np.abs(np.sinc(0.8 * x / np.pi)), 1e-6))
+    tw, w, ts, s, at, null = read_cut(truth, truth)
+    assert w == tw and s == ts == pytest.approx(-13.26, abs=0.02) and at == pytest.approx(ts, abs=0.01)
+    tw, w, ts, s, at, null = read_cut(wide, truth)
+    assert w == pytest.approx(tw / 0.8, rel=0.02) and s == pytest.approx(-13.26, abs=0.05) and at < -13.26  # the true sidelobe's place is on the wide lobe's flank or in its null
