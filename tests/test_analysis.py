@@ -135,3 +135,26 @@ def test_advisor_page_shows_both_answers():
     assert few < rule(17.04)["width_pct"] < many
     page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
     assert "For every one of the tested beam directions" in page and "from a node" in page and f"between {few:.0f} and {many:.0f}" in page
+
+
+# Nodes are placed only within the coverage angle, and a pattern is scored only there (never below the antenna's plane)
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m first")
+def test_coverage_angle():
+    from analysis.step4_run import setting
+    s = setting(6, 100, 1, within=60)
+    assert len(s["positions"]) == 100 and max(t for t, _ in s["positions"].values()) <= 60
+    assert s["even"][s["scored"], 0].max() <= 60 and s["scored"].sum() < len(s["even"])
+    assert np.isnan(s["truth_cuts"]).sum() > np.isnan(setting(6, 100, 1, within=90)["truth_cuts"]).sum()  # the cuts end at 60 degrees too
+    wide = setting(6, 100, 1, within=90)
+    assert max(t for t, _ in wide["positions"].values()) > 60 and wide["scored"].all()
+
+
+# The power in the scored part: a pattern that is 1 dB too high everywhere has 1 dB too much power, and the RMSE
+# without rescaling sees that, where the RMSE of the two shapes sees nothing
+def test_power_and_unscaled_rmse():
+    from analysis.step4_run import extras
+    truth = np.array([0.0, -3.0, -10.0, -20.0])
+    s = {"truth_even": truth, "scored": np.ones(4, bool), "scored60": np.array([1, 1, 0, 0], bool)}
+    rmse60, rmse_abs, power, power60 = extras(s, truth + 1.0)
+    assert power == pytest.approx(1.0) and power60 == pytest.approx(1.0) and rmse60 == pytest.approx(0, abs=1e-9)
+    assert rmse_abs == pytest.approx(100 * (10 ** 0.1 - 1) * np.sqrt(np.mean(10 ** (truth / 5))))  # every value 26 % too high
