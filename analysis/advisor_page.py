@@ -13,7 +13,8 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from analysis.advisor import DOME_RADIUS_CM, NAME, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, slots_to_fill
+from analysis.advisor import DOME_RADIUS_CM, NAME, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
+from analysis.step15_spacing import largest_hole
 from backend.geom import sph2cart
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -119,10 +120,14 @@ def result(width, known, targets, far_cm=None):
     else:
         out += (f"<p class='big warn'>All {a['all_slots']} slots are too few</p><p>With every slot filled:</p><table>{rows}</table>"
                 + (f"<p>A denser dome with about {a['denser']} slots would be needed{' or more' if a['narrower'] else ''}.</p>" if a["denser"] else ""))
+    every = advise(width, targets, every_direction=True)  # the same question for the worst of the tested beam directions
+    worst = ", ".join(f"{NAME[k]} {every[E][k]:.1f} {UNIT[k]}" for k in TARGET if every[E][k] > targets[k])
+    out += (f"<p>The number above holds on average over beams steered up to 60°. For every one of the tested beam directions: "
+            + (f"<b>{every['nodes']} nodes</b>.</p>" if every["nodes"] else f"<span class=warn>all {every['all_slots']} slots are too few</span> (in the worst direction: {worst}).</p>"))
     if targets == TARGET:  # the spacing rule was found for the standard targets
-        r = rule(width)
-        out += (f"<p><small>By the spacing rule: about {round(r['width_pct'], -1):.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart), "
-                f"about {round(r['sidelobe_db'], -1):.0f} for the sidelobe level as well ({SPACING['sidelobe_db']} beamwidths apart; for beams wider than about 15° this is on the safe side).</small></p>")
+        r, (few, many) = rule(width), rule_range(width)
+        out += (f"<p><small>By the spacing rule: about {r['width_pct']:.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart; between {few:.0f} and {many:.0f} over the eight test antennas), "
+                f"about {r['sidelobe_db']:.0f} for the sidelobe level as well ({SPACING['sidelobe_db']} beamwidths apart; for beams wider than about 15° this is on the safe side).</small></p>")
     if far_cm and far_cm > DOME_RADIUS_CM:  # table_near_field.md: arrays up to twice too close changed by less than 0.4 % and 0.3 dB
         out += (f"<p class=warn>The nodes sit {DOME_RADIUS_CM} cm from the antenna; the far field of this antenna starts at about {far_cm:.0f} cm. "
                 f"The beamwidth and the sidelobe level are hardly changed by that (checked up to a far-field distance of 154 cm), but the nulls are filled in.</p>")
@@ -131,6 +136,8 @@ def result(width, known, targets, far_cm=None):
     if a["wider"]:
         out += "<p><small>This beam is wider than any antenna in the study (34.9°). The number is that of the widest one, so it is on the safe side.</small></p>"
     filled = slots_to_fill(n)
+    hole = largest_hole(list(filled.values()))
+    out += f"<p><small>With these {n} slots, no direction above the antenna's plane is more than {hole:.1f}° from a node ({hole / width:.2f} beamwidths).</small></p>"
     points, panels = dome(filled)
     return out + (f"<p>Where to place {'them' if a['nodes'] else 'the nodes'}:</p>"
                   f"<figure><canvas id=dome width=640 height=540></canvas><figcaption>Drag to turn the dome; drag down to look from the top</figcaption></figure>"
