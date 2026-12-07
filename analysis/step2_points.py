@@ -11,7 +11,7 @@ from backend.positions import load_positions
 from backend.synthetic import candidate_grid, uniform_subset
 
 DIRECTIONS = [(0, 0), (30, 0), (45, 0), (60, 0), (30, 45), (45, 45), (60, 45)]  # theta0, phi0: along the array's side and along its diagonal
-TURNS = [0, 22.5, 45, 67.5]  # how the antenna is turned about the vertical, degrees: not given, and it decides how a beam falls on the slots
+TURNS = [0, 11.25, 22.5, 33.75, 45, 56.25, 67.5, 78.75]  # how the antenna is turned about the vertical, degrees: not given, and it decides how a beam falls on the slots
 N_EVEN = 20000  # evenly spread, so about 1 degree apart and every direction counts the same in a plain RMSE
 CUT_STEP = 0.25
 COUNTS = [100, 200, 300, 500, 747]        # the placement schemes, at the numbers of nodes the dome can hold
