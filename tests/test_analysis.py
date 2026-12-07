@@ -72,20 +72,20 @@ def test_layouts_are_even(name):
 # theirs, a narrow beam gets "all slots are too few" with the denser dome's estimate, a wide one the widest row
 def test_advisor():
     from analysis.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
-    # the spacing rule: nodes 0.75 beamwidths apart for the beamwidth, 0.57 for the sidelobe level; step10 read 893 for the 10x10's sidelobes
+    # the spacing rule: nodes 0.76 beamwidths apart for the beamwidth, 0.57 for the sidelobe level; step10 read 893 for the 10x10's sidelobes
     assert rule(10.18)["sidelobe_db"] == pytest.approx(893, rel=0.03) and rule(10.18)["width_pct"] == pytest.approx(515, rel=0.03)
     assert far_field_cm(9.1, 28) == pytest.approx(154.7, abs=0.2)  # the 12x12 array's diagonal: MATLAB gave 154 cm
     assert beamwidth(3, 28) == pytest.approx(18.13, abs=0.01)  # 50.8 x 1.0707 cm / 3 cm
-    assert advise(25.84)["nodes"] == 100 and advise(17.04)["nodes"] == 200 and advise(12.74)["nodes"] == 747
+    assert advise(25.84)["nodes"] == 100 and advise(17.04)["nodes"] == 150 and advise(12.74)["nodes"] == 700  # read from 16 tested numbers of nodes
     assert 100 <= advise(21)["nodes"] <= 200
     narrow = advise(10.18)
     assert narrow["nodes"] is None and narrow["denser"] == 900 and narrow["errors"]["sidelobe_db"] > 1.5
     assert advise(6)["narrower"] and advise(6)["nodes"] is None
     wide = advise(60)
-    assert wide["wider"] and wide["nodes"] == 100
+    assert wide["wider"] and wide["nodes"] == 75
     assert len(slots_to_fill(100)) == 100
     looser = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 2.0}  # the targets are a choice: with 2 dB for the sidelobes the 8x8 needs 400
-    assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 60 and advise(12.74)["nodes"] == 747
+    assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 60 and advise(12.74)["nodes"] == 700
 
 
 # The error settings of the run: with no errors a node reads the true pattern (to the step of its converter), and the
@@ -115,3 +115,23 @@ def test_largest_hole_of_one_node_at_the_top():
     from analysis.step15_spacing import largest_hole
     assert largest_hole(np.array([[0.0, 0.0]]), within=90) == pytest.approx(90, abs=1)
     assert largest_hole(np.array([[0.0, 0.0], [90.0, 0.0], [90.0, 120.0], [90.0, 240.0]]), within=90) < 70
+
+
+# The advisor can answer for the average over the beam directions or for every beam direction; the second never asks for fewer nodes
+def test_advisor_for_every_beam_direction():
+    from analysis.advisor import advise
+    for width in (34.94, 25.84, 20.52):
+        mean, every = advise(width)["nodes"], advise(width, every_direction=True)["nodes"]
+        assert every is None or every >= mean
+    assert advise(12.74, every_direction=True)["nodes"] is None  # the 8x8's sidelobe level misses its target in one direction with all slots filled
+    assert advise(12.74, every_direction=True)["errors"]["sidelobe_db"] > advise(12.74)["errors"]["sidelobe_db"]
+
+
+# The page answers for both, with the rule's range and the largest hole of the chosen slots
+def test_advisor_page_shows_both_answers():
+    from analysis.advisor import rule, rule_range
+    from analysis.advisor_page import result
+    few, many = rule_range(17.04)
+    assert few < rule(17.04)["width_pct"] < many
+    page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
+    assert "For every one of the tested beam directions" in page and "from a node" in page and f"between {few:.0f} and {many:.0f}" in page
