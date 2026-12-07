@@ -9,7 +9,7 @@ import numpy as np
 from analysis.advisor import BEAMWIDTH
 from analysis.step5_figures import DIRECTION_TARGET, OUT, TARGET, load
 
-FILES = ["analysis/data/cases.csv", "analysis/data/cases_36_150.csv"]  # the main run and the two numbers of nodes added later
+FILES = ["analysis/data/cases.csv", "analysis/data/cases_36_150.csv", "analysis/data/cases_finer.csv"]  # the main run and the numbers of nodes added later
 KEYS = {"width_pct": ("Beamwidth error (%)", TARGET["width_pct"], "{:.0f}"), "sidelobe_db": ("Sidelobe level error (dB)", TARGET["sidelobe_db"], "{:.1f}"),
         "peak_db": ("Peak error (dB)", TARGET["peak_db"], "{:.2f}"), "direction_pct": ("Beam direction error (% of the beamwidth)", DIRECTION_TARGET, "{:.0f}")}
 
