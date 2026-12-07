@@ -99,3 +99,12 @@ def test_error_settings():
     strong = truth > -40  # far above the lowest level a node can read
     assert np.abs(values - truth)[strong].max() < 0.1
     assert residual(ERRORS["none"]) == 0 and residual(ERRORS["standard"]) == 0.5 and residual(ERRORS["uncorrected"]) > 2
+
+
+# The summary gives, per array and number of nodes, the mean error and the mean of the worst beam direction
+def test_summary_gives_the_mean_and_the_worst_beam_direction():
+    from analysis.step14_summary import summary
+    c = {"size": np.array([4, 4, 4, 4]), "nodes": np.array([60, 60, 60, 60]), "theta0": np.array([0, 0, 30, 30]), "phi0": np.array([0, 0, 0, 0]),
+         "width_pct": np.array([2.0, 4.0, 10.0, 20.0])}
+    s = summary(c, keys=["width_pct"])[(4, 60)]["width_pct"]
+    assert s == pytest.approx((9.0, 15.0))  # mean of all four cases; the direction 30 degrees has the highest mean
