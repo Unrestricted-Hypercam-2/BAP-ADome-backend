@@ -126,7 +126,7 @@ def result(width, known, targets, far_cm=None):
             + (f"<b>{every['nodes']} nodes</b>.</p>" if every["nodes"] else f"<span class=warn>all {every['all_slots']} slots are too few</span> (in the worst direction: {worst}).</p>"))
     if targets == TARGET:  # the spacing rule was found for the standard targets
         r, (few, many) = rule(width), rule_range(width)
-        out += (f"<p><small>By the spacing rule: about {r['width_pct']:.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart; between {few:.0f} and {many:.0f} over the eight test antennas), "
+        out += (f"<p><small>By the spacing rule: about {r['width_pct']:.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart; between {few:.0f} and {many:.0f} over the ten test antennas), "
                 f"about {r['sidelobe_db']:.0f} for the sidelobe level as well ({SPACING['sidelobe_db']} beamwidths apart; for beams wider than about 15° this is on the safe side).</small></p>")
     if far_cm and far_cm > DOME_RADIUS_CM:  # table_near_field.md: arrays up to twice too close changed by less than 0.4 % and 0.3 dB
         out += (f"<p class=warn>The nodes sit {DOME_RADIUS_CM} cm from the antenna; the far field of this antenna starts at about {far_cm:.0f} cm. "
