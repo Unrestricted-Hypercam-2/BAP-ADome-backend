@@ -1,5 +1,5 @@
 # Step 2: every direction in which the true patterns are needed, written to analysis/data/points.mat for MATLAB:
-# the 747 slots (what the nodes read) for every turn of the antenna, 20 000 directions evenly spread over the upper half (for the RMSE), and two
+# the slots of the dome (what the nodes read) for every turn of the antenna, 20 000 directions evenly spread over the upper half (for the RMSE), and two
 # cuts through every beam direction in steps of 0.25 degrees (for the beamwidth and the sidelobe level).
 #   python analysis/step2_points.py
 import numpy as np
@@ -10,12 +10,14 @@ from backend.geom import cart2sph, sph2cart
 from backend.positions import load_positions
 from backend.synthetic import candidate_grid, uniform_subset
 
-DIRECTIONS = [(0, 0), (30, 0), (45, 0), (60, 0), (30, 45), (45, 45), (60, 45)]  # theta0, phi0: along the array's side and along its diagonal
-TURNS = [0, 11.25, 22.5, 33.75, 45, 56.25, 67.5, 78.75]  # how the antenna is turned about the vertical, degrees: not given, and it decides how a beam falls on the slots
+SLOTS = "config/slots_dome_1107.csv"  # the final layout of 7 Dec 2026
+DIRECTIONS = [(0, 0), (30, 0), (45, 0), (60, 0), (30, 45), (45, 45), (60, 45), (5, 0), (10, 0)]  # theta0, phi0: along the array's side and along its diagonal; the last two just off the top, where turning the antenna does move the beam over the slots
+TURNS = [2.25 * k for k in range(16)]  # how the antenna is turned about the vertical, degrees: not given, and it decides how a beam falls on the slots.
+# The dome looks the same after 72 degrees and in a mirror, so only turns between 0 and 36 degrees differ
 N_EVEN = 20000  # evenly spread, so about 1 degree apart and every direction counts the same in a plain RMSE
 CUT_STEP = 0.25
-COUNTS = [100, 200, 300, 500, 747]        # the placement schemes, at the numbers of nodes the dome can hold
-DENSER = [1000, 1500, 2000, 3000]          # a denser dome of the same shape, Fibonacci only: for the antennas 747 slots are too few for
+COUNTS = []                               # the placement schemes were compared on the 747 layout (data/layout_747) and are not run again
+DENSER = []
 
 
 # Every placement to compare with the dome's own slots: {"scheme_n": (n, 2) theta and phi}, down to the lowest slot
@@ -29,7 +31,7 @@ def layouts(theta_max):
 # The previous dome against the new one with the same number of nodes: the 36 positions of the previous dome, as many
 # slots of the new dome within the same reach from the top, and as many over the whole new dome
 def old_and_new():
-    old, new = load_positions("config/slots_old36.csv"), load_positions("config/slots_dome.csv")
+    old, new = load_positions("config/slots_old36.csv"), load_positions(SLOTS)
     reach = max(t for t, _ in old.values())
     top = {k: v for k, v in new.items() if v[0] <= reach}
     pick = lambda slots: np.array([slots[k] for k in sorted(uniform_subset(slots, len(old)))])
@@ -54,7 +56,7 @@ def cuts(theta0, phi0):
 
 
 if __name__ == "__main__":
-    slots = load_positions("config/slots_dome.csv")
+    slots = load_positions(SLOTS)
     even = candidate_grid(N_EVEN, 90)
     lay = layouts(max(t for t, _ in slots.values()))
     placed = np.vstack(list(lay.values()))
