@@ -55,3 +55,21 @@ def cut_sidelobe_level(angle, level_db, lobe):
 def beam_direction(xyz, level_db, drop=3):
     v = xyz[level_db >= np.max(level_db) - drop].mean(axis=0)
     return v / np.linalg.norm(v)
+
+
+# The lobes of a cut by a peak search (scipy's find_peaks): a lobe is a maximum that stands at least `prominence` dB
+# above the dips beside it, so a ripple on a flank is no lobe. Returns the highest sidelobe in dB below the main peak
+# and the angle it is at, and the level of the first null next to the main lobe (the shallower one when there are two).
+# nan where the cut shows no separate sidelobe
+def lobes(angle, level_db, prominence=1.0):
+    from scipy.signal import find_peaks
+    y = np.where(np.isfinite(level_db), level_db, np.nanmin(level_db) - 200.0)
+    y = np.concatenate([[y.min() - 200.0], y, [y.min() - 200.0]])  # so that a maximum at the end of the cut counts as a peak
+    peaks = find_peaks(y, prominence=prominence)[0]
+    main = peaks[np.argmax(y[peaks])]
+    others = peaks[peaks != main]
+    if not len(others):
+        return {"sidelobe_db": float("nan"), "sidelobe_at": float("nan"), "null_db": float("nan")}
+    best = others[np.argmax(y[others])]
+    nulls = [y[min(main, p):max(main, p) + 1].min() for p in (others[others < main][-1:].tolist() + others[others > main][:1].tolist())]
+    return {"sidelobe_db": float(y[best] - y[main]), "sidelobe_at": float(angle[best - 1]), "null_db": float(max(nulls) - y[main])}
