@@ -108,3 +108,10 @@ def test_summary_gives_the_mean_and_the_worst_beam_direction():
          "width_pct": np.array([2.0, 4.0, 10.0, 20.0])}
     s = summary(c, keys=["width_pct"])[(4, 60)]["width_pct"]
     assert s == pytest.approx((9.0, 15.0))  # mean of all four cases; the direction 30 degrees has the highest mean
+
+
+# The largest hole is how far the worst-covered direction is from its nearest node: one node at the top leaves 90 degrees
+def test_largest_hole_of_one_node_at_the_top():
+    from analysis.step15_spacing import largest_hole
+    assert largest_hole(np.array([[0.0, 0.0]]), within=90) == pytest.approx(90, abs=1)
+    assert largest_hole(np.array([[0.0, 0.0], [90.0, 0.0], [90.0, 120.0], [90.0, 240.0]]), within=90) < 70
