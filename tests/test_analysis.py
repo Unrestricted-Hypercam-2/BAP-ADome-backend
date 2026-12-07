@@ -72,11 +72,11 @@ def test_layouts_are_even(name):
 # theirs, a narrow beam gets "all slots are too few" with the denser dome's estimate, a wide one the widest row
 def test_advisor():
     from analysis.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
-    # the spacing rule: nodes 0.76 beamwidths apart for the beamwidth, 0.57 for the sidelobe level; step10 read 893 for the 10x10's sidelobes
+    # the spacing rule: nodes 0.75 beamwidths apart for the beamwidth, 0.57 for the sidelobe level; step10 read 893 for the 10x10's sidelobes
     assert rule(10.18)["sidelobe_db"] == pytest.approx(893, rel=0.03) and rule(10.18)["width_pct"] == pytest.approx(515, rel=0.03)
     assert far_field_cm(9.1, 28) == pytest.approx(154.7, abs=0.2)  # the 12x12 array's diagonal: MATLAB gave 154 cm
     assert beamwidth(3, 28) == pytest.approx(18.13, abs=0.01)  # 50.8 x 1.0707 cm / 3 cm
-    assert advise(25.84)["nodes"] == 100 and advise(17.04)["nodes"] == 150 and advise(12.74)["nodes"] == 700  # read from 16 tested numbers of nodes
+    assert advise(25.84)["nodes"] == 100 and advise(17.04)["nodes"] == 200 and advise(12.74)["nodes"] == 700  # read from 16 tested numbers of nodes, 8 orientations
     assert 100 <= advise(21)["nodes"] <= 200
     narrow = advise(10.18)
     assert narrow["nodes"] is None and narrow["denser"] == 900 and narrow["errors"]["sidelobe_db"] > 1.5
