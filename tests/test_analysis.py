@@ -158,3 +158,20 @@ def test_power_and_unscaled_rmse():
     rmse60, rmse_abs, power, power60 = extras(s, truth + 1.0)
     assert power == pytest.approx(1.0) and power60 == pytest.approx(1.0) and rmse60 == pytest.approx(0, abs=1e-9)
     assert rmse_abs == pytest.approx(100 * (10 ** 0.1 - 1) * np.sqrt(np.mean(10 ** (truth / 5))))  # every value 26 % too high
+
+
+# The lobes of a cut by a peak search: the first sidelobe of a uniform line is found at -13.26 dB, a small ripple on the
+# flank of the main lobe is not taken for a sidelobe, and a beam without a separate sidelobe gives none
+def test_lobes_by_peak_search():
+    from analysis.measures import lobes
+    x = np.pi * 5 * np.sin(np.radians(ANGLE))
+    cut = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
+    found = lobes(ANGLE, cut)
+    assert found["sidelobe_db"] == pytest.approx(-13.26, abs=0.02) and abs(found["sidelobe_at"]) == pytest.approx(np.degrees(np.arcsin(1.43 / 5)), abs=0.3)
+    assert found["null_db"] < -40                                           # the first null of the true pattern is deep
+    rippled = cut + 0.2 * np.sin(np.radians(ANGLE) * 400)                   # 0.2 dB of ripple, a period of about a degree
+    assert lobes(ANGLE, rippled)["sidelobe_db"] == pytest.approx(-13.26, abs=0.5)
+    smooth = -12 * (ANGLE / 20.0) ** 2                                      # a parabola in dB: one lobe and nothing else
+    assert np.isnan(lobes(ANGLE, smooth)["sidelobe_db"])
+    filled = np.maximum(cut, -18.0)                                         # nulls filled up to -18 dB: the sidelobe is still there, the null is not deep
+    assert lobes(ANGLE, filled)["sidelobe_db"] == pytest.approx(-13.26, abs=0.02) and lobes(ANGLE, filled)["null_db"] == pytest.approx(-18, abs=0.1)
