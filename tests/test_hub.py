@@ -82,6 +82,26 @@ def test_import_slots(tmp_path):
         assert np.allclose([np.sin(t) * np.cos(f), np.sin(t) * np.sin(f), np.cos(t)], [x / rr, -z / rr, y / rr], atol=2e-4)
 
 
+# The denser export of 7 Dec 2026 (61 slots on a hexagonal panel) has other columns: the points in the CAD's own origin and
+# their r, theta, phi about the centre of the sphere. The table it gives has the same frame: a sphere fitted to the points
+# alone gives the same directions
+def test_import_slots_of_the_denser_dome(tmp_path):
+    from backend.positions import load_positions
+    src, out = "data/subgroup1/dome_points_spherical_oversampled.csv", tmp_path / "slots.csv"
+    r = subprocess.run([sys.executable, "scripts/import_slots.py", src, "--out", str(out)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    pos, cad = load_positions(out), list(csv.DictReader(open(src, encoding="utf-8-sig")))
+    theta = np.array([t for t, _ in pos.values()])
+    assert len(pos) == len(cad) == 1107 and "1107 slots on 21 panels (15 with 61, 6 with 32)" in r.stdout
+    assert theta.min() < 0.1 and theta.max() == pytest.approx(117.7, abs=0.1)
+    assert (theta <= 90).sum() == 802 and (theta <= 60).sum() == 392
+    p = np.array([[float(c[k]) for k in ("x_mm", "y_mm", "z_mm")] for c in cad])
+    sol = np.linalg.lstsq(np.c_[2 * p, np.ones(len(p))], (p ** 2).sum(1), rcond=None)[0]   # sphere through the points
+    u = (p - sol[:3]) / np.linalg.norm(p - sol[:3], axis=1)[:, None]
+    t, f = np.radians(theta), np.radians([f for _, f in pos.values()])
+    assert np.allclose(np.c_[np.sin(t) * np.cos(f), np.sin(t) * np.sin(f), np.cos(t)], np.c_[u[:, 0], -u[:, 2], u[:, 1]], atol=2e-3)
+
+
 # The slots to fill for a number of nodes: that many of the dome's slots within the given angle from the top, written as
 # an active set the hub can read, and drawn on the picture of all slots
 def test_show_slots(tmp_path):
