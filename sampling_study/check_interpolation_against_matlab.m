@@ -1,8 +1,8 @@
-% check_against_matlab.py, MATLAB's part: the node readings written by check_against_matlab.py, interpolated with MATLAB's own
+% check_interpolation_against_matlab.py, MATLAB's part: the node readings written by check_interpolation_against_matlab.py, interpolated with MATLAB's own
 % functions for scattered data. The dome is laid flat first (a node at theta degrees from the top and azimuth phi goes
 % to x = theta cos(phi), y = theta sin(phi)), since these functions work in a plane. As in our own method, the
 % quantity that is interpolated is the root of the amplitude, 10^(dB/40) relative to the strongest reading.
-%   matlab -batch "run('analysis/check_against_matlab.m')"
+%   matlab -batch "run('sampling_study/check_interpolation_against_matlab.m')"
 here = fileparts(mfilename('fullpath'));
 c = load(fullfile(here, 'data', 'interpolation_cases.mat'));
 out = struct();
