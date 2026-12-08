@@ -1,9 +1,9 @@
-# Step 9: an independent check of the interpolation. The same node readings are interpolated by our RBF (Python) and
-# by MATLAB's own scattered-data interpolation (step9_matlab_interpolation.m), and both are scored against the true
+# An independent check of the interpolation. The same node readings are interpolated by our RBF (Python) and
+# by MATLAB's own scattered-data interpolation (check_against_matlab.m), and both are scored against the true
 # pattern with the same measures. Two commands, with MATLAB in between:
-#   python -m analysis.step9_interpolation_check export     # writes analysis/data/interpolation_cases.mat
-#   matlab -batch "run('analysis/step9_matlab_interpolation.m')"
-#   python -m analysis.step9_interpolation_check            # writes analysis/figures/table_interpolation.md
+#   python -m analysis.check_against_matlab export     # writes analysis/data/interpolation_cases.mat
+#   matlab -batch "run('analysis/check_against_matlab.m')"
+#   python -m analysis.check_against_matlab            # writes analysis/figures/table_interpolation.md
 import sys
 from pathlib import Path
 
@@ -11,10 +11,10 @@ import numpy as np
 from scipy.io import loadmat, savemat
 
 from analysis.measures import rmse_linear
-from analysis.step4_run import errors, node_values, setting, split
+from analysis.simulate import errors, node_values, setting, split
 from backend.interpolation import rbf
 
-CASES = [(4, 100, 0), (6, 200, 1), (6, 200, 5), (8, 400, 0), (8, 747, 2), (12, 747, 6)]  # array size, nodes, beam direction (number in the list of step 2)
+CASES = [(4, 100, 0), (6, 200, 1), (6, 200, 5), (8, 400, 0), (8, 747, 2), (12, 747, 6)]  # array size, nodes, beam direction (number in the list of directions.py)
 DRAW = 0
 NAMES = {"ours": "our RBF (Python, on the sphere)", "natural": "MATLAB scatteredInterpolant, natural neighbour", "v4": "MATLAB griddata, biharmonic spline (v4)"}
 

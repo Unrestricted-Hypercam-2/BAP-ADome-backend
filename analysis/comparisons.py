@@ -1,23 +1,23 @@
-# Step 19: the comparisons on the final layout, all read with the measures of steps 16 and 17: the three interpolation
+# The comparisons on the final layout, all read with the measures of read_cuts.py and error_bands.py: the three interpolation
 # methods, the slots of the panels against free placements, the previous dome against the new one, the beam directions
 # apart, the coverage angle of 60 degrees against 90, and the other antennas. One row per variant, antenna and number
 # of nodes in analysis/figures/table_comparisons.csv. A set whose files are not there yet is left out.
-#   python -m analysis.step16_cuts analysis/data/cuts_fibonacci analysis/data/cuts_fibonacci.csv   # once per kept folder of cuts
-#   python -m analysis.step19_comparisons
+#   python -m analysis.read_cuts analysis/data/cuts_fibonacci analysis/data/cuts_fibonacci.csv   # once per kept folder of cuts
+#   python -m analysis.comparisons
 import csv
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
-from analysis.step17_bands import cut_errors
+from analysis.error_bands import cut_errors
 
 DATA, OUT = Path("analysis/data"), Path("analysis/figures")
 MEASURES = ["width_pct", "width_failed", "first_db", "unresolved", "peak_db", "rmse_pct", "rmse60_pct", "power_db", "power60_db"]
 
 
-# Mean errors per group of cases (by default one antenna and one number of nodes). cases: rows of step 4, cuts: rows of
-# step 16. The beamwidth error per cut and the error of each first sidelobe that is judged; a beamwidth that cannot be
+# Mean errors per group of cases (by default one antenna and one number of nodes). cases: rows of simulate.py, cuts: rows of
+# read_cuts.py. The beamwidth error per cut and the error of each first sidelobe that is judged; a beamwidth that cannot be
 # read and a first sidelobe that is not resolved are counted as shares (width_failed, unresolved) and left out of the means
 def summary(cases, cuts, by=("size", "nodes")):
     groups = defaultdict(lambda: defaultdict(list))

@@ -1,6 +1,6 @@
-# Step 8: is the dome far enough from the antenna? The far-field pattern of every square array (step 3) against what
-# the same array gives at the dome's radius (step 3c), with the same measures as everywhere else.
-#   python -m analysis.step8_near_field
+# Is the dome far enough from the antenna? The far-field pattern of every square array (true_patterns.m) against what
+# the same array gives at the dome's radius (near_field.m), with the same measures as everywhere else.
+#   python -m analysis.near_field_table
 # Writes analysis/figures/table_near_field.md
 import warnings
 from pathlib import Path

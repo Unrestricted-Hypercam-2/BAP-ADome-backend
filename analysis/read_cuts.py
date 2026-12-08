@@ -1,8 +1,8 @@
-# Step 16: the measures read again from the reconstructed cuts that step 4 kept (analysis/data/cuts), one row per case
+# The measures read again from the reconstructed cuts that simulate.py kept (analysis/data/cuts), one row per case
 # and cut. The sidelobe level is found by a peak search on the reconstruction itself (analysis/measures.py, lobes), so
 # a main lobe that came out too wide is not counted as a sidelobe, and a case without a readable beamwidth or
 # sidelobe is kept as such instead of being left out of a mean.
-#   python -m analysis.step16_cuts                    # writes analysis/data/cuts.csv
+#   python -m analysis.read_cuts                    # writes analysis/data/cuts.csv
 import csv
 import sys
 from multiprocessing import Pool
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from analysis.measures import cut_beamwidth, first_sidelobes, lobes
-from analysis.step4_run import ANGLE, _data
+from analysis.simulate import ANGLE, _data
 
 COLUMNS = ["size", "nodes", "within", "errors", "theta0", "phi0", "turn", "draw", "cut", "true_width", "width", "true_sidelobe_db", "sidelobe_db",
            "at_true_sidelobe_db", "null_db", "true_first_a", "first_a", "true_first_b", "first_b"]
@@ -27,7 +27,7 @@ def read_cut(est, truth):
     return [cut_beamwidth(ANGLE, truth), cut_beamwidth(ANGLE, est), t["sidelobe_db"], e["sidelobe_db"], at, e["null_db"], *first[0], *first[1]]
 
 
-# All cases of one file of step 4
+# All cases of one file of simulate.py
 def one_file(path):
     pts, true = _data()
     scheme, rest = Path(path).stem.split("_", 1)

@@ -1,8 +1,8 @@
 % The same beam drawn against the angles and in the uv plane (u = sin(theta) cos(phi), v = sin(theta) sin(phi): the
 % direction's shadow on the plane of the array), for the 8 x 8 array pointing at the top and steered 45 degrees.
 % Prints the half-power width of the beam along the steering plane in degrees and in u, and writes
-% analysis/figures/uv.png. The pattern is computed as in step3_true_patterns.m.
-%   matlab -batch "run('analysis/fig_uv.m')"
+% analysis/figures/uv.png. The pattern is computed as in true_patterns.m.
+%   matlab -batch "run('analysis/uv_figure.m')"
 here = fileparts(mfilename('fullpath'));
 fc = 28e9; lambda = physconst('LightSpeed') / fc;
 array = phased.URA('Size', [8 8], 'ElementSpacing', [lambda lambda] / 2, 'ArrayNormal', 'z', ...

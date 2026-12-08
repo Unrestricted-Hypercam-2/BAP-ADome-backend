@@ -1,5 +1,5 @@
 # The advisor: how many nodes the dome needs for an antenna, read from the table of the analysis
-# (analysis/figures/table_bands.csv of step 17: the square arrays on the final layout, nodes within 90 degrees of the
+# (analysis/figures/table_bands.csv of error_bands.py: the square arrays on the final layout, nodes within 90 degrees of the
 # top). Three steps: antenna size and frequency give a beamwidth, the beamwidth is placed between the two nearest test
 # antennas, and the answer is the fewest nodes at which the three errors are within the targets.
 import csv

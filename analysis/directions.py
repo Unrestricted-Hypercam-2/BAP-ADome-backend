@@ -1,7 +1,7 @@
-# Step 2: every direction in which the true patterns are needed, written to analysis/data/points.mat for MATLAB:
+# Every direction in which the true patterns are needed, written to analysis/data/points.mat for MATLAB:
 # the slots of the dome (what the nodes read) for every turn of the antenna, 20 000 directions evenly spread over the upper half (for the RMSE), and two
 # cuts through every beam direction in steps of 0.25 degrees (for the beamwidth and the sidelobe level).
-#   python analysis/step2_points.py
+#   python analysis/directions.py
 import numpy as np
 from scipy.io import savemat
 

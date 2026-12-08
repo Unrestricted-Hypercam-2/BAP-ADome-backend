@@ -1,8 +1,8 @@
-# Step 17: every error against the number of nodes, as the mean over all cases and as the spread over the turns of the
+# Every error against the number of nodes, as the mean over all cases and as the spread over the turns of the
 # antenna. How the antenna is turned in the dome is not given, and it changes the error more than the nodes' noise
 # does, so the result is a band and not one number. A case in which a measure could not be read (no -3 dB point on a
 # cut) counts as failed and its share is reported.
-#   python -m analysis.step17_bands      # writes analysis/figures/table_bands.csv and bands.png
+#   python -m analysis.error_bands      # writes analysis/figures/table_bands.csv and bands.png
 import csv
 from collections import defaultdict
 from pathlib import Path
@@ -13,10 +13,10 @@ OUT = Path("analysis/figures")
 FILES = ["analysis/data/cases_w90_even.csv", "analysis/data/cases_w90_odd.csv", "analysis/data/cases_w90_none.csv", "analysis/data/cases_w90_errors.csv",
          "analysis/data/cases_w60.csv", "analysis/data/cases_all.csv"]
 # measure: (columns it is the mean of, whether the sign is dropped, unit, our own target or none)
-KEYS = {"width_pct": (("width_along_pct", "width_across_pct"), False, "%", 10),  # the sidelobe figure of the cases files is not used any more, see step 16
+KEYS = {"width_pct": (("width_along_pct", "width_across_pct"), False, "%", 10),  # the sidelobe figure of the cases files is not used any more, see read_cuts.py
         "peak_db": (("peak_db",), True, "dB", 0.5), "power_db": (("power_db",), True, "dB", None), "rmse_pct": (("rmse_pct",), False, "%", None),
         "rmse60_pct": (("rmse60_pct",), False, "%", None), "power60_db": (("power60_db",), True, "dB", None), "direction_deg": (("direction_deg",), False, "deg", None)}
-# the same for the rows of step 16 (one per cut): the highest sidelobe found by the peak search against the true one, the
+# the same for the rows of read_cuts.py (one per cut): the highest sidelobe found by the peak search against the true one, the
 # reconstruction's level where the true sidelobe is against the true level, and the level of its first null
 # cut_width_pct: the beamwidth error per cut, where the true beam has a -3 dB point on that cut at all
 NOT_JUDGED_DB = -30.0  # a true sidelobe lower than this is not judged; the first dome was designed for sidelobes down to 30 dB
@@ -47,7 +47,7 @@ def bands(rows, key):
     return out
 
 
-# The rows of step 16 with the errors of each cut. A cut whose true pattern shows no sidelobe is left out
+# The rows of read_cuts.py with the errors of each cut. A cut whose true pattern shows no sidelobe is left out
 def cut_errors(rows):
     out = []
     for r in rows:

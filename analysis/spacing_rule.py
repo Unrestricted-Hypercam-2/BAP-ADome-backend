@@ -1,8 +1,8 @@
-# Step 18: the bands of step 17 as a rule. For every antenna and measure: the number of nodes from which the error
+# The bands of error_bands.py as a rule. For every antenna and measure: the number of nodes from which the error
 # stays within its target, as the node spacing sqrt(solid angle of the coverage / nodes) divided by the antenna's
 # half-power beamwidth. Read twice: for the mean over all cases, and for nine in ten cells (one beam direction in one
 # turn of the antenna), which is what a user can count on.
-#   python -m analysis.step18_rule       # writes analysis/figures/table_rule_final.md
+#   python -m analysis.spacing_rule       # writes analysis/figures/table_rule_final.md
 import csv
 from pathlib import Path
 

@@ -1,6 +1,6 @@
 # The figures of the thesis, all in one style: no title and no text inside a plot, panels marked (a), (b), ..., one
 # legend below the axes, 9 pt sans-serif at the printed width of 16 cm. What a figure shows is said in its caption
-# and in the text. Drawn from the tables of steps 17 and 19 (final layout, nodes within 90 degrees of the top).
+# and in the text. Drawn from the tables of error_bands.py and comparisons.py (final layout, nodes within 90 degrees of the top).
 #   python -m analysis.thesis_figures          # writes analysis/figures/thesis/*.pdf
 import csv
 from pathlib import Path
@@ -16,8 +16,8 @@ from scipy.spatial import ConvexHull
 from analysis.advisor import BEAMWIDTH, COVERAGE, SLOTS, SPACING, TARGET, slots_to_fill
 from analysis.advisor_page import dome
 from analysis.measures import cut_beamwidth, lobes
-from analysis.step4_run import reconstruct, setting
-from analysis.step18_rule import spacing_deg
+from analysis.simulate import reconstruct, setting
+from analysis.spacing_rule import spacing_deg
 
 OUT = Path("analysis/figures/thesis")
 FULL = 6.3  # inches: the text width of the report
@@ -42,12 +42,12 @@ def finish(fig, axes, name, handles=None, labels=None, ncol=3, bottom=0.2):
     fig.savefig(OUT / f"{name}.pdf"); plt.close(fig)
 
 
-# The table of step 17: {(antenna, nodes, coverage angle, error setting): {column: value}}
+# The table of error_bands.py: {(antenna, nodes, coverage angle, error setting): {column: value}}
 def bands():
     return {(r["size"], int(r["nodes"]), float(r["within"]), r["errors"]): {k: float(v) for k, v in r.items() if k not in ("size", "errors")} for r in csv.DictReader(open("analysis/figures/table_bands.csv"))}
 
 
-# The table of step 19: {(kind, variant, antenna, nodes): {column: value}}
+# The table of comparisons.py: {(kind, variant, antenna, nodes): {column: value}}
 def comparisons():
     return {(r["kind"], r["variant"], r["size"], int(r["nodes"])): {k: float(v) for k, v in r.items() if k not in ("kind", "variant", "size")} for r in csv.DictReader(open("analysis/figures/table_comparisons.csv"))}
 

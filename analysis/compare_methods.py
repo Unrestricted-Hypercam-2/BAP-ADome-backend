@@ -1,10 +1,10 @@
-# Step 13: three interpolation methods on the same node readings, scored with the same measures: our RBF, the previous
+# Three interpolation methods on the same node readings, scored with the same measures: our RBF, the previous
 # dome's cubic interpolation on triangles, and a fit of spherical harmonics. (backend/interpolation has two more, a
 # Slepian fit and a fitted beam shape with RBF on the rest; they are left out here.)
 # Nodes within 90 degrees of the top on the final layout, every second turn of the antenna. The cuts of every case are
-# kept per method (analysis/data/cuts_<method>), so that step 16 reads the same measures from them as for the main run.
-#   python -m analysis.step13_methods          # writes analysis/data/cases_final_methods.csv; the tables are made by step 19
-#   python -m analysis.step13_methods harmonics_power    # only the methods named, into cases_final_methods_harmonics_power.csv
+# kept per method (analysis/data/cuts_<method>), so that read_cuts.py reads the same measures from them as for the main run.
+#   python -m analysis.compare_methods          # writes analysis/data/cases_final_methods.csv; the tables are made by comparisons.py
+#   python -m analysis.compare_methods harmonics_power    # only the methods named, into cases_final_methods_harmonics_power.csv
 import csv
 import sys
 from functools import partial
@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
-from analysis.step4_run import errors, node_values, setting, split
+from analysis.simulate import errors, node_values, setting, split
 from backend.interpolation import cubic_old, rbf, sh_fit
 
 SIZES, NODES, DRAWS, WITHIN = [4, 6, 8], [100, 200, 400, 802], 2, 90
@@ -48,7 +48,7 @@ def cases(job):
                     rmse, along, across, _, peak, _ = errors(s, est_even, est_cuts)
                     rows.append([name, size, n, int(theta0), int(phi0), turn, draw, rmse, along, across, peak, "standard", WITHIN])
                     kept[name].append(est_cuts.astype(np.float32))
-    for name in ONLY:  # the file name and its contents as step 4 writes them (step 16 reads the name up to its first underscore as the scheme)
+    for name in ONLY:  # the file name and its contents as simulate.py writes them (read_cuts.py reads the name up to its first underscore as the scheme)
         Path(f"analysis/data/cuts_{name}").mkdir(exist_ok=True)
         np.savez_compressed(f"analysis/data/cuts_{name}/{name.replace('_', '')}_{size}_{n}_{WITHIN}_standard_0.npz", cuts=np.array(kept[name]), rows=np.array([r[3:7] for r in rows if r[0] == name], float))
     return rows
