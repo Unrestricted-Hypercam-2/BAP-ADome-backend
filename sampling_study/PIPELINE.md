@@ -51,7 +51,12 @@ make_plots.py ──> plots/
 
 ## To run everything again
 
-From the repo root, about 4.5 hours on 8 cores.
+From the repo root, about 4.5 hours on 8 cores. The three `.m` files need MATLAB with the Phased Array System Toolbox,
+the Antenna Toolbox and the Signal Processing Toolbox. The output folders are not in git, so make them first:
+
+```
+mkdir -p sampling_study/data sampling_study/results plots
+```
 
 ```
 python -m sampling_study.evaluation_directions
@@ -86,5 +91,11 @@ python -m sampling_study.summary_of_comparisons
 matlab -batch "run('sampling_study/pattern_at_dome_radius.m')"
 python -m sampling_study.near_vs_far_field_table
 python -m sampling_study.make_plots
+
+# the check of our interpolation against MATLAB's griddata (v4), and the uv-plane figure
+python -m sampling_study.check_interpolation_against_matlab export
+matlab -batch "run('sampling_study/check_interpolation_against_matlab.m')"
+python -m sampling_study.check_interpolation_against_matlab
+matlab -batch "run('sampling_study/uv_plane_figure.m')"
 python -m sampling_study.advisor_page          # the advisor, on http://localhost:8050
 ```
