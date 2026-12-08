@@ -1,14 +1,14 @@
-# Is the dome far enough from the antenna? The far-field pattern of every square array (true_patterns.m) against what
-# the same array gives at the dome's radius (near_field.m), with the same measures as everywhere else.
-#   python -m analysis.near_field_table
-# Writes analysis/figures/table_near_field.md
+# Is the dome far enough from the antenna? The far-field pattern of every square array (antenna_patterns_arrays.m) against what
+# the same array gives at the dome's radius (pattern_at_dome_radius.m), with the same measures as everywhere else.
+#   python -m sampling_study.near_vs_far_field_table
+# Writes sampling_study/results/near_vs_far_field.md
 import warnings
 from pathlib import Path
 
 import numpy as np
 from scipy.io import loadmat
 
-from analysis.measures import cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
+from sampling_study.pattern_measures import cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
 
 ANGLE = np.arange(-90, 90.25, 0.25)
 CM = 29.9792458 / 28  # wavelength at 28 GHz
@@ -32,7 +32,7 @@ def compare(size, far, near):
 
 
 if __name__ == "__main__":
-    far, near = loadmat("analysis/data/true_patterns.mat"), loadmat("analysis/data/near_field.mat")
+    far, near = loadmat("sampling_study/data/true_patterns.mat"), loadmat("sampling_study/data/near_field.mat")
     radius = 100 * float(near["radius"].ravel()[0])
     lines = [f"| Antenna | Far field starts at | Dome radius | RMSE between the two patterns | Beamwidth differs by | Sidelobe level differs by | Level in the first nulls at {radius:g} cm, beam at the top |",
              "|---|---|---|---|---|---|---|"]
@@ -40,5 +40,5 @@ if __name__ == "__main__":
         start = 2 * (size / 2 * CM * np.sqrt(2)) ** 2 / CM
         rmse, width, sidelobe, null = compare(size, far, near)
         lines.append(f"| {size}x{size} | {start:.0f} cm | {'far enough' if start <= radius else 'too close'} | {rmse:.2f} % | {width:.1f} % | {sidelobe:.2f} dB | {null:.0f} dB |")
-    Path("analysis/figures/table_near_field.md").write_text("\n".join(lines) + "\n")
+    Path("sampling_study/results/near_vs_far_field.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
