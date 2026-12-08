@@ -279,3 +279,25 @@ def test_rbf_smooths_to_the_node_error_by_default():
     plain = rbf(nodes[:, 0], nodes[:, 1], readings, gt, gp, noise_db=None).max()
     default = rbf(nodes[:, 0], nodes[:, 1], readings, gt, gp).max()
     assert plain > 1.0 and default < 0.5 * plain
+
+
+# The averaging RBF: on 802 readings of a 4x4 array with a node error of 0.5 dB, the error it was made for, it is closer
+# to the true pattern within 10 dB of the peak than the RBF used before; with no node error assumed it passes through
+# the readings
+def test_rbf_averaging():
+    from backend.interpolation.rbf_averaging import rbf_averaging
+    from backend.synthetic import array_db
+    pos = {k: v for k, v in load_positions("config/slots_dome_1107.csv").items() if v[0] <= 90}
+    theta, phi = np.array([v[0] for v in pos.values()]), np.array([v[1] for v in pos.values()])
+    gt, gp = hemisphere_grid(2)
+    truth = array_db(gt, gp, 20, 30, 4, 4)
+    main = truth > truth.max() - 10
+    clean = array_db(theta, phi, 20, 30, 4, 4)
+    rms = lambda est: float(np.sqrt(np.mean((est[main] - truth[main]) ** 2)))
+    old, new = [], []
+    for seed in range(4):
+        noisy = clean + np.random.default_rng(seed).normal(0, 0.5, clean.size)
+        old.append(rms(rbf(theta, phi, noisy, gt, gp)))
+        new.append(rms(rbf_averaging(theta, phi, noisy, gt, gp)))
+    assert np.mean(new) < 0.85 * np.mean(old)
+    assert rbf_averaging(theta, phi, clean, theta, phi, noise_db=0) == pytest.approx(clean, abs=0.05)
