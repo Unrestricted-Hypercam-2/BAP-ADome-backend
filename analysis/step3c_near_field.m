@@ -1,13 +1,13 @@
 % Step 3c: what the nodes really read at the dome's radius. The patterns of step 3 are far-field patterns; the nodes
-% sit 77 cm from the antenna, and the far field of the larger arrays only starts beyond that (2 D^2 / wavelength).
-% Here MATLAB's phased.SphericalWavefrontArrayResponse gives the same arrays' response at 77 cm, in the same
+% sit 78.5 cm from the antenna, and the far field of the larger arrays only starts beyond that (2 D^2 / wavelength).
+% Here MATLAB's phased.SphericalWavefrontArrayResponse gives the same arrays' response at that distance, in the same
 % directions, written to analysis/data/near_field.mat. step8_near_field.py compares the two.
 %   matlab -batch "run('analysis/step3c_near_field.m')"
 here = fileparts(mfilename('fullpath'));
 pts = load(fullfile(here, 'data', 'points.mat'));
 fc = 28e9; lambda = physconst('LightSpeed') / fc;
-radius = 0.77;                                  % m, the slots are 76 to 78 cm from the centre
-sizes = [3 4 5 6 7 8 10 12];
+radius = 0.785;                                 % m, the slots of the final layout are 78.2 to 78.8 cm from the centre
+sizes = [3 4 5 6 7 8 9 10 11 12];
 out = struct('radius', radius, 'sizes', sizes);
 element = phased.CosineAntennaElement('CosinePower', [0.5 0.5]);
 azel = @(tp) [mod(tp(:, 2)' + 180, 360) - 180; 90 - tp(:, 1)'];
