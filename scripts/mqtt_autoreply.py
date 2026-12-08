@@ -15,8 +15,7 @@ from backend.geom import sph2cart
 from backend.synthetic import beam_db, synthetic_frame
 from backend.positions import load_active, load_positions
 
-# TODO: automatic broker detection, network based instead of hostname based
-server = 'localhost'  # specify the hub device name
+server = '192.168.137.1'  # specify the hub device name
 POSITIONS = load_positions("config/slots_old36.csv")
 BEAM = (30.0, 45.0, 20.0)  # theta0, phi0, n of the cos^n beam every fake node measures; --beam overrides
 XYZ = False  # --xyz: also send the node's position as x, y, z in subgroup 1's CAD frame (y up, mm), as a node reading its panel would
@@ -47,7 +46,7 @@ def connect_mqtt(broker, port, client_id):
 def message(ID, timestamp):
 	pattern = lambda t, p: beam_db(t, p, *BEAM)
 	r = synthetic_frame(POSITIONS, active={ID}, pattern=pattern, seed=random.randrange(1 << 30)).get(ID)
-	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_max_dev"], r["antenna_2_max_dev"]) if r else (0, 0, 0, 0)
+	a1, a2, d1, d2 = (r["antenna_1_avg"], r["antenna_2_avg"], r["antenna_1_std_dev"], r["antenna_2_std_dev"]) if r else (0, 0, 0, 0)
 	reply = f"T:{timestamp}, N:{ID+1000}, A1:{a1}, A2:{a2}, D1:{d1}, D2:{d2}"
 	if XYZ and ID in POSITIONS:
 		x, y, z = (float(RADIUS_MM * c) for c in sph2cart(*POSITIONS[ID]))  # our frame, z up

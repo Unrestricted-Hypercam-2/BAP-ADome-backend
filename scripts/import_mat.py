@@ -15,7 +15,7 @@ from backend.storage import Storage
 def frame_from_mat(path):
     v = loadmat(path)["valuesdB"]
     return {i + 1: {"pogo_ID": i + 1, "node_ID": i + 1, "antenna_1_avg": float(dbm_to_counts(v[0, i])), "antenna_2_avg": float(dbm_to_counts(v[1, i])),
-                    "antenna_1_max_dev": 0, "antenna_2_max_dev": 0} for i in range(v.shape[1])}
+                    "antenna_1_std_dev": 0, "antenna_2_std_dev": 0} for i in range(v.shape[1])}
 
 
 if __name__ == "__main__":

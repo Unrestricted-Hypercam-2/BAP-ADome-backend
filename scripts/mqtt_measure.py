@@ -48,20 +48,20 @@ def prepare_measurement(client, samples, timestamp):
 			break
 
 
-def start_measurement(client, topic):
+def start_measurement(client):
 	# Start signal, sends a message with the relevant topic to get all nodes to activate
 	msg_count = 1
 	print("Starting measurement:")
 	while True:
 		msg = '1'
-		result = client.publish(f'S_{topic}', msg, qos=1)
+		result = client.publish(f'S', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent start signal `S_{topic}` to node with location ID `{topic}`, awaiting responses.")
+			print(f"Sent start signal `S` into network, awaiting responses.")
 			break
 		else:
-			print(f"Failed to send message to topic `S_{topic}`")
+			print(f"Failed to send message to topic `S`")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
@@ -73,6 +73,7 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
 		print(f"Received `{data}` from node with location ID `{msg.topic}`")
+		current_time = time.time_ns()
 
 		# split the data into useful values, see the names in the 'dataset' dict for info on what these are.
 		# a malformed reply is reported and dropped; an exception here would kill paho's network thread and the whole frame
@@ -85,8 +86,8 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 				"node_ID": int(contents[1][1]),
 				"antenna_1_avg": float(contents[2][1]),
 				"antenna_2_avg": float(contents[3][1]),
-				"antenna_1_max_dev": float(named.get("D1", 0)),  # a node may leave out the two max deviations: they count as 0
-				"antenna_2_max_dev": float(named.get("D2", 0))
+				"antenna_1_std_dev": float(named.get("D1", 0)),  # a node may leave out the two standard deviations: they count as 0
+				"antenna_2_std_dev": float(named.get("D2", 0))
 			}
 			if all(k in named for k in "xyz"):  # the node's own position, read from the panel; all three or none
 				reading.update({k: float(named[k]) for k in "xyz"})
@@ -128,7 +129,7 @@ def run(location_IDs, n_samples, broker=server):
 	# publish the start measurement signal to a single node, which will serve as the master node
 	# which node is selected to act as the master is unimportant, as all nodes should be able to fill this role
 	# in case you need a specific node to work as master, change 'topics[0]' to '([node identifier], 1)'
-	start_measurement(client, topics[0][0])
+	start_measurement(client)
 	client.loop_start()
 
 	# stop waiting on the measurement data if not all responses have arrived past a certain time
@@ -142,7 +143,7 @@ def run(location_IDs, n_samples, broker=server):
 	# once done, output to a file for verification, testing only, actual output is in the dataset variable
 	# print("exporting test file!")
 	# with open("test_result.txt", "w") as f:
-	# 	f.write("pogo ID, node ID, antenna 1 average, antenna 2 average, antenna 1 max deviation, antenna 2 max deviation\n")
+	# 	f.write("pogo ID, node ID, antenna 1 average, antenna 2 average, antenna 1 standard deviation, antenna 2 standard deviation\n")
 	# 	for key in sorted(list(dataset)):
 	# 		f.write(str(dataset[key]))
 	# 		f.write("\n")
@@ -151,7 +152,7 @@ def run(location_IDs, n_samples, broker=server):
 
 
 if __name__ == '__main__':
-	result = run({10, 11})  # dummy IDs, mqtt_autoreply answers as node 10
+	result = run({10, 11}, 32)  # dummy IDs, mqtt_autoreply answers as node 10
 	print(result)
 
 

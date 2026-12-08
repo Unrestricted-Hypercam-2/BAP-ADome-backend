@@ -24,7 +24,7 @@ def session_rows(storage, session, frames=None):
             rows.append({"frame": frame, "pogo_id": r["pogo_ID"], "node_id": r.get("node_ID", ""), "theta_deg": r["theta_deg"], "phi_deg": r["phi_deg"],
                          "u": u, "v": v, "az_deg": az, "el_deg": el,
                          "antenna_1_avg": r["antenna_1_avg"], "antenna_2_avg": r["antenna_2_avg"],
-                         "antenna_1_max_dev": r["antenna_1_max_dev"], "antenna_2_max_dev": r["antenna_2_max_dev"], "power_db": float(p)})
+                         "antenna_1_std_dev": r["antenna_1_std_dev"], "antenna_2_std_dev": r["antenna_2_std_dev"], "power_db": float(p)})
     return rows
 
 

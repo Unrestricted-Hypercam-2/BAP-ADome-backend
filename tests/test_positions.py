@@ -8,7 +8,7 @@ from backend.positions import check_frame, load_active, load_positions, locate
 def reading(pogo_id, node_id):
     return {"pogo_ID": pogo_id, "node_ID": node_id,
             "antenna_1_avg": 2000, "antenna_2_avg": 1900,
-            "antenna_1_max_dev": 3, "antenna_2_max_dev": 4}
+            "antenna_1_std_dev": 3, "antenna_2_std_dev": 4}
 
 
 # The old 36-point table should load without errors

@@ -126,14 +126,14 @@ def synthetic_frame(positions, theta0=0, phi0=0, n=20, peak_dbm=0, noise_db=0.3,
         dbm = (peak_dbm + gain + pol_db + rng.normal(0, noise_db, 2) + (node_offsets or {}).get(pogo_id, 0)
                + np.asarray((channel_offsets or {}).get(pogo_id, (0.0, 0.0))))  # one value per antenna
         counts = np.rint(dbm_to_counts(dbm)).astype(int)
-        max_dev = int(round(3 * noise_db * V_PER_DB / VREF * ADC_MAX))
+        std_dev = int(round(3 * noise_db * V_PER_DB / VREF * ADC_MAX))
         data[pogo_id] = {
             "pogo_ID": pogo_id,
             "node_ID": node_id,
             "antenna_1_avg": int(counts[0]),
             "antenna_2_avg": int(counts[1]),
-            "antenna_1_max_dev": max_dev,
-            "antenna_2_max_dev": max_dev,
+            "antenna_1_std_dev": std_dev,
+            "antenna_2_std_dev": std_dev,
         }
     return data
 
