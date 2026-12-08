@@ -2,9 +2,9 @@
 # dome's cubic interpolation on triangles, and a fit of spherical harmonics. (backend/interpolation has two more, a
 # Slepian fit and a fitted beam shape with RBF on the rest; they are left out here.)
 # Nodes within 90 degrees of the top on the final layout, every second turn of the antenna. The cuts of every case are
-# kept per method (analysis/data/cuts_<method>), so that read_cuts.py reads the same measures from them as for the main run.
-#   python -m analysis.compare_methods          # writes analysis/data/cases_final_methods.csv; the tables are made by comparisons.py
-#   python -m analysis.compare_methods harmonics_power    # only the methods named, into cases_final_methods_harmonics_power.csv
+# kept per method (sampling_study/data/cuts_<method>), so that beamwidth_and_sidelobes_per_case.py reads the same measures from them as for the main run.
+#   python -m sampling_study.compare_interpolation_methods          # writes sampling_study/data/cases_final_methods.csv; the tables are made by summary_of_comparisons.py
+#   python -m sampling_study.compare_interpolation_methods harmonics_power    # only the methods named, into cases_final_methods_harmonics_power.csv
 import csv
 import sys
 from functools import partial
@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
-from analysis.simulate import errors, node_values, setting, split
+from sampling_study.simulate_measurements import errors, node_values, setting, split
 from backend.interpolation import cubic_old, rbf, sh_fit
 
 SIZES, NODES, DRAWS, WITHIN = [4, 6, 8], [100, 200, 400, 802], 2, 90
@@ -37,7 +37,7 @@ def methods(n):
 
 def cases(job):
     size, n = job
-    pts, rows, kept = loadmat("analysis/data/points.mat"), [], {name: [] for name in ONLY}
+    pts, rows, kept = loadmat("sampling_study/data/points.mat"), [], {name: [] for name in ONLY}
     for d, (theta0, phi0) in enumerate(pts["directions"]):
         for t in range(0, pts["turns"].size, 2):
             s, turn = setting(size, n, d, t, within=WITHIN), float(pts["turns"].ravel()[t])
@@ -48,14 +48,14 @@ def cases(job):
                     rmse, along, across, _, peak, _ = errors(s, est_even, est_cuts)
                     rows.append([name, size, n, int(theta0), int(phi0), turn, draw, rmse, along, across, peak, "standard", WITHIN])
                     kept[name].append(est_cuts.astype(np.float32))
-    for name in ONLY:  # the file name and its contents as simulate.py writes them (read_cuts.py reads the name up to its first underscore as the scheme)
-        Path(f"analysis/data/cuts_{name}").mkdir(exist_ok=True)
-        np.savez_compressed(f"analysis/data/cuts_{name}/{name.replace('_', '')}_{size}_{n}_{WITHIN}_standard_0.npz", cuts=np.array(kept[name]), rows=np.array([r[3:7] for r in rows if r[0] == name], float))
+    for name in ONLY:  # the file name and its contents as simulate_measurements.py writes them (beamwidth_and_sidelobes_per_case.py reads the name up to its first underscore as the scheme)
+        Path(f"sampling_study/data/cuts_{name}").mkdir(exist_ok=True)
+        np.savez_compressed(f"sampling_study/data/cuts_{name}/{name.replace('_', '')}_{size}_{n}_{WITHIN}_standard_0.npz", cuts=np.array(kept[name]), rows=np.array([r[3:7] for r in rows if r[0] == name], float))
     return rows
 
 
 if __name__ == "__main__":
-    with Pool(3) as pool, open("analysis/data/cases_final_methods" + ("_" + "_".join(ONLY) if len(ONLY) < 4 else "") + ".csv", "w", newline="") as f:  # three at a time: the basis of the high degree takes 1 GB per process
+    with Pool(3) as pool, open("sampling_study/data/cases_final_methods" + ("_" + "_".join(ONLY) if len(ONLY) < 4 else "") + ".csv", "w", newline="") as f:  # three at a time: the basis of the high degree takes 1 GB per process
         w = csv.writer(f); w.writerow(COLUMNS)
         jobs = [(s, n) for n in sorted(NODES, reverse=True) for s in SIZES]
         for done, rows in enumerate(pool.imap_unordered(cases, jobs), start=1):
