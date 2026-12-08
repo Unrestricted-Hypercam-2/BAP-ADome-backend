@@ -48,20 +48,20 @@ def prepare_measurement(client, samples, timestamp):
 			break
 
 
-def start_measurement(client, topic):
+def start_measurement(client):
 	# Start signal, sends a message with the relevant topic to get all nodes to activate
 	msg_count = 1
 	print("Starting measurement:")
 	while True:
 		msg = '1'
-		result = client.publish(f'S_{topic}', msg, qos=1)
+		result = client.publish(f'S', msg, qos=1)
 		# result: [0, 1]
 		status = result[0]
 		if status == 0:
-			print(f"Sent start signal `S_{topic}` to node with location ID `{topic}`, awaiting responses.")
+			print(f"Sent start signal `S` into network, awaiting responses.")
 			break
 		else:
-			print(f"Failed to send message to topic `S_{topic}`")
+			print(f"Failed to send message to topic `S`")
 		msg_count += 1
 		if msg_count > 5:
 			# break the loop after some time
@@ -73,6 +73,7 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 	def on_message(client, userdata, msg):
 		data = msg.payload.decode()
 		print(f"Received `{data}` from node with location ID `{msg.topic}`")
+		current_time = time.time_ns()
 
 		# split the data into useful values, see the names in the 'dataset' dict for info on what these are.
 		# a malformed reply is reported and dropped; an exception here would kill paho's network thread and the whole frame
@@ -96,6 +97,8 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 			return
 		if stamp == reference_time:  # only add data to dataset if it shares the timestamp with the related prepare_measurement signal
 			dataset[topic] = reading
+		else:
+			print("message transfer time:", current_time - stamp)
 		if set(dataset) == expected_IDs:  # disconnect once all expected nodes have been received
 			messages_received_event.set()
 
@@ -128,7 +131,7 @@ def run(location_IDs, n_samples, broker=server):
 	# publish the start measurement signal to a single node, which will serve as the master node
 	# which node is selected to act as the master is unimportant, as all nodes should be able to fill this role
 	# in case you need a specific node to work as master, change 'topics[0]' to '([node identifier], 1)'
-	start_measurement(client, topics[0][0])
+	start_measurement(client)
 	client.loop_start()
 
 	# stop waiting on the measurement data if not all responses have arrived past a certain time
@@ -151,7 +154,7 @@ def run(location_IDs, n_samples, broker=server):
 
 
 if __name__ == '__main__':
-	result = run({10, 11})  # dummy IDs, mqtt_autoreply answers as node 10
+	result = run({10, 11}, 32)  # dummy IDs, mqtt_autoreply answers as node 10
 	print(result)
 
 
