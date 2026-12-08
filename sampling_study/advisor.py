@@ -1,5 +1,5 @@
 # The advisor: how many nodes the dome needs for an antenna, read from the table of the analysis
-# (analysis/figures/table_bands.csv of error_bands.py: the square arrays on the final layout, nodes within 90 degrees of the
+# (sampling_study/results/errors_vs_number_of_nodes.csv of errors_vs_number_of_nodes.py: the square arrays on the final layout, nodes within 90 degrees of the
 # top). Three steps: antenna size and frequency give a beamwidth, the beamwidth is placed between the two nearest test
 # antennas, and the answer is the fewest nodes at which the three errors are within the targets.
 import csv
@@ -15,8 +15,8 @@ UNIT = {"width_pct": "%", "peak_db": "dB", "sidelobe_db": "dB"}
 BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 9: 11.24, 10: 10.18, 11: 9.20, 12: 8.48}  # degrees, the test antennas, from MATLAB's beamwidth()
 SLOTS, COVERAGE = "config/slots_dome_1107.csv", 90  # the final layout; nodes only in slots within this many degrees of the top
 COLUMN = {"width_pct": "cut_width_pct", "peak_db": "peak_db", "sidelobe_db": "first_db"}  # where each error stands in the table: the beamwidth per cut, the first sidelobes
-SPACING = {"width_pct": 0.71, "sidelobe_db": 0.55}  # largest distance between nodes in beamwidths, for the standard targets and the mean error (analysis/figures/table_rule_final.md; the sidelobe figure holds for the 3x3 to 9x9 arrays)
-SPACING_RANGE = (0.61, 0.83)  # the same ratio for the beamwidth, lowest and highest of the test antennas (table_rule_final.md)
+SPACING = {"width_pct": 0.71, "sidelobe_db": 0.55}  # largest distance between nodes in beamwidths, for the standard targets and the mean error (sampling_study/results/node_spacing_rule.md; the sidelobe figure holds for the 3x3 to 9x9 arrays)
+SPACING_RANGE = (0.61, 0.83)  # the same ratio for the beamwidth, lowest and highest of the test antennas (node_spacing_rule.md)
 DOME_SR = 2 * np.pi * (1 - np.cos(np.radians(COVERAGE)))  # the part of the sphere the nodes cover, steradians
 CM_PER_GHZ = 29.9792458             # wavelength in cm = this / frequency in GHz
 BEAM_DEG = 50.8                     # beamwidth x size in wavelengths for an evenly fed antenna: 0.886 rad (standard; textbook reference to add)
@@ -49,7 +49,7 @@ def rule_range(width):
 
 # The table: {(size, nodes): {error: its mean over all cases, or the value that nine in ten combinations of beam
 # direction and turn of the antenna stay under}}, for the square arrays with the assumed node errors
-def table(path="analysis/figures/table_bands.csv", worst=False):
+def table(path="sampling_study/results/errors_vs_number_of_nodes.csv", worst=False):
     return {(int(r["size"]), int(r["nodes"])): {**{k: float(r[f"{c}_{'high' if worst else 'mean'}"]) for k, c in COLUMN.items()}, "unresolved": float(r["first_db_failed"])}  # the share of first sidelobes not resolved: the sidelobe error is the mean over the others
             for r in csv.DictReader(open(path)) if r["size"].isdigit() and float(r["within"]) == COVERAGE and r["errors"] == "standard"}
 
