@@ -2,8 +2,8 @@
 # it) with 8 pt text and no tight bounding box, so nothing is rescaled in the report. At most three emphasised series
 # per panel: more are split over panels, with the others as thin grey lines. A colour always means the same array;
 # black is the dome as designed, grey a reference, dashed with open markers a variant.
-#   python -m analysis.thesis_figures            # writes analysis/figures/thesis/*.pdf
-#   python -m analysis.thesis_figures nodes rule  # only the figures named
+#   python -m sampling_study.make_plots            # writes plots/*.png and plots/pdf/*.pdf
+#   python -m sampling_study.make_plots nodes rule  # only the figures named
 import csv
 import sys
 from pathlib import Path
@@ -16,12 +16,12 @@ from matplotlib.ticker import FixedLocator, NullLocator
 from scipy.io import loadmat
 from scipy.spatial import ConvexHull
 
-from analysis.advisor import BEAMWIDTH, COVERAGE, SLOTS, SPACING, slots_to_fill
-from analysis.measures import cut_beamwidth, lobes
-from analysis.simulate import reconstruct, setting
-from analysis.spacing_rule import spacing_deg
+from sampling_study.advisor import BEAMWIDTH, COVERAGE, SLOTS, SPACING, slots_to_fill
+from sampling_study.pattern_measures import cut_beamwidth, lobes
+from sampling_study.simulate_measurements import reconstruct, setting
+from sampling_study.node_spacing_rule import spacing_deg
 
-OUT = Path("analysis/figures/thesis")
+OUT = Path("plots")  # PNG for reading on GitHub, the PDF of each in plots/pdf for the report
 FULL = 6.3  # inches: 16 cm, the text width of the report
 ARRAY = {"4": "#0072B2", "6": "#E69F00", "8": "#009E73", "10": "#CC79A7", "12": "#D55E00"}  # Okabe-Ito; the same array has the same colour in every figure
 CONTEXT, GREY = "0.75", "0.5"
@@ -33,22 +33,22 @@ plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "
                      "lines.markersize": 3.5, "figure.constrained_layout.use": True})
 
 
-# The table of error_bands.py: {(antenna, nodes, coverage angle, error setting): {column: value}}
+# The table of errors_vs_number_of_nodes.py: {(antenna, nodes, coverage angle, error setting): {column: value}}
 def bands():
-    return {(r["size"], int(r["nodes"]), float(r["within"]), r["errors"]): {k: float(v) for k, v in r.items() if k not in ("size", "errors")} for r in csv.DictReader(open("analysis/figures/table_bands.csv"))}
+    return {(r["size"], int(r["nodes"]), float(r["within"]), r["errors"]): {k: float(v) for k, v in r.items() if k not in ("size", "errors")} for r in csv.DictReader(open("sampling_study/results/errors_vs_number_of_nodes.csv"))}
 
 
-# The table of comparisons.py: {(kind, variant, antenna, nodes): {column: value}}
+# The table of summary_of_comparisons.py: {(kind, variant, antenna, nodes): {column: value}}
 def comparisons():
-    return {(r["kind"], r["variant"], r["size"], int(r["nodes"])): {k: float(v) for k, v in r.items() if k not in ("kind", "variant", "size")} for r in csv.DictReader(open("analysis/figures/table_comparisons.csv"))}
+    return {(r["kind"], r["variant"], r["size"], int(r["nodes"])): {k: float(v) for k, v in r.items() if k not in ("kind", "variant", "size")} for r in csv.DictReader(open("sampling_study/results/summary_of_comparisons.csv"))}
 
 
 def patterns(cache={}):
-    return cache.setdefault("p", loadmat("analysis/data/true_patterns.mat"))
+    return cache.setdefault("p", loadmat("sampling_study/data/true_patterns.mat"))
 
 
 def points(cache={}):
-    return cache.setdefault("p", loadmat("analysis/data/points.mat"))
+    return cache.setdefault("p", loadmat("sampling_study/data/points.mat"))
 
 
 # A logarithmic axis with plain numbers at the given ticks
@@ -67,7 +67,7 @@ def name_target(ax, value, text):
 
 
 def save(fig, name):
-    fig.savefig(OUT / f"{name}.pdf", dpi=300); plt.close(fig)
+    fig.savefig(OUT / "pdf" / f"{name}.pdf", dpi=300); fig.savefig(OUT / f"{name}.png", dpi=200); plt.close(fig)
 
 
 # The dome seen from above: the angle from the top as the radius
@@ -108,12 +108,12 @@ def slots():
         ax.plot(90 * np.cos(ring), 90 * np.sin(ring), "--", color="k", lw=0.6)
         ax.set_aspect("equal"); ax.axis("off"); label(ax, i, f"{n} nodes")
     axes[0].legend(frameon=False, loc="lower center", bbox_to_anchor=(1.03, -0.07), ncol=2, markerscale=1.6, columnspacing=1.5)
-    save(fig, "slots")
+    save(fig, "nodes_on_the_panels")
 
 
 # The same number of nodes placed in four ways: the slots of the panels and the three free placements
 def placements(n=100):
-    lay = np.load("analysis/data/layouts.npz")
+    lay = np.load("sampling_study/data/layouts.npz")
     sets = [np.array(list(slots_to_fill(n).values()))] + [lay[f"{k}_{n}"] for k in ("fibonacci", "spiral", "igloo")]
     fig, axes = plt.subplots(1, 4, figsize=(FULL, 1.75))
     ring = np.radians(np.arange(361))
@@ -121,7 +121,7 @@ def placements(n=100):
         ax.plot(90 * np.cos(ring), 90 * np.sin(ring), "--", color="k", lw=0.6)
         ax.plot(*flat(pts[:, 0], pts[:, 1]), "o", color="k", ms=1.8)
         ax.set_aspect("equal"); ax.axis("off"); ax.set_xlim(-93, 93); ax.set_ylim(-93, 93); label(ax, i, name)
-    save(fig, "placements")
+    save(fig, "placement_schemes")
 
 
 # How the beamwidth and the first sidelobes are read from a cut: the 8x8 array pointing at the top
@@ -140,7 +140,7 @@ def cut():
     ax.annotate("first sidelobes", first[1], xytext=(8, 4), color=ARRAY["4"], **note)
     name_target(ax, -30, "30 dB below:\nlowest sidelobe\nthat is judged")
     ax.set_xlabel("Angle from the beam direction (°)"); ax.set_ylabel(POWER); ax.set_xlim(-90, 90); ax.set_ylim(-40, 2); ax.set_xticks(range(-90, 91, 30))
-    save(fig, "cut")
+    save(fig, "beamwidth_and_sidelobe_definition")
 
 
 # The test antennas on a cut through the beam (half of it, the cuts are symmetric): the range of beamwidths, and the
@@ -159,7 +159,7 @@ def antenna_cuts():
     for i, (ax, text) in enumerate(zip(axes, ("square arrays, horn and patch", "8 × 8 array, uniform and with a taper"))):
         ax.set_xlim(0, 90); ax.set_ylim(-40, 8); ax.set_yticks(range(-40, 1, 10)); ax.set_xticks(range(0, 91, 15)); ax.set_xlabel("Angle from the beam direction (°)"); label(ax, i, text)
     axes[0].set_ylabel(POWER)
-    save(fig, "antenna_cuts")
+    save(fig, "test_antenna_cuts")
 
 
 # The nine beam directions, and the two cuts through one steered beam
@@ -178,7 +178,7 @@ def directions(size="8", d=5):
     for c, ls in ((0, "-"), (1, "--")):
         tp = points()["cuts"][d, c]; ok = ~np.isnan(tp[:, 0]); ax.plot(*flat(tp[ok, 0], tp[ok, 1]), color="w", ls=ls, lw=1.1)
     label(ax, 1, "the two cuts through a beam")
-    save(fig, "directions")
+    save(fig, "beam_directions_and_cuts")
 
 
 # One reconstruction: the true pattern, the reconstruction with the nodes as dots, and reconstruction minus truth.
@@ -204,7 +204,7 @@ def pattern(size=6, nodes=200, d=1, draw=0):
         disc(ax); label(ax, i, text)
         for c in ax.collections:
             c.set_rasterized(True)
-    save(fig, "pattern")
+    save(fig, "reconstruction_example")
     return float(100 * np.sqrt(np.mean((lin(est) - lin(truth)) ** 2)))
 
 
@@ -214,14 +214,14 @@ def cut_reconstructed(size="8", d=1, c=1, counts=(200, 400, 802)):
     t = patterns()[f"cuts_{size}"][d, c] - np.nanmax(patterns()[f"cuts_{size}"][d])
     fig, axes = plt.subplots(1, 3, figsize=(FULL, 2.3), sharey=True)
     for i, (ax, n) in enumerate(zip(axes, counts)):
-        z = np.load(f"analysis/data/cuts/slots_{size}_{n}_90_standard_0.npz"); rows = z["rows"]
+        z = np.load(f"sampling_study/data/cuts/slots_{size}_{n}_90_standard_0.npz"); rows = z["rows"]
         pick = np.flatnonzero((rows[:, 0] == dirs[d, 0]) & (rows[:, 1] == dirs[d, 1]) & (rows[:, 3] == 0))  # one draw per turn of the antenna
         for k, j in enumerate(pick):
             ax.plot(ANGLE, np.maximum(z["cuts"][j, c], -45), color=ARRAY[size], lw=0.7, alpha=0.8)
         ax.plot(ANGLE, np.maximum(t, -45), "k")
         ax.set_xlim(-60, 60); ax.set_ylim(-35, 2); ax.set_xticks(range(-60, 61, 30) if i == 0 else range(-30, 61, 30)); label(ax, i, f"{n} nodes")
     axes[1].set_xlabel("Angle from the beam direction (°)"); axes[0].set_ylabel(POWER)
-    save(fig, "cut_reconstructed")
+    save(fig, "true_vs_reconstructed_cut")
 
 
 # Whether a row of the table has a value to draw: the first sidelobe error only where at least half of the first
@@ -258,7 +258,7 @@ def nodes(show=("4", "8", "12")):
     name_target(axes[0, 2], 10, "target\n10 %"); name_target(axes[1, 2], 1.5, "target\n1.5 dB")
     axes[0, 0].annotate("other arrays", (300, 16), color="0.45", fontsize=7.5)
     axes[2, 1].set_xlabel("Number of nodes")
-    save(fig, "nodes")
+    save(fig, "errors_vs_number_of_nodes")
 
 
 # The sampling apart from the node errors: no node errors, the assumed ones, and all of them doubled
@@ -280,7 +280,7 @@ def errors():
     axes[0, 0].legend(frameon=False, loc="upper right", handlelength=2.6, borderaxespad=0)
     name_target(axes[0, 2], 10, "target\n10 %"); name_target(axes[1, 2], 1.5, "target\n1.5 dB")
     axes[1, 1].set_xlabel("Number of nodes")
-    save(fig, "errors")
+    save(fig, "effect_of_node_errors")
 
 
 # The rule: the errors of all ten arrays against the node spacing in beamwidths fall on one curve
@@ -301,7 +301,7 @@ def rule():
         ax.annotate(f"target {target:g} {unit}", (xl[0], target), xytext=(3, 3), textcoords="offset points", fontsize=7.5)
         ax.annotate(f"{ratio:.2f}", (ratio, ax.get_ylim()[0]), xytext=(3, 3), textcoords="offset points", fontsize=7.5)
         ax.set_xlabel("Node spacing / half-power beamwidth"); ax.set_ylabel(text); label(ax, i)
-    save(fig, "rule")
+    save(fig, "node_spacing_rule")
 
 
 # What the layout of the panels costs: the slots around the top with the ring that has none, and the first sidelobe
@@ -328,7 +328,7 @@ def layout(n=802):
     ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.1, 1.0), handlelength=2.6, borderaxespad=0)
     ax.set_xlabel("Steering angle from the top (°)"); ax.set_ylabel("First sidelobe level error (dB)"); ax.set_ylim(0, 8.5); ax.set_xlim(-2, 68); ax.set_xticks([0, 10, 30, 45, 60])
     label(ax, 1, f"all {n} slots filled")
-    save(fig, "layout")
+    save(fig, "effect_of_panel_layout")
 
 
 # The slots of the panels against three free placements of as many nodes
@@ -350,7 +350,7 @@ def schemes():
     h, l = axes[0, 0].get_legend_handles_labels(); axes[0, 0].legend(h[::-1], l[::-1], frameon=False, loc="upper right", handlelength=2.2, borderaxespad=0)
     name_target(axes[0, 2], 10, "target\n10 %"); name_target(axes[1, 2], 1.5, "target\n1.5 dB")
     axes[1, 1].set_xlabel("Number of nodes")
-    save(fig, "schemes")
+    save(fig, "panels_vs_free_placement")
 
 
 # Nodes within 60 degrees against nodes within 90, for the beams steered up to 30 degrees, scored within 60 degrees:
@@ -373,7 +373,7 @@ def coverage():
     for text, style in (("nodes within 90°", dict(ls="-", marker="o")), ("nodes within 60°", dict(ls="--", marker="o", mfc="w"))):
         axes[0, 0].plot([], [], color="k", label=text, **style)
     axes[0, 0].legend(frameon=False, loc="upper right", handlelength=2.6, borderaxespad=0)
-    save(fig, "coverage")
+    save(fig, "coverage_60_vs_90_degrees")
 
 
 # The true patterns of four test antennas seen from above (appendix)
@@ -382,11 +382,11 @@ def antennas():
     for i, (ax, s, text) in enumerate(zip(axes, ("3", "12", "rect4x8", "patch"), ("3 × 3 array", "12 × 12 array", "4 × 8 array", "patch"))):
         im = top_view(ax, s); label(ax, i, text)
     fig.colorbar(im, ax=axes, label=POWER, shrink=0.45, location="bottom", pad=0.03, aspect=40)
-    save(fig, "antennas")
+    save(fig, "test_antenna_patterns")
 
 
 if __name__ == "__main__":
-    OUT.mkdir(parents=True, exist_ok=True)
+    (OUT / "pdf").mkdir(parents=True, exist_ok=True)
     figures = (slots, cut, antenna_cuts, directions, pattern, cut_reconstructed, nodes, rule, errors, layout, schemes, placements, coverage, antennas)
     for figure in figures:
         if not sys.argv[1:] or figure.__name__ in sys.argv[1:]:
