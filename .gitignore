@@ -5,3 +5,4 @@ __pycache__/
 .vscode/
 *.db
 out/
+sampling_study/data/
