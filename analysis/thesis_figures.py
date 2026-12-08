@@ -1,6 +1,6 @@
 # The figures of the thesis, all in one style: no title and no text inside a plot, panels marked (a), (b), ..., one
 # legend below the axes, 9 pt sans-serif at the printed width of 16 cm. What a figure shows is said in its caption
-# and in the text. Drawn from the same data as the other steps.
+# and in the text. Drawn from the tables of steps 17 and 19 (final layout, nodes within 90 degrees of the top).
 #   python -m analysis.thesis_figures          # writes analysis/figures/thesis/*.pdf
 import csv
 from pathlib import Path
@@ -11,19 +11,19 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.patches import Polygon
 from scipy.io import loadmat
+from scipy.spatial import ConvexHull
 
-from analysis import step5_figures, step6_schemes, step10_rule, step12_error_budget
-from analysis.advisor import BEAMWIDTH, TARGET, slots_to_fill
+from analysis.advisor import BEAMWIDTH, COVERAGE, SLOTS, SPACING, TARGET, slots_to_fill
 from analysis.advisor_page import dome
-from analysis.layouts import SCHEMES
-from analysis.measures import cut_beamwidth, cut_sidelobe_level, main_lobe
+from analysis.measures import cut_beamwidth, lobes
 from analysis.step4_run import reconstruct, setting
-from backend.positions import load_positions
-from backend.synthetic import uniform_subset
+from analysis.step18_rule import spacing_deg
 
 OUT = Path("analysis/figures/thesis")
 FULL = 6.3  # inches: the text width of the report
 BLUE, ORANGE, GREEN, PINK, RED, SKY, GREY = "#0072B2", "#E69F00", "#009E73", "#CC79A7", "#D55E00", "#56B4E9", "0.45"
+FIVE = {"4": (BLUE, "o"), "6": (ORANGE, "s"), "8": (GREEN, "D"), "10": (PINK, "^"), "12": (RED, "v")}  # the arrays most figures show
+NODES = [36, 100, 200, 400, 802]  # the ticks of a number-of-nodes axis
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "Helvetica", "DejaVu Sans"], "font.size": 9, "axes.labelsize": 9,
                      "axes.titlesize": 9, "legend.fontsize": 8.5, "xtick.labelsize": 8.5, "ytick.labelsize": 8.5, "axes.spines.top": False,
                      "axes.spines.right": False, "lines.linewidth": 1.3, "lines.markersize": 4, "savefig.bbox": "tight", "savefig.pad_inches": 0.03})
@@ -42,50 +42,79 @@ def finish(fig, axes, name, handles=None, labels=None, ncol=3, bottom=0.2):
     fig.savefig(OUT / f"{name}.pdf"); plt.close(fig)
 
 
+# The table of step 17: {(antenna, nodes, coverage angle, error setting): {column: value}}
+def bands():
+    return {(r["size"], int(r["nodes"]), float(r["within"]), r["errors"]): {k: float(v) for k, v in r.items() if k not in ("size", "errors")} for r in csv.DictReader(open("analysis/figures/table_bands.csv"))}
+
+
+# The table of step 19: {(kind, variant, antenna, nodes): {column: value}}
+def comparisons():
+    return {(r["kind"], r["variant"], r["size"], int(r["nodes"])): {k: float(v) for k, v in r.items() if k not in ("kind", "variant", "size")} for r in csv.DictReader(open("analysis/figures/table_comparisons.csv"))}
+
+
+# A number-of-nodes axis: logarithmic, with the tested numbers that fit as ticks
+def node_axis(ax, ticks=NODES):
+    ax.set_xscale("log"); ax.set_xticks(ticks); ax.set_xticklabels([str(n) for n in ticks]); ax.minorticks_off()
+
+
+# The slots within the coverage angle seen from above, panel by panel, with the n that are filled
+def draw_slots(ax, n):
+    rows = [r for r in csv.DictReader(open(SLOTS)) if float(r["theta_deg"]) <= COVERAGE]
+    xy = {int(r["pogo_id"]): (float(r["theta_deg"]) * np.cos(np.radians(float(r["phi_deg"]))), float(r["theta_deg"]) * np.sin(np.radians(float(r["phi_deg"])))) for r in rows}
+    filled = slots_to_fill(n)
+    for name in dict.fromkeys(r["panel"] for r in rows):
+        pts = np.array([xy[int(r["pogo_id"])] for r in rows if r["panel"] == name])
+        if len(pts) > 2:
+            hull = pts[ConvexHull(pts).vertices]
+            ax.fill(hull[:, 0], hull[:, 1], facecolor="0.95", edgecolor="0.6", lw=0.6)
+    ax.plot(*np.array([v for k, v in xy.items() if k not in filled]).T, ".", color="0.7", ms=1.6, label="empty slot")
+    ax.plot(*np.array([xy[k] for k in filled]).T, "o", color=BLUE, ms=2.4, label="slot with a node")
+    ring = np.radians(np.arange(361))
+    ax.plot(90 * np.cos(ring), 90 * np.sin(ring), "--", color="k", lw=0.6, label="plane of the antenna")
+    ax.set_aspect("equal"); ax.axis("off")
+
+
 def slots():
-    fig, axes = plt.subplots(1, 2, figsize=(FULL, 3.6))
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 3.4))
     for ax, n in zip(axes, (100, 300)):
-        step5_figures.draw_slots(ax, n)
-        for line in ax.lines:  # the shared drawing is made for a larger figure
-            line.set_markersize(0.45 * line.get_markersize())
+        draw_slots(ax, n)
     finish(fig, axes, "slots", bottom=0.1)
 
 
 # The same number of nodes placed in four ways, seen from above: the slots of the panels and the three free placements
 def placements(n=100):
-    slots_all = load_positions("config/slots_dome.csv")
-    reach = max(t for t, _ in slots_all.values())
-    sets = [np.array([slots_all[k] for k in uniform_subset(slots_all, n)])] + [SCHEMES[k](n, reach) for k in ("fibonacci", "spiral", "igloo")]
-    fig, axes = plt.subplots(1, 4, figsize=(FULL, 2.1))
+    lay = np.load("analysis/data/layouts.npz")
+    sets = [np.array(list(slots_to_fill(n).values()))] + [lay[f"{k}_{n}"] for k in ("fibonacci", "spiral", "igloo")]
+    fig, axes = plt.subplots(1, 4, figsize=(FULL, 1.9))
     ring = np.radians(np.arange(361))
     for ax, pts in zip(axes, sets):
         ax.plot(90 * np.cos(ring), 90 * np.sin(ring), "--", color="k", lw=0.6, label="plane of the antenna")
         ax.plot(pts[:, 0] * np.cos(np.radians(pts[:, 1])), pts[:, 0] * np.sin(np.radians(pts[:, 1])), "o", color=BLUE, ms=1.8, label="node")
-        ax.set_aspect("equal"); ax.axis("off"); ax.set_xlim(-120, 120); ax.set_ylim(-120, 120)
-    finish(fig, axes, "placements", ncol=2, bottom=0.12)
+        ax.set_aspect("equal"); ax.axis("off"); ax.set_xlim(-95, 95); ax.set_ylim(-95, 95)
+    finish(fig, axes, "placements", ncol=2, bottom=0.14)
 
 
+# How the beamwidth and the first sidelobes are read from a cut: the 8x8 array pointing at the top
 def cut():
     angle = np.arange(-90, 90.25, 0.25)
     level = loadmat("analysis/data/true_patterns.mat")["cuts_8"][0, 0]
     level = level - level.max()
-    width, lobe = cut_beamwidth(angle, level), main_lobe(angle, level)
-    sidelobe = cut_sidelobe_level(angle, level, lobe)
-    at = angle[angle > lobe[1]][np.argmax(level[angle > lobe[1]])]
+    width, found = cut_beamwidth(angle, level), lobes(angle, level)
+    first = [min((s for s in found["side"] if sign * (s[0] - found["main_at"]) > 0), key=lambda s: abs(s[0] - found["main_at"])) for sign in (-1, 1)]
     fig, ax = plt.subplots(figsize=(0.75 * FULL, 2.9))
-    ax.axvspan(*lobe, color=BLUE, alpha=0.1, lw=0, label="main lobe")
     ax.plot(angle, np.maximum(level, -45), "k", label="pattern")
     ax.axhline(-3, color=RED, ls="--", lw=0.9, label="3 dB below the peak")
-    ax.plot([-width / 2, width / 2], [-3, -3], "o", color=RED, label="half-power points")
-    ax.plot([-at, at], [sidelobe, sidelobe], "s", color=GREEN, label="highest sidelobe")
+    ax.plot([found["main_at"] - width / 2, found["main_at"] + width / 2], [-3, -3], "o", color=RED, label="half-power points")
+    ax.plot([s[0] for s in first], [s[1] for s in first], "s", color=GREEN, label="first sidelobes")
     ax.axhline(-30, color=GREY, ls=":", lw=0.9, label="30 dB below the peak")
     ax.set_xlabel("Angle from the beam direction (degrees)"); ax.set_ylabel("Power (dB below the peak)")
     ax.set_xlim(-90, 90); ax.set_ylim(-40, 2); ax.set_xticks(range(-90, 91, 30))
     finish(fig, ax, "cut", ncol=3, bottom=0.3)
 
 
+# One reconstruction: the true pattern, the reconstruction with the nodes as white dots, and reconstruction minus truth
 def pattern(size=6, nodes=200, d=1, draw=0):
-    s = setting(size, nodes, d)
+    s = setting(size, nodes, d, within=COVERAGE)
     est, _ = reconstruct(s, draw)
     truth, est = s["truth_even"], est - est.max()
     th, ph = s["even"][:, 0], np.radians(s["even"][:, 1])
@@ -95,11 +124,11 @@ def pattern(size=6, nodes=200, d=1, draw=0):
     for ax, z in zip(axes[:2], (truth, est)):
         im = ax.tricontourf(x, y, np.maximum(z, -30), levels=np.arange(-30, 1, 3), cmap="viridis")
     fig.colorbar(im, ax=axes[:2], label="Power (dB below the peak)", shrink=0.8, location="bottom", pad=0.04)
-    nt, nf = np.array([v for v in s["positions"].values() if v[0] <= 90]).T
+    nt, nf = np.array(list(s["positions"].values())).T
     axes[1].plot(nt * np.cos(np.radians(nf)), nt * np.sin(np.radians(nf)), ".", color="w", ms=2)
     lim = np.ceil(np.abs(diff).max())
     im = axes[2].tricontourf(x, y, diff, levels=np.linspace(-lim, lim, 2 * int(lim) + 1), cmap="RdBu_r")
-    fig.colorbar(im, ax=axes[2], label="Difference (% of the peak)", shrink=0.8, location="bottom", pad=0.04, format="%.0f", ticks=np.arange(-12, 13, 6))
+    fig.colorbar(im, ax=axes[2], label="Reconstructed minus true power (% of the peak)", shrink=0.8, location="bottom", pad=0.04, format="%.0f")
     for i, ax in enumerate(axes):
         for r in (30, 60, 90):
             ax.add_patch(plt.Circle((0, 0), r, fill=False, color="0.5", lw=0.4, ls=":"))
@@ -107,21 +136,57 @@ def pattern(size=6, nodes=200, d=1, draw=0):
         for c in ax.collections:
             c.set_rasterized(True)
     fig.savefig(OUT / "pattern.pdf", dpi=300); plt.close(fig)
+    lin = lambda v: 10 ** (np.asarray(v) / 10)
+    return float(100 * np.sqrt(np.mean((lin(est) - lin(truth)) ** 2)))  # the RMSE of this one case, for the text
 
 
+# Whether a row of the table has a value to draw: the first sidelobe error only where at least half of the first
+# sidelobes are resolved, since it is the mean over the resolved ones
+def shown(r, key):
+    return not np.isnan(r[f"{key}_mean"]) and (key != "first_db" or r["first_db_failed"] <= 0.5)
+
+
+# Every error against the number of nodes for five arrays: the mean as a line, and the band that eight in ten
+# combinations of beam direction and turn of the antenna fall in. The last panel: the first sidelobes not resolved
+def nodes():
+    b = bands()
+    panels = [("cut_width_pct", "Beamwidth error (%)", 10), ("peak_db", "Peak level error (dB)", 0.5), ("first_db", "First sidelobe level error (dB)", 1.5)]
+    fig, axes = plt.subplots(2, 2, figsize=(FULL, 4.6))
+    for ax, (key, label, target) in zip(axes.ravel(), panels):
+        for size, (colour, mark) in FIVE.items():
+            pts = sorted((n, r) for (s, n, w, e), r in b.items() if s == size and w == COVERAGE and e == "standard" and shown(r, key))
+            n = [p[0] for p in pts]
+            ax.fill_between(n, [p[1][f"{key}_low"] for p in pts], [p[1][f"{key}_high"] for p in pts], color=colour, alpha=0.18, lw=0)
+            ax.plot(n, [p[1][f"{key}_mean"] for p in pts], "-", color=colour, marker=mark, ms=3, label=f"{size}x{size} array")
+        ax.axhline(target, color=GREY, ls=":", lw=0.9, label="target")
+        ax.set_yscale("log"); node_axis(ax); ax.set_ylabel(label)
+    ax = axes[1, 1]
+    for size, (colour, mark) in FIVE.items():
+        pts = sorted((n, r["first_db_failed"]) for (s, n, w, e), r in b.items() if s == size and w == COVERAGE and e == "standard")
+        ax.plot([p[0] for p in pts], [100 * p[1] for p in pts], "-", color=colour, marker=mark, ms=3)
+    node_axis(ax); ax.set_ylabel("First sidelobes not resolved (%)"); ax.set_ylim(0, 100)
+    for ax in axes[1]:
+        ax.set_xlabel("Number of nodes")
+    fig.subplots_adjust(wspace=0.32, hspace=0.25)
+    finish(fig, axes, "nodes", ncol=6, bottom=0.14)
+
+
+# The sampling apart from the node errors: beamwidth and first sidelobe error for the error settings, three arrays
 def errors():
-    m = step12_error_budget.means()
-    nodes = sorted({n for _, _, n in m})
+    b, c = bands(), comparisons() if Path("analysis/figures/table_comparisons.csv").exists() else {}
     style = {"none": ("no node errors", "k", "o", "-"), "noise": ("noise 0.3 dB", SKY, "v", "-"), "channel": ("noise and channels 0.5 dB", GREEN, "s", "-"),
              "standard": ("noise, channels and nodes 2 dB", RED, "D", "-"), "double": ("all errors doubled", PINK, "^", "--")}
     fig, axes = plt.subplots(2, 3, figsize=(FULL, 4.2), sharex=True)
-    for row, (key, label) in enumerate((("width_pct", "Beamwidth error (%)"), ("sidelobe_db", "Sidelobe level error (dB)"))):
-        for col, size in enumerate(step12_error_budget.SIZES):
+    for row, (key, other, label, target) in enumerate((("cut_width_pct", "width_pct", "Beamwidth error (%)", 10), ("first_db", "first_db", "First sidelobe level error (dB)", 1.5))):
+        for col, size in enumerate(("4", "6", "8")):
             ax = axes[row, col]
             for name, (text, colour, mark, line) in style.items():
-                ax.plot(nodes, [m[(name, size, n)][key] for n in nodes], line, color=colour, marker=mark, ms=3, label=text)
-            ax.axhline(TARGET[key], color=GREY, ls=":", lw=0.9, label="target")
-            ax.set_ylim(0, 3 * TARGET[key]); ax.set_xticks([60, 200, 400, 747])
+                pts = sorted((n, r[f"{key}_mean"]) for (s, n, w, e), r in b.items() if s == size and w == COVERAGE and e == name and n >= 100)
+                pts = pts or sorted((n, r[other]) for (k, v, s, n), r in c.items() if k == "errors" and v == name and s == size)
+                if pts:
+                    ax.plot([p[0] for p in pts], [p[1] for p in pts], line, color=colour, marker=mark, ms=3, label=text)
+            ax.axhline(target, color=GREY, ls=":", lw=0.9, label="target")
+            ax.set_ylim(0, 3 * target); node_axis(ax, [100, 200, 400, 802])
             if row:
                 ax.set_xlabel("Number of nodes")
             if not col:
@@ -129,51 +194,71 @@ def errors():
     finish(fig, axes, "errors", ncol=3, bottom=0.2)
 
 
+# The rule: the same errors against the node spacing in beamwidths, all ten arrays. The curves fall together
 def rule():
-    m = step10_rule.means()
-    fig, ax = plt.subplots(figsize=(0.7 * FULL, 3.1))
-    b = np.linspace(0, 38, 2)
-    for key, colour, mark, text in (("width_pct", BLUE, "o", "beamwidth within 10 %"), ("sidelobe_db", RED, "s", "sidelobe level within 1.5 dB")):
-        pts = {}
-        for size in sorted(BEAMWIDTH):
-            n = step10_rule.crossing(m, size, key)
-            if n is not None and n != min(k for s, k in m if s == size):
-                pts[size] = step10_rule.spacing(n)
-        ratio = float(np.mean([pts[s] / BEAMWIDTH[s] for s in pts]))
-        ax.plot([BEAMWIDTH[s] for s in pts], list(pts.values()), mark, color=colour, label=f"simulated, {text}")
-        ax.plot(b, ratio * b, "-", color=colour, lw=0.9, label=f"{ratio:.2f} x beamwidth")
-    ax.plot(b, step10_rule.NYQUIST * b, "k:", lw=0.9, label=f"sampling theorem, {step10_rule.NYQUIST:.2f} x beamwidth")
-    ax.axhline(step10_rule.spacing(747), color=GREY, ls="--", lw=0.9, label="this dome, all 747 slots filled")
-    ax.set_xlabel("Half-power beamwidth (degrees)"); ax.set_ylabel("Largest node spacing (degrees)"); ax.set_xlim(0, 38); ax.set_ylim(0, 28)
-    finish(fig, ax, "rule", ncol=2, bottom=0.34)
+    b = bands()
+    sizes = sorted(BEAMWIDTH)
+    colours = plt.cm.viridis(np.linspace(0, 0.92, len(sizes)))
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 3.0))
+    for ax, key, label, target, ratio in zip(axes, ("cut_width_pct", "first_db"), ("Beamwidth error (%)", "First sidelobe level error (dB)"), (10, 1.5), (SPACING["width_pct"], SPACING["sidelobe_db"])):
+        for size, colour in zip(sizes, colours):
+            pts = sorted((spacing_deg(n, COVERAGE) / BEAMWIDTH[size], r[f"{key}_mean"]) for (s, n, w, e), r in b.items() if s == str(size) and w == COVERAGE and e == "standard" and shown(r, key))
+            ax.plot([p[0] for p in pts], [p[1] for p in pts], "-", color=colour, marker="o", ms=2.5, lw=1, label=f"{size}x{size}")
+        ax.axhline(target, color=GREY, ls=":", lw=0.9); ax.axvline(ratio, color="k", ls="--", lw=0.9)
+        ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.12, 3); ax.set_xticks([0.2, 0.5, 1, 2]); ax.set_xticklabels(["0.2", "0.5", "1", "2"]); ax.minorticks_off()
+        ax.set_xlabel("Node spacing / half-power beamwidth"); ax.set_ylabel(label)
+    fig.subplots_adjust(wspace=0.3)
+    finish(fig, axes, "rule", ncol=5, bottom=0.3)
 
 
-def steering(nodes=300):
-    c = step5_figures.load()
-    g = step5_figures.means({k: v[c["nodes"] == nodes] for k, v in c.items()}, ("size", "theta0"))
-    marks = {4: (BLUE, "o"), 6: (ORANGE, "s"), 8: (GREEN, "D"), 10: (PINK, "^"), 12: (RED, "v")}
+# The beam directions apart with every slot filled: along the side of the array (solid) and along its diagonal (dashed).
+# With fewer nodes the differences between beam directions come from which slots are filled, not from the steering
+def steering(n=802):
+    c = comparisons()
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.7))
-    for ax, key, label in zip(axes, ("width_pct", "sidelobe_db"), ("Beamwidth error (%)", "Sidelobe level error (dB)")):
-        for size, (colour, mark) in marks.items():
-            ax.plot([0, 30, 45, 60], [g[(size, t)][key] for t in (0, 30, 45, 60)], "-", color=colour, marker=mark, label=f"{size}x{size} array")
-        ax.axhline(TARGET[key], color=GREY, ls=":", lw=0.9, label="target")
-        ax.set_xlabel("Steering angle (degrees)"); ax.set_ylabel(label); ax.set_ylim(bottom=0); ax.set_xticks([0, 30, 45, 60])
+    for ax, key, label, target in zip(axes, ("width_pct", "first_db"), ("Beamwidth error (%)", "First sidelobe level error (dB)"), (10, 1.5)):
+        for size, (colour, mark) in FIVE.items():
+            for phi0, thetas, line in ((0, (0, 5, 10, 30, 45, 60), "-"), (45, (30, 45, 60), "--")):
+                ax.plot(thetas, [c[("steering", f"{t}_{phi0}", size, n)][key] for t in thetas], line, color=colour, marker=mark, ms=3, label=f"{size}x{size} array" if not phi0 else None)
+        ax.axhline(target, color=GREY, ls=":", lw=0.9, label="target")
+        ax.set_xlabel("Steering angle from the top (degrees)"); ax.set_ylabel(label); ax.set_ylim(bottom=0); ax.set_xticks([0, 10, 30, 45, 60])
     fig.subplots_adjust(wspace=0.3)
     finish(fig, axes, "steering", ncol=3, bottom=0.32)
 
 
+# Nodes within 60 degrees against nodes within 90, for the beams steered up to 30 degrees, scored within 60 degrees
+# for both: against the number of nodes, and against the nodes per steradian of the covered part
+def coverage():
+    c = comparisons()
+    marks = {"4": (BLUE, "o"), "8": (GREEN, "D"), "12": (RED, "v")}
+    sr = {"60": 2 * np.pi * (1 - np.cos(np.radians(60))), "90": 2 * np.pi}
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.8))
+    for ax, per_sr in zip(axes, (False, True)):
+        for size, (colour, mark) in marks.items():
+            for variant, line in (("90", "-"), ("60", "--")):
+                pts = sorted((n, r["rmse60_pct"]) for (k, v, s, n), r in c.items() if k == "coverage" and v == variant and s == size)
+                ax.plot([p[0] / (sr[variant] if per_sr else 1) for p in pts], [p[1] for p in pts], line, color=colour, marker=mark, ms=3, mfc=colour if variant == "90" else "w",
+                        label=f"{size}x{size} array, nodes within {variant} degrees")
+        ax.set_xscale("log"); ax.set_yscale("log"); ax.set_ylabel("RMSE within 60 degrees (% of the peak)")
+        ax.set_xlabel("Nodes per steradian" if per_sr else "Number of nodes")
+    node_axis(axes[0])
+    fig.subplots_adjust(wspace=0.3)
+    finish(fig, axes, "coverage", ncol=2, bottom=0.36)
+
+
+# The slots of the panels against three free placements of as many nodes
 def schemes():
-    m = step6_schemes.means()
+    c = comparisons()
     style = {"slots": ("slots of the panels", "k", "o", "-"), "fibonacci": ("Fibonacci lattice", BLUE, "s", "--"), "spiral": ("spiral", ORANGE, "^", "--"), "igloo": ("igloo grid", GREEN, "D", "--")}
     fig, axes = plt.subplots(2, 3, figsize=(FULL, 4.2), sharex=True)
-    for row, (key, label) in enumerate((("width_pct", "Beamwidth error (%)"), ("sidelobe_db", "Sidelobe level error (dB)"))):
-        for col, size in enumerate((6, 8, 10)):
+    for row, (key, label, target) in enumerate((("width_pct", "Beamwidth error (%)", 10), ("first_db", "First sidelobe level error (dB)", 1.5))):
+        for col, size in enumerate(("6", "8", "10")):
             ax = axes[row, col]
             for name, (text, colour, mark, line) in style.items():
-                nodes = sorted(n for s, z, n in m if s == name and z == size and 100 <= n <= 747)
-                ax.plot(nodes, [m[(name, size, n)][key] for n in nodes], line, color=colour, marker=mark, ms=3, label=text)
-            ax.axhline(TARGET[key], color=GREY, ls=":", lw=0.9, label="target")
-            ax.set_ylim(bottom=0); ax.set_xticks([100, 300, 500, 747])
+                pts = sorted((n, r[key]) for (k, v, s, n), r in c.items() if k == "placements" and v == name and s == size)
+                ax.plot([p[0] for p in pts], [p[1] for p in pts], line, color=colour, marker=mark, ms=3, label=text)
+            ax.axhline(target, color=GREY, ls=":", lw=0.9, label="target")
+            ax.set_ylim(bottom=0); node_axis(ax, [100, 200, 400, 802])
             if row:
                 ax.set_xlabel("Number of nodes")
             if not col:
@@ -211,6 +296,9 @@ def advisor_dome(n=200, turn=-0.9, tilt=0.45):
 
 
 if __name__ == "__main__":
+    import sys
     OUT.mkdir(parents=True, exist_ok=True)
-    for figure in (slots, placements, cut, pattern, errors, rule, steering, schemes, advisor_dome):
-        figure(); print("drawn:", figure.__name__)
+    figures = (slots, placements, cut, pattern, nodes, errors, rule, steering, coverage, schemes, advisor_dome)
+    for figure in figures:
+        if not sys.argv[1:] or figure.__name__ in sys.argv[1:]:  # all of them, or the ones named
+            print("drawn:", figure.__name__, figure() or "")
