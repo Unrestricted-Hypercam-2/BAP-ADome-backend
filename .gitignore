@@ -6,3 +6,5 @@ __pycache__/
 *.db
 out/
 sampling_study/data/
+plots/
+sampling_study/results/
