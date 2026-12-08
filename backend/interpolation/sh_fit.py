@@ -27,7 +27,7 @@ def _query_basis(theta_bytes, phi_bytes, L):
 
 
 # Regularised least-squares spherical-harmonic fit, by default done in dB clipped at `floor`.
-# Fitting linear power instead gives tiny absolute errors that are huge in dB, see README. domain: as for rbf, fit
+# Fitting linear power instead gives tiny absolute errors that are huge in dB. domain: as for rbf, fit
 # the dB values, the power, the amplitude or its root, each relative to the highest sample
 def sh_fit(theta, phi, values, q_theta, q_phi, L=6, reg=1e-3, pad_db=PAD_DB, floor=-40, domain="db"):  # ring on by default: without it the fit runs away near the horizon
     theta, phi, values = _with_horizon_pad(theta, phi, values, pad_db)
