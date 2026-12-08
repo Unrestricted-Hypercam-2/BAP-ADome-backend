@@ -120,6 +120,7 @@ def result(width, known, targets, far_cm=None):
     else:
         out += (f"<p class='big warn'>All {a['all_slots']} slots are too few</p><p>With every slot filled:</p><table>{rows}</table>"
                 + "<p>A dome with the slots closer together would be needed.</p>")
+    out += f"<p><small>The sidelobe figure is the mean over the first sidelobes that are resolved; about {100 * a['unresolved']:.0f} % of them are not resolved with this number of nodes.</small></p>"
     every = advise(width, targets, every_direction=True)  # the same question for nine in ten combinations of beam direction and turn of the antenna
     worst = ", ".join(f"{NAME[k]} {every[E][k]:.1f} {UNIT[k]}" for k in TARGET if every[E][k] > targets[k])
     out += (f"<p>The number above holds on average over beams steered up to 60° and over how the antenna is turned in the dome. For nine in ten of these combinations: "
