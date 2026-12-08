@@ -2,21 +2,21 @@
 # antenna. How the antenna is turned in the dome is not given, and it changes the error more than the nodes' noise
 # does, so the result is a band and not one number. A case in which a measure could not be read (no -3 dB point on a
 # cut) counts as failed and its share is reported.
-#   python -m analysis.error_bands      # writes analysis/figures/table_bands.csv and bands.png
+#   python -m sampling_study.errors_vs_number_of_nodes      # writes sampling_study/results/errors_vs_number_of_nodes.csv and bands.png
 import csv
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
-OUT = Path("analysis/figures")
-FILES = ["analysis/data/cases_w90_even.csv", "analysis/data/cases_w90_odd.csv", "analysis/data/cases_w90_none.csv", "analysis/data/cases_w90_errors.csv",
-         "analysis/data/cases_w60.csv", "analysis/data/cases_all.csv"]
+OUT = Path("sampling_study/results")
+FILES = ["sampling_study/data/cases_w90_even.csv", "sampling_study/data/cases_w90_odd.csv", "sampling_study/data/cases_w90_none.csv", "sampling_study/data/cases_w90_errors.csv",
+         "sampling_study/data/cases_w60.csv", "sampling_study/data/cases_all.csv"]
 # measure: (columns it is the mean of, whether the sign is dropped, unit, our own target or none)
-KEYS = {"width_pct": (("width_along_pct", "width_across_pct"), False, "%", 10),  # the sidelobe figure of the cases files is not used any more, see read_cuts.py
+KEYS = {"width_pct": (("width_along_pct", "width_across_pct"), False, "%", 10),  # the sidelobe figure of the cases files is not used any more, see beamwidth_and_sidelobes_per_case.py
         "peak_db": (("peak_db",), True, "dB", 0.5), "power_db": (("power_db",), True, "dB", None), "rmse_pct": (("rmse_pct",), False, "%", None),
         "rmse60_pct": (("rmse60_pct",), False, "%", None), "power60_db": (("power60_db",), True, "dB", None), "direction_deg": (("direction_deg",), False, "deg", None)}
-# the same for the rows of read_cuts.py (one per cut): the highest sidelobe found by the peak search against the true one, the
+# the same for the rows of beamwidth_and_sidelobes_per_case.py (one per cut): the highest sidelobe found by the peak search against the true one, the
 # reconstruction's level where the true sidelobe is against the true level, and the level of its first null
 # cut_width_pct: the beamwidth error per cut, where the true beam has a -3 dB point on that cut at all
 NOT_JUDGED_DB = -30.0  # a true sidelobe lower than this is not judged; the first dome was designed for sidelobes down to 30 dB
@@ -47,7 +47,7 @@ def bands(rows, key):
     return out
 
 
-# The rows of read_cuts.py with the errors of each cut. A cut whose true pattern shows no sidelobe is left out
+# The rows of beamwidth_and_sidelobes_per_case.py with the errors of each cut. A cut whose true pattern shows no sidelobe is left out
 def cut_errors(rows):
     out = []
     for r in rows:
@@ -69,10 +69,10 @@ if __name__ == "__main__":
     import matplotlib.pyplot as plt
     rows = [r for f in FILES if Path(f).exists() for r in csv.DictReader(open(f))]
     table = {k: bands(rows, k) for k in KEYS}
-    cuts = cut_errors(csv.DictReader(open("analysis/data/cuts.csv"))) if Path("analysis/data/cuts.csv").exists() else []
+    cuts = cut_errors(csv.DictReader(open("sampling_study/data/cuts.csv"))) if Path("sampling_study/data/cuts.csv").exists() else []
     table.update({k: bands(cuts, k) for k in CUT_KEYS if cuts})
     KEYS = {k: KEYS_ALL[k] for k in table}
-    with open(OUT / "table_bands.csv", "w", newline="") as f:
+    with open(OUT / "errors_vs_number_of_nodes.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["size", "nodes", "within", "errors", "turns", "cases", *(f"{k}_{s}" for k in KEYS for s in ("mean", "low", "median", "high", "failed"))])
         for combo in sorted(table["width_pct"], key=lambda c: (c[3], c[2], c[0].zfill(12), c[1])):
             first = table["width_pct"][combo]
@@ -96,4 +96,4 @@ if __name__ == "__main__":
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xticks([36, 100, 200, 400, 802]); ax.set_xticklabels(["36", "100", "200", "400", "802"]); ax.minorticks_off(); ax.set_xticks([36, 100, 200, 400, 802])
         ax.set_xlabel("Number of nodes"); ax.set_ylabel(f"({tag}) {LABEL[key]} error ({KEYS[key][2]})")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.08))
-    fig.savefig(OUT / "bands.png"); print("wrote", OUT / "table_bands.csv", "and", OUT / "bands.png")
+    fig.savefig(OUT / "bands.png"); print("wrote", OUT / "errors_vs_number_of_nodes.csv", "and", OUT / "bands.png")
