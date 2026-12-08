@@ -1,8 +1,7 @@
 # Commands
 
 All the command lines we actually use, on one page. Run them from the repository folder with the environment
-switched on. Any command shows its options if you put `-h` behind it. The handbook explains the ideas; this
-page is only for looking up what to type.
+switched on. Any command shows its options if you put `-h` behind it.
 
 ## 1. Set up, once
 
@@ -191,242 +190,18 @@ python scripts/hub.py reprocess --session 1 --frame 1 --cut
 
 ## 6. The new dome's slots
 
-Turn subgroup 1's CAD file into our own slot table, `config/slots_dome.csv`. Only needed again when they send
-a new file.
+Turn subgroup 1's CAD file into our own slot table. Only needed again when they send a new file.
 
 ```bash
-python scripts/import_slots.py data/subgroup1/dome_points_spherical_def.csv
+python scripts/import_slots.py data/subgroup1/dome_points_spherical_oversampled.csv --out config/slots_dome_1107.csv
 ```
 
-Draw all the slots, seen from above.
+## 7. How many nodes an antenna needs
+
+Open the advisor as a page in the browser: antenna size and frequency in, number of nodes and the slots to fill out.
 
 ```bash
-python scripts/show_slots.py
+python -m sampling_study.advisor_page
 ```
 
-Pick 60 slots that are spread evenly, draw them, and write the list of slots to fill.
-
-```bash
-python scripts/show_slots.py --nodes 60 --save-active config/active_dome60.csv
-```
-
-## 7. The Dome Advisor: how many nodes do we need?
-
-Open the advisor as a page in the browser. This is the easy way.
-
-```bash
-python scripts/advise_page.py
-```
-
-Ask in the terminal instead: how many nodes for an antenna with a 26 degree beam?
-
-```bash
-python scripts/advise.py --beamwidth 26
-```
-
-If you do not know the beamwidth, give the antenna's size and the frequency.
-
-```bash
-python scripts/advise.py --size-cm 3 --freq-ghz 28
-```
-
-The other way round: we have 41 nodes, what can we measure with them?
-
-```bash
-python scripts/advise.py --nodes 41 --freq-ghz 28
-```
-
-The advisor answers for nodes over the whole dome. With `--coverage` it answers for nodes spread only down to that
-angle from the top, read from the study down to 75 degrees and scaled with the surface the nodes cover; that rule is
-checked against our runs for 65 to 90 degrees.
-
-```bash
-python scripts/advise.py --beamwidth 17 --coverage 90
-```
-
-The advisor also prints the command that writes the list of slots to fill for the number it advises. Run that, then
-check the list with `--positions` as below.
-
-```bash
-python scripts/show_slots.py --nodes 154 --theta-max 117 --save-active config/active_154.csv
-```
-
-What exactly a given set of filled slots measures: the advisor simulates the measurement on those positions (33 beam
-directions, 20 draws of the node errors) for the array of the study nearest in beamwidth. About ten seconds.
-
-```bash
-python scripts/advise.py --beamwidth 26 --positions config/active_dome60.csv
-```
-
-The answer for a perfectly even layout instead of our real slots, to see how much the slots cost.
-
-```bash
-python scripts/advise.py --size-cm 3 --freq-ghz 28 --layout ideal
-```
-
-## 8. One simulated case as a picture
-
-A made-up measurement of a known antenna: the true pattern, what the old method and RBF make of it, and a
-slice through the peak.
-
-```bash
-python scripts/show_case.py --save out/case.png
-```
-
-The same with a steered beam on 60 of the new dome's slots, on the u-v plane. Change `--uv` to `--azel` for
-azimuth and elevation.
-
-```bash
-python scripts/show_case.py --type array_4x4 --positions config/slots_dome.csv --nodes 60 --theta-max 75 \
-    --theta0 23.6 --phi0 45 --uv --save out/case_uv.png
-```
-
-## 9. The studies
-
-The big one: how many nodes each antenna needs on the real slots. It runs every antenna, so it is slow; add
-`--types array_4x4` to try a single antenna first.
-
-```bash
-python scripts/sweep_nodes.py --set shown --positions config/slots_dome.csv --theta-max 75 --score-max 75 \
-    --steer-u 0 0.2 0.4 0.6 0.8 --seeds 8 --turn --nodes 20 30 40 60 80 100 120 160 200 300 400 --out out/dome_75
-```
-
-The same study on an ideal even layout, with all the methods.
-
-```bash
-python scripts/sweep_nodes.py
-```
-
-How far down the dome should the nodes go? Draws the errors for 60° to 90°.
-
-```bash
-python scripts/compare_coverage.py
-```
-
-Does it get worse when the beam is steered away from the top?
-
-```bash
-python scripts/steering_errors.py
-```
-
-Is one direction around the dome worse than the others?
-
-```bash
-python scripts/direction_errors.py
-```
-
-The error map of one pattern, and the error of the whole pattern against the steering angle, RBF next to the
-old method.
-
-```bash
-python scripts/integrated_error.py --steer 0 11.5 23.6 36.9 53.1 --seeds 8 --turn
-```
-
-The same error map for several beam directions at once, without measurement errors.
-
-```bash
-python scripts/integrated_error.py --type array_6x6 --nodes 100 --map 0 0 23.6 45 53.1 200 --only-map --no-errors
-```
-
-The summary run: three arrays, four node counts, 100 random draws. Slow, about a quarter of an hour per antenna.
-
-```bash
-python scripts/sweep_nodes.py --set shown --types array_4x4 --nodes 36 60 100 200 --seeds 100 --turn \
-    --positions config/slots_dome.csv --theta-max 75 --score-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/summary_4x4
-```
-
-Prints the summary table from the stored runs. Add `--method "Old cubic"` for the old method.
-
-```bash
-python scripts/summary_table.py
-```
-
-Yes or no per antenna and number of nodes, and which measure misses its target when it is no.
-
-```bash
-python scripts/summary_table.py --verdict --tables docs/figures/dome/summary_sweep.csv docs/figures/dome/extended_sweep.csv
-```
-
-The same study without any measurement errors, to see what the node spacing alone costs.
-
-```bash
-python scripts/sweep_nodes.py --set rbf --types array_4x4 --nodes 60 100 --node-db 0 --channel-db 0 --noise 0 \
-    --positions config/slots_dome.csv --theta-max 75 --steer-u 0 0.2 0.4 0.6 0.8 --out out/clean
-```
-
-Draws the errors against the level of the measurement errors, from the four stored runs.
-
-```bash
-python scripts/error_levels.py --runs 0=docs/figures/dome/level_0.csv 0.5=docs/figures/dome/level_0.5.csv \
-    1=docs/figures/dome/level_1.csv 2=docs/figures/dome/level_2.csv
-```
-
-Which beam directions are reconstructed worse? One dot per scan state, coloured by the error.
-
-```bash
-python scripts/scan_map.py --grid 0.1 --type array_6x6 --nodes 100
-```
-
-Only the three maps that matter: the error weighted by power, the beamwidth and the sidelobe level.
-
-```bash
-python scripts/scan_map.py --grid 0.1 --panels weighted width sll --save docs/figures/scan_map_6x6_short.png
-```
-
-The coverage angles drawn on the dome in 3-D.
-
-```bash
-python scripts/show_slots.py --nodes 100 --sphere 60 75 90 117 --save docs/figures/coverage_sphere.png
-```
-
-How deep a null can the dome still show?
-
-```bash
-python scripts/null_depth.py
-```
-
-Is it better to spread the nodes evenly or to cluster them around the beam, and how exactly do we need to know
-where they sit?
-
-```bash
-python scripts/sweep_placement.py
-```
-
-## 10. Figures for explaining, and one helper
-
-What RBF and the old method draw between the nodes, in one picture.
-
-```bash
-python scripts/explain_rbf.py out/rbf.png
-```
-
-One measurement followed through every processing step, a figure per step.
-
-```bash
-python scripts/explain_processing.py out
-```
-
-The three ways of naming a direction: θ-φ, u-v, azimuth-elevation.
-
-```bash
-python scripts/explain_coordinates.py
-```
-
-How the pattern of an array comes about.
-
-```bash
-python scripts/explain_array.py
-```
-
-Check that our array formulas agree with MATLAB.
-
-```bash
-python scripts/compare_matlab.py
-```
-
-Make the file that `calibrate --expected` needs: what each node should read from a known antenna pointing in
-a known direction.
-
-```bash
-python scripts/expected_levels.py --theta0 20 --phi0 214 --n 5 --peak -19.6 > expected.csv
-```
+How the study behind the advisor is run again is in `sampling_study/PIPELINE.md`.
