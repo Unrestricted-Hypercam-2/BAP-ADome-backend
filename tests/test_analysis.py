@@ -89,6 +89,8 @@ def test_advisor():
     assert len(slots_to_fill(802)) == 802
     looser = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 2.0}  # the targets are a choice: with 2 dB for the sidelobes the 8x8 needs 400
     assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 50
+    # the share of first sidelobes that are not resolved comes with the answer: 5 % for the 4x4 at 150 nodes, 36 % for the 11x11 at 802
+    assert advise(25.84)["unresolved"] == pytest.approx(0.05, abs=0.01) and advise(9.20)["unresolved"] == pytest.approx(0.36, abs=0.01)
 
 
 # The error settings of the run: with no errors a node reads the true pattern (to the step of its converter), and the
@@ -249,3 +251,16 @@ def test_rule_crossing_and_spacing():
     assert crossing([100, 200, 400], [5.0, 12.0, 5.0], 10) > 200                                # it has to stay within the target
     assert crossing([100, 200], [5.0, 4.0], 10) is None and crossing([100, 200], [50.0, 40.0], 10) is None   # met at the fewest nodes tested, or never
     assert spacing_deg(802, 90) == pytest.approx(np.degrees(np.sqrt(2 * np.pi / 802)))          # 5.07 degrees with every slot above the plane filled
+
+
+# The comparisons of step 19: per group the mean errors, with a first sidelobe that is not resolved and a beamwidth
+# that cannot be read counted as shares and left out of the means
+def test_summary_of_a_comparison():
+    from analysis.step19_comparisons import summary
+    cases = [{"size": "4", "nodes": "100", "peak_db": "-0.2", "rmse_pct": "1.0"}, {"size": "4", "nodes": "100", "peak_db": "0.4", "rmse_pct": "3.0"}]
+    cut = lambda width, a, b, true_b: {"size": "4", "nodes": "100", "true_width": "10", "width": width, "true_sidelobe_db": "-13", "sidelobe_db": "-12", "null_db": "-30",
+                                      "true_first_a": "-13", "first_a": a, "true_first_b": true_b, "first_b": b}
+    s = summary(cases, [cut("11", "-12", "nan", "-13"), cut("nan", "-14", "nan", "nan")])[("4", "100")]
+    assert s["width_pct"] == pytest.approx(10) and s["width_failed"] == pytest.approx(0.5)
+    assert s["first_db"] == pytest.approx(1.0) and s["unresolved"] == pytest.approx(1 / 3)   # three first sidelobes to judge, one not found
+    assert s["peak_db"] == pytest.approx(0.3) and s["rmse_pct"] == pytest.approx(2.0) and s["cases"] == 2
