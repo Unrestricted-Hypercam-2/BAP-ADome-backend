@@ -14,7 +14,7 @@ import numpy as np
 from scipy.spatial import ConvexHull
 
 from analysis.advisor import DOME_RADIUS_CM, NAME, SLOTS, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
-from analysis.step15_spacing import largest_hole
+from analysis.layouts import largest_hole
 from backend.geom import sph2cart
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
