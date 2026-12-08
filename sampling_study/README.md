@@ -3,7 +3,7 @@
 How accurately the dome reconstructs a radiation pattern, as a function of the number of nodes, on the final layout
 of the panels. Everything here comes from the files in this folder and from the tested code in `backend/`.
 
-How the files work together, and the commands to run everything again, are in [PIPELINE.md](PIPELINE.md).
+How the files work together, and the commands to run everything again, are in [PIPELINE.md](PIPELINE.md). The plots are in [`plots/`](../plots).
 
 What comes from MATLAB and what from Python: everything about what an antenna is like comes from MATLAB (the true
 patterns, the reference antenna, the response at the dome's radius), and the measures read from a pattern are checked
