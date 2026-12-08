@@ -2,7 +2,7 @@
 # antenna. How the antenna is turned in the dome is not given, and it changes the error more than the nodes' noise
 # does, so the result is a band and not one number. A case in which a measure could not be read (no -3 dB point on a
 # cut) counts as failed and its share is reported.
-#   python -m sampling_study.errors_vs_number_of_nodes      # writes sampling_study/results/errors_vs_number_of_nodes.csv and bands.png
+#   python -m sampling_study.errors_vs_number_of_nodes      # writes sampling_study/results/errors_vs_number_of_nodes.csv
 import csv
 from collections import defaultdict
 from pathlib import Path
@@ -64,9 +64,6 @@ def cut_errors(rows):
 
 
 if __name__ == "__main__":
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
     rows = [r for f in FILES if Path(f).exists() for r in csv.DictReader(open(f))]
     table = {k: bands(rows, k) for k in KEYS}
     cuts = cut_errors(csv.DictReader(open("sampling_study/data/cuts.csv"))) if Path("sampling_study/data/cuts.csv").exists() else []
@@ -78,22 +75,4 @@ if __name__ == "__main__":
             first = table["width_pct"][combo]
             blank = {"mean": float("nan"), "low": float("nan"), "median": float("nan"), "high": float("nan"), "failed": float("nan")}  # e.g. the patch has no sidelobe to judge
             w.writerow([*combo, first["turns"], first["cases"], *(f"{table[k].get(combo, blank)[s]:.4g}" for k in KEYS for s in ("mean", "low", "median", "high", "failed"))])
-    # the figure: five square arrays, nodes within 90 degrees, the errors of the tables
-    plt.rcParams.update({"font.size": 11, "axes.spines.top": False, "axes.spines.right": False, "figure.dpi": 200, "savefig.bbox": "tight"})
-    LABEL = {"cut_width_pct": "Beamwidth", "first_db": "First sidelobe level", "peak_db": "Peak level", "power_db": "Radiated power"}
-    colour = {"4": "#0072B2", "6": "#E69F00", "8": "#009E73", "10": "#CC79A7", "12": "#D55E00"}  # Okabe-Ito
-    panels = ["cut_width_pct", "first_db", "peak_db", "power_db"]
-    fig, axes = plt.subplots(1, len(panels), figsize=(4.2 * len(panels), 3.8))
-    for ax, key, tag in zip(axes, panels, "abcd"):
-        for size, col in colour.items():
-            pts = sorted((n, b) for (s, n, within, e), b in table[key].items() if s == size and within == 90 and e == "standard")
-            if pts:
-                n = [p[0] for p in pts]
-                ax.fill_between(n, [p[1]["low"] for p in pts], [p[1]["high"] for p in pts], color=col, alpha=0.2, linewidth=0)
-                ax.plot(n, [p[1]["mean"] for p in pts], "-o", color=col, markersize=3, label=f"{size}x{size}")
-        if KEYS[key][3]:
-            ax.axhline(KEYS[key][3], color="k", linestyle=":", linewidth=1)
-        ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xticks([36, 100, 200, 400, 802]); ax.set_xticklabels(["36", "100", "200", "400", "802"]); ax.minorticks_off(); ax.set_xticks([36, 100, 200, 400, 802])
-        ax.set_xlabel("Number of nodes"); ax.set_ylabel(f"({tag}) {LABEL[key]} error ({KEYS[key][2]})")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=5, frameon=False, bbox_to_anchor=(0.5, -0.08))
-    fig.savefig(OUT / "bands.png"); print("wrote", OUT / "errors_vs_number_of_nodes.csv", "and", OUT / "bands.png")
+    print("wrote", OUT / "errors_vs_number_of_nodes.csv")
