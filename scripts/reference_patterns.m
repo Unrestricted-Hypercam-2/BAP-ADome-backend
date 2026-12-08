@@ -7,7 +7,7 @@ fc = 28e9;                         % frequency, Hz
 lambda = physconst('LightSpeed') / fc;
 az = -180:2:180;                   % degrees, from the x axis towards the y axis
 el = -90:2:90;                     % degrees, from the xy plane towards the z axis (el = 90 is the top of the dome)
-directions = [0 0; 20 45; 20 225; 40 100; 40 280; 55 160];  % theta0, phi0: the beam directions of scripts/sweep_nodes.py
+directions = [0 0; 20 45; 20 225; 40 100; 40 280; 55 160];  % theta0, phi0: the beam directions of the November study
 out = struct('fc', fc, 'az', az, 'el', el, 'directions', directions);
 
 % Arrays: half a wavelength apart, flat in the xy plane with the beam along z, steered electronically to every
