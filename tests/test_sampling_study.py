@@ -1,4 +1,4 @@
-# Checks the measures of analysis/ against values that do not come from our own code: MATLAB's beamwidth() for the five
+# Checks the measures of sampling_study/ against values that do not come from our own code: MATLAB's beamwidth() for the five
 # test arrays, and the -13.26 dB first sidelobe of a uniform array.
 from pathlib import Path
 
@@ -6,15 +6,15 @@ import numpy as np
 import pytest
 from scipy.io import loadmat
 
-from analysis.measures import beam_direction, cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
+from sampling_study.pattern_measures import beam_direction, cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
 
-DATA = Path("analysis/data/true_patterns.mat")
+DATA = Path("sampling_study/data/true_patterns.mat")
 ANGLE = np.arange(-90, 90.25, 0.25)
 MATLAB_BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 10: 10.18, 12: 8.48}  # beamwidth(array, fc, Cut="Elevation"), R2026b, beam at the top
 
 
 # The beamwidth read from our cut equals MATLAB's own, for every array
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run sampling_study/antenna_patterns_arrays.m first")
 @pytest.mark.parametrize("n", MATLAB_BEAMWIDTH)
 def test_cut_beamwidth_equals_matlab(n):
     cut = loadmat(DATA)[f"cuts_{n}"][0, 0]
@@ -29,7 +29,7 @@ MATLAB_SIDELOBE = {"3": (-14.04, -14.04), "4": (-12.91, -12.91), "5": (-12.92, -
                    "horn": (-11.09, float("nan"))}  # sidelobelevel(cut in dB), Phased Array System Toolbox, R2026b
 
 
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m and true_patterns_other.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run sampling_study/antenna_patterns_arrays.m and antenna_patterns_horn_patch_taper.m first")
 @pytest.mark.parametrize("name", MATLAB_SIDELOBE)
 def test_cut_sidelobe_level_equals_matlab(name):
     cuts = loadmat(DATA)[f"cuts_{name}"][0]
@@ -59,7 +59,7 @@ def test_rmse_linear_and_direction():
 # the nearest neighbour of a point is never much closer or much further than the spacing its share of the area gives
 @pytest.mark.parametrize("name", ["fibonacci", "spiral", "igloo"])
 def test_layouts_are_even(name):
-    from analysis.layouts import SCHEMES
+    from sampling_study.node_placements import SCHEMES
     from backend.geom import angular_distance
     pts = SCHEMES[name](300, 117)
     assert len(pts) == 300 and len(SCHEMES[name](500, 117)) == 500 and pts[:, 0].min() >= 0 and pts[:, 0].max() <= 117
@@ -68,11 +68,11 @@ def test_layouts_are_even(name):
     assert 0.5 * share < d.min(axis=1).min() and d.min(axis=1).max() < 1.3 * share
 
 
-# The advisor against the table it reads (analysis/figures/table_bands.csv, final layout, nodes within 90 degrees): a
+# The advisor against the table it reads (sampling_study/results/errors_vs_number_of_nodes.csv, final layout, nodes within 90 degrees): a
 # test antenna gets its own row, a beam between two gets a number between theirs, a narrow beam gets "all slots are
 # too few", a wide one the widest row. The expected numbers are read by hand from that table
 def test_advisor():
-    from analysis.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
+    from sampling_study.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
     # the spacing rule: nodes 0.71 beamwidths apart for the beamwidth on a half sphere, 2 pi / (0.71 x 10 degrees in rad)^2 = 409
     assert rule(10)["width_pct"] == pytest.approx(409, abs=1) and rule(10)["sidelobe_db"] > rule(10)["width_pct"]
     assert far_field_cm(9.1, 28) == pytest.approx(154.7, abs=0.2)  # the 12x12 array's diagonal: MATLAB gave 154 cm
@@ -95,9 +95,9 @@ def test_advisor():
 
 # The error settings of the run: with no errors a node reads the true pattern (to the step of its converter), and the
 # spline is then not smoothed; the standard setting smooths by the 0.5 dB between a node's channels
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run sampling_study/antenna_patterns_arrays.m first")
 def test_error_settings():
-    from analysis.simulate import ERRORS, node_values, residual, setting
+    from sampling_study.simulate_measurements import ERRORS, node_values, residual, setting
     s = setting(6, 100, 1)
     _, _, values = node_values(s, 0, ERRORS["none"])
     truth = np.array([s["at_node"][v] for v in s["positions"].values()])
@@ -108,7 +108,7 @@ def test_error_settings():
 
 # The largest hole is how far the worst-covered direction is from its nearest node: one node at the top leaves 90 degrees
 def test_largest_hole_of_one_node_at_the_top():
-    from analysis.layouts import largest_hole
+    from sampling_study.node_placements import largest_hole
     assert largest_hole(np.array([[0.0, 0.0]]), within=90) == pytest.approx(90, abs=1)
     assert largest_hole(np.array([[0.0, 0.0], [90.0, 0.0], [90.0, 120.0], [90.0, 240.0]]), within=90) < 70
 
@@ -116,7 +116,7 @@ def test_largest_hole_of_one_node_at_the_top():
 # The advisor can answer for the mean or for nine in ten combinations of beam direction and turn of the antenna; the
 # second never asks for fewer nodes
 def test_advisor_for_nine_in_ten():
-    from analysis.advisor import advise
+    from sampling_study.advisor import advise
     for width in (34.94, 25.84, 20.52):
         mean, most = advise(width)["nodes"], advise(width, every_direction=True)["nodes"]
         assert most is None or most >= mean
@@ -128,8 +128,8 @@ def test_advisor_for_nine_in_ten():
 
 # The page answers for both, with the rule's range and the largest hole of the chosen slots
 def test_advisor_page_shows_both_answers():
-    from analysis.advisor import rule, rule_range
-    from analysis.advisor_page import result
+    from sampling_study.advisor import rule, rule_range
+    from sampling_study.advisor_page import result
     few, many = rule_range(17.04)
     assert few < rule(17.04)["width_pct"] < many
     page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
@@ -137,9 +137,9 @@ def test_advisor_page_shows_both_answers():
 
 
 # Nodes are placed only within the coverage angle, and a pattern is scored only there (never below the antenna's plane)
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run sampling_study/antenna_patterns_arrays.m first")
 def test_coverage_angle():
-    from analysis.simulate import setting
+    from sampling_study.simulate_measurements import setting
     s = setting(6, 100, 1, within=60)
     assert len(s["positions"]) == 100 and max(t for t, _ in s["positions"].values()) <= 60
     assert s["even"][s["scored"], 0].max() <= 60 and s["scored"].sum() < len(s["even"])
@@ -151,7 +151,7 @@ def test_coverage_angle():
 # The power in the scored part: a pattern that is 1 dB too high everywhere has 1 dB too much power, and the RMSE
 # without rescaling sees that, where the RMSE of the two shapes sees nothing
 def test_power_and_unscaled_rmse():
-    from analysis.simulate import extras
+    from sampling_study.simulate_measurements import extras
     truth = np.array([0.0, -3.0, -10.0, -20.0])
     s = {"truth_even": truth, "scored": np.ones(4, bool), "scored60": np.array([1, 1, 0, 0], bool)}
     rmse60, rmse_abs, power, power60 = extras(s, truth + 1.0)
@@ -162,7 +162,7 @@ def test_power_and_unscaled_rmse():
 # The lobes of a cut by a peak search: the first sidelobe of a uniform line is found at -13.26 dB, a small ripple on the
 # flank of the main lobe is not taken for a sidelobe, and a beam without a separate sidelobe gives none
 def test_lobes_by_peak_search():
-    from analysis.measures import lobes
+    from sampling_study.pattern_measures import lobes
     x = np.pi * 5 * np.sin(np.radians(ANGLE))
     cut = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
     found = lobes(ANGLE, cut)
@@ -178,7 +178,7 @@ def test_lobes_by_peak_search():
 
 # A reconstructed cut read against the true one: the same cut gives the same numbers, a cut with a wider beam gives a wider beamwidth
 def test_read_cut():
-    from analysis.read_cuts import read_cut
+    from sampling_study.beamwidth_and_sidelobes_per_case import read_cut
     x = np.pi * 5 * np.sin(np.radians(ANGLE))
     truth = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
     wide = 20 * np.log10(np.maximum(np.abs(np.sinc(0.8 * x / np.pi)), 1e-6))
@@ -192,7 +192,7 @@ def test_read_cut():
 # An error per array and number of nodes: the mean over all cases, the spread over the turns of the antenna (each turn
 # its own mean), and the share of cases in which the measure could not be read, which are kept apart and not hidden
 def test_bands_over_the_turns():
-    from analysis.error_bands import bands
+    from sampling_study.errors_vs_number_of_nodes import bands
     row = lambda turn, a, b: {"size": "6", "nodes": "100", "within": "90", "errors": "standard", "turn": str(turn), "width_along_pct": str(a), "width_across_pct": str(b)}
     rows = [row(0, 2, 2), row(0, 4, 4), row(4.5, 10, 10), row(4.5, "nan", 3)]
     b = bands(rows, "width_pct")[("6", 100, 90.0, "standard")]
@@ -200,10 +200,10 @@ def test_bands_over_the_turns():
     assert (b["low"], b["median"], b["high"]) == pytest.approx((3.7, 6.5, 9.3))  # the two cells (one beam, two turns) give 3 and 10
 
 
-# The rows of read_cuts.py as errors: the sidelobe level of the reconstruction against the true one per cut; a cut whose true
+# The rows of beamwidth_and_sidelobes_per_case.py as errors: the sidelobe level of the reconstruction against the true one per cut; a cut whose true
 # pattern shows no sidelobe is not judged, and a reconstruction that shows none where the truth has one counts as failed
 def test_cut_errors():
-    from analysis.error_bands import bands, cut_errors
+    from sampling_study.errors_vs_number_of_nodes import bands, cut_errors
     base = {"size": "6", "nodes": "100", "within": "90", "errors": "standard", "turn": "0", "true_width": "17", "width": "18", "null_db": "-20"}
     rows = cut_errors([{**base, "true_sidelobe_db": "-13", "sidelobe_db": "-15", "at_true_sidelobe_db": "-14"},
                        {**base, "true_sidelobe_db": "-13", "sidelobe_db": "nan", "at_true_sidelobe_db": "-19"},
@@ -222,7 +222,7 @@ def test_cut_errors():
 # The first sidelobe on either side of the beam, matched by its place: the reconstruction has it when one of its lobes
 # lies within half a beamwidth of the true one; a lobe somewhere else does not count, and the end of the cut is no lobe
 def test_first_sidelobes_matched_by_place():
-    from analysis.measures import first_sidelobes, lobes
+    from sampling_study.pattern_measures import first_sidelobes, lobes
     x = np.pi * 5 * np.sin(np.radians(ANGLE))
     sinc = lambda f: 20 * np.log10(np.maximum(np.abs(np.sinc(f * x / np.pi)), 1e-6))
     same = first_sidelobes(ANGLE, sinc(1), sinc(1))
@@ -236,7 +236,7 @@ def test_first_sidelobes_matched_by_place():
 # The number of nodes from which an error stays within its target, read between the tested numbers on a log scale,
 # and the node spacing that goes with it on a cap of the sphere
 def test_rule_crossing_and_spacing():
-    from analysis.spacing_rule import crossing, spacing_deg
+    from sampling_study.node_spacing_rule import crossing, spacing_deg
     assert crossing([100, 200, 400], [20.0, 10.0, 5.0], 10) == pytest.approx(200)
     assert crossing([100, 200, 400], [40.0, 20.0, 5.0], 10) == pytest.approx(200 * 2 ** 0.5)   # halfway between 200 and 400 on the log scales
     assert crossing([100, 200, 400], [5.0, 12.0, 5.0], 10) > 200                                # it has to stay within the target
@@ -244,10 +244,10 @@ def test_rule_crossing_and_spacing():
     assert spacing_deg(802, 90) == pytest.approx(np.degrees(np.sqrt(2 * np.pi / 802)))          # 5.07 degrees with every slot above the plane filled
 
 
-# The comparisons of comparisons.py: per group the mean errors, with a first sidelobe that is not resolved and a beamwidth
+# The comparisons of summary_of_comparisons.py: per group the mean errors, with a first sidelobe that is not resolved and a beamwidth
 # that cannot be read counted as shares and left out of the means
 def test_summary_of_a_comparison():
-    from analysis.comparisons import summary
+    from sampling_study.summary_of_comparisons import summary
     cases = [{"size": "4", "nodes": "100", "peak_db": "-0.2", "rmse_pct": "1.0"}, {"size": "4", "nodes": "100", "peak_db": "0.4", "rmse_pct": "3.0"}]
     cut = lambda width, a, b, true_b: {"size": "4", "nodes": "100", "true_width": "10", "width": width, "true_sidelobe_db": "-13", "sidelobe_db": "-12", "null_db": "-30",
                                       "true_first_a": "-13", "first_a": a, "true_first_b": true_b, "first_b": b}
