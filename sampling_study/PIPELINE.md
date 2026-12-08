@@ -16,7 +16,7 @@ simulate_measurements.py          (reads points.mat and true_patterns.mat, uses 
         v
 beamwidth_and_sidelobes_per_case.py ──> data/cuts*.csv
         v
-errors_vs_number_of_nodes.py ──> results/errors_vs_number_of_nodes.csv
+errors_vs_number_of_nodes.py ──> config/advisor_table.csv
         │                                   ├──> node_spacing_rule.py ──> results/node_spacing_rule.md
         │                                   └──> advisor.py ──> advisor_page.py
         v
@@ -37,17 +37,17 @@ make_plots.py ──> plots/
 | `simulate_measurements.py` | `points.mat`, `true_patterns.mat`, the backend | `data/cases_*.csv` and the kept cuts |
 | `compare_interpolation_methods.py` | the same | the same for other interpolation methods on the same readings |
 | `beamwidth_and_sidelobes_per_case.py` | a folder of kept cuts | a `cuts*.csv`: beamwidth, first sidelobes, first null per case |
-| `errors_vs_number_of_nodes.py` | the case files and `cuts.csv` | `results/errors_vs_number_of_nodes.csv` |
-| `node_spacing_rule.py` | `errors_vs_number_of_nodes.csv` | `results/node_spacing_rule.md` |
+| `errors_vs_number_of_nodes.py` | the case files and `cuts.csv` | `config/advisor_table.csv`: the errors per antenna and number of nodes, which the advisor reads |
+| `node_spacing_rule.py` | `config/advisor_table.csv` | `results/node_spacing_rule.md` |
 | `summary_of_comparisons.py` | the case and cut files of every comparison | `results/summary_of_comparisons.csv` |
 | `make_plots.py` | the two tables | `plots/*.png`, and `plots/pdf/*.pdf` for the report |
-| `advisor.py`, `advisor_page.py` | `errors_vs_number_of_nodes.csv`, the slot table | the advisor and its page |
+| `advisor.py`, `advisor_page.py` | `config/advisor_table.csv`, the slot table | the advisor and its page |
 | `check_interpolation_against_matlab.py`, `check_interpolation_against_matlab.m` | a few cases | `results/interpolation_against_matlab.md`: our interpolation against MATLAB's |
 | `pattern_measures.py` | | RMSE, beamwidth and sidelobes of a pattern; used by `simulate_measurements.py` and `beamwidth_and_sidelobes_per_case.py` |
 | `node_placements.py` | | Fibonacci, spiral and igloo placements, and the largest hole of a set of nodes |
 | `uv_plane_figure.m` | | a figure of a beam on the uv plane |
 
-`data/` holds the raw results (several GB) and is not in git.
+`data/` (the raw results, several GB), `results/` and `plots/` are written when the study is run and are not kept in git. The one table that is kept is `config/advisor_table.csv`, because the advisor needs it.
 
 ## To run everything again
 
