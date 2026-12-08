@@ -1,4 +1,4 @@
-# Analysis: how many nodes does an antenna need?
+# Sampling study: how many nodes does an antenna need?
 
 How accurately the dome reconstructs a radiation pattern, as a function of the number of nodes, on the final layout
 of the panels. Everything here comes from the files in this folder and from the tested code in `backend/`.
@@ -8,7 +8,7 @@ How the files work together, and the commands to run everything again, are in [P
 What comes from MATLAB and what from Python: everything about what an antenna is like comes from MATLAB (the true
 patterns, the reference antenna, the response at the dome's radius), and the measures read from a pattern are checked
 against MATLAB's `beamwidth()` and `sidelobelevel()`. What the dome's own software does with the readings is Python,
-and is the same code the backend runs. The raw results (`analysis/data`, several GB) are not in git.
+and is the same code the backend runs. The raw results (`sampling_study/data`, several GB) are not in git.
 
 ## The final layout (runs of 7 and 8 Dec 2026)
 
@@ -26,7 +26,7 @@ What changed in the run, each with its reason:
 - **9 beam directions**: the seven of before and (5°, 0°), (10°, 0°), because a beam exactly at the top does not move
   over the slots when the antenna is turned.
 - **12 numbers of nodes**, 36 to 802, about a factor 1.3 apart, so that a curve against the number of nodes can be drawn.
-- **16 antennas**: the square arrays 3x3 to 12x12 and the six others of true_patterns_other.m. 8 draws per case: 221 184 cases.
+- **16 antennas**: the square arrays 3x3 to 12x12 and the six others of antenna_patterns_horn_patch_taper.m. 8 draws per case: 221 184 cases.
 - **The cuts of every case are kept** (`data/cuts`, 1.3 GB, not in git), so a measure can be changed without a new run.
 - **First sidelobe instead of highest sidelobe.** The sidelobes are found by a peak search (1 dB prominence, equal to
   MATLAB's `sidelobelevel` on the true patterns). The first sidelobe on either side of the true beam is compared with
@@ -39,7 +39,7 @@ What changed in the run, each with its reason:
 
 ### Result
 
-Mean error with the assumed node errors, nodes within 90° (`figures/table_bands.csv`; in brackets the 10 % to 90 % points):
+Mean error with the assumed node errors, nodes within 90° (`results/errors_vs_number_of_nodes.csv`; in brackets the 10 % to 90 % points):
 
 | Antenna | Nodes | Beamwidth error | First sidelobe error | First sidelobes not resolved |
 |---|---|---|---|---|
@@ -61,7 +61,7 @@ Mean error with the assumed node errors, nodes within 90° (`figures/table_bands
   is in effect off for the arrays (the misfit in dB is taken over all nodes and the low levels dominate it), so the
   noise of neighbouring nodes is not averaged.
 
-### The rule (`figures/table_rule_final.md`, `figures/thesis/rule.pdf`)
+### The rule (`results/node_spacing_rule.md`, `plots/pdf/rule.pdf`)
 
 Against node spacing / beamwidth the curves of all ten arrays fall together. Spacing sqrt(2 pi / N) over beamwidth at
 which the target is met:
@@ -90,7 +90,7 @@ At 400 nodes the narrow beams at and near the top are worse than the steered one
 in beamwidth). With all 802 slots the beamwidth error is 4.6 to 5.3 % in every direction, so this comes from which
 slots are filled at 400, not from the steering.
 
-### The slots of the panels against free placements (`figures/table_comparisons.csv`, kind placements)
+### The slots of the panels against free placements (`results/summary_of_comparisons.csv`, kind placements)
 
 As many nodes placed freely within 90° (Fibonacci, spiral, igloo), arrays 6x6, 8x8, 10x10, every second turn:
 
@@ -132,10 +132,10 @@ new selection), within the spread over the turns. Sidelobe figures at 36 nodes m
 
 - All three node errors doubled (4, 1 and 0.6 dB), 802 nodes: beamwidth error 10.9 % (4x4), 10.0 % (6x6), 8.9 % (8x8);
   peak 0.74, 0.56, 0.48 dB. At the target whatever the number of nodes.
-- At 78.5 cm (`figures/table_near_field.md`): the far field starts beyond the nodes from the 9x9 (87 cm) up; the
+- At 78.5 cm (`results/near_vs_far_field.md`): the far field starts beyond the nodes from the 9x9 (87 cm) up; the
   beamwidth changes by at most 0.4 %, the sidelobe level by 0.27 dB, the first null of the 12x12 fills to -22 dB.
 
-### Three interpolation methods on the same readings (`compare_methods.py`, kind methods)
+### Three interpolation methods on the same readings (`compare_interpolation_methods.py`, kind methods)
 
 RBF, the previous dome's cubic interpolation on triangles, and a fit of spherical harmonics twice: degree 12 at most
 with a ring of low readings at 90° (the best setting of the earlier study), and with as many shapes as nodes,
