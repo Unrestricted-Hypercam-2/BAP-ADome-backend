@@ -1,12 +1,12 @@
 % True patterns of six more antennas, to check that the number of nodes depends on the beamwidth and not on
-% the kind of antenna. Same directions as true_patterns.m, added to analysis/data/true_patterns.mat under the antenna's name.
+% the kind of antenna. Same directions as antenna_patterns_arrays.m, added to sampling_study/data/true_patterns.mat under the antenna's name.
 %   rect4x8    4 x 8 elements, fed evenly: a beam that is narrow in one plane and wide in the other
 %   taylor8x8  8 x 8 elements with a Taylor taper for -25 dB sidelobes: how real arrays are usually fed
 %   taylor8x8_20, taylor8x8_30  the same with tapers for -20 and -30 dB: how the sidelobe level changes the answer
 %   horn       MATLAB's horn designed for the frequency (Antenna Toolbox, full-wave solution)
 %   patch      MATLAB's microstrip patch designed for the frequency: a wide beam
 % The arrays are steered electronically; the horn and the patch are tilted as a whole towards the beam direction.
-%   matlab -batch "run('analysis/true_patterns_other.m')"
+%   matlab -batch "run('sampling_study/antenna_patterns_horn_patch_taper.m')"
 here = fileparts(mfilename('fullpath'));
 pts = load(fullfile(here, 'data', 'points.mat'));
 fc = 28e9; lambda = physconst('LightSpeed') / fc;
