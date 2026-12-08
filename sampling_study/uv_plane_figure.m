@@ -1,7 +1,7 @@
 % The same beam drawn against the angles and in the uv plane (u = sin(theta) cos(phi), v = sin(theta) sin(phi): the
 % direction's shadow on the plane of the array), for the 8 x 8 array pointing at the top and steered 45 degrees.
 % Prints the half-power width of the beam along the steering plane in degrees and in u, and writes
-% sampling_study/results/uv.png. The pattern is computed as in antenna_patterns_arrays.m.
+% plots/uv_plane.png. The pattern is computed as in antenna_patterns_arrays.m.
 %   matlab -batch "run('sampling_study/uv_plane_figure.m')"
 here = fileparts(mfilename('fullpath'));
 fc = 28e9; lambda = physconst('LightSpeed') / fc;
@@ -36,4 +36,4 @@ for k = 1:2
     title(sprintf('In the uv plane, beam %d° from the top\nhalf-power width %.3f in u', steers(k), width_u), 'FontWeight', 'normal');
 end
 cb = colorbar('Position', [0.93 0.3 0.015 0.4]); cb.Label.String = 'Power (dB below the peak)';
-exportgraphics(fig, fullfile(here, 'figures', 'uv.png'), 'Resolution', 200);
+exportgraphics(fig, fullfile(here, '..', 'plots', 'uv_plane.png'), 'Resolution', 200);
