@@ -68,7 +68,7 @@ def test_layouts_are_even(name):
     assert 0.5 * share < d.min(axis=1).min() and d.min(axis=1).max() < 1.3 * share
 
 
-# The advisor against the table it reads (sampling_study/results/errors_vs_number_of_nodes.csv, final layout, nodes within 90 degrees): a
+# The advisor against the table it reads (config/advisor_table.csv, final layout, nodes within 90 degrees): a
 # test antenna gets its own row, a beam between two gets a number between theirs, a narrow beam gets "all slots are
 # too few", a wide one the widest row. The expected numbers are read by hand from that table
 def test_advisor():
