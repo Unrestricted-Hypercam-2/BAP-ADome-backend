@@ -20,6 +20,11 @@ software. This repository is the software of subgroup 3. It does three things:
 The sensor nodes had not been built when this was written, so everything is tested with simulated nodes and simulated
 radiation patterns.
 
+## Dependencies
+
+This software requires a device capable of providing a network as well as an MQTT broker to function correctly.
+Instructions on how to configure the [Ecplise Mosquitto](https://mosquitto.org/) MQTT broker to function correctly with the software are included in the project documentation.
+
 ## Install
 
 ```bash
