@@ -295,10 +295,126 @@ def advisor_dome(n=200, turn=-0.9, tilt=0.45):
     finish(fig, ax, "advisor_dome", ncol=2, bottom=0.14)
 
 
+# The figures below show the test antennas, the beam directions and cuts, a reconstructed cut against the true one,
+# the slots near the top and the pattern at the dome's radius. They read the files of true_patterns.m, directions.py,
+# near_field.m and the kept cuts of simulate.py
+def patterns(cache={}):
+    return cache.setdefault("p", loadmat("analysis/data/true_patterns.mat"))
+
+
+def points(cache={}):
+    return cache.setdefault("p", loadmat("analysis/data/points.mat"))
+
+
+flat = lambda th, ph: (th * np.cos(np.radians(ph)), th * np.sin(np.radians(ph)))  # the dome seen from above: theta as radius
+
+def save(fig, name):
+    fig.savefig(OUT / f"{name}.pdf", dpi=300); plt.close(fig)
+def mark(axes):
+    for i, ax in enumerate(np.ravel(axes)): ax.set_title(f"({chr(97 + i)})", loc="left")
+def disc(ax, rings=(30, 60, 90)):
+    for r in rings: ax.add_patch(plt.Circle((0, 0), r, fill=False, color="0.5", lw=0.4, ls=":"))
+    ax.set_xlim(-93, 93); ax.set_ylim(-93, 93); ax.set_aspect("equal"); ax.axis("off")
+def top_view(ax, size, d=0, floor=-30):
+    z = patterns()[f"even_{size}"][:, d]; z = z - z.max(); x, y = flat(points()["even"][:, 0], points()["even"][:, 1])
+    im = ax.tricontourf(x, y, np.maximum(z, floor), levels=np.arange(floor, 1, 3), cmap="viridis")
+    for c in ax.collections: c.set_rasterized(True)
+    disc(ax); return im
+
+# 1. The test antennas: their true patterns seen from above, beam at the top (section 4.5)
+def antennas():
+    which = ["3", "6", "12", "rect4x8", "taylor8x8_30", "horn", "patch"]
+    fig, axes = plt.subplots(2, 4, figsize=(FULL, 3.6), layout="constrained")
+    for ax, s in zip(axes.ravel(), which): im = top_view(ax, s)
+    im = top_view(axes.ravel()[7], "8", d=5)  # one steered beam: 45 degrees along the diagonal
+    mark(axes); fig.colorbar(im, ax=axes, label="Power (dB below the peak)", shrink=0.5, location="bottom", pad=0.03, aspect=40)
+    save(fig, "antennas")
+
+# 2. The same antennas on a cut through the beam: beamwidths and sidelobe levels at a glance (section 4.5)
+def antenna_cuts():
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.7), sharey=True)
+    cut = lambda s, c=0: np.maximum(patterns()[f"cuts_{s}"][0, c] - np.nanmax(patterns()[f"cuts_{s}"][0, c]), -60)
+    for s, col, ls in (("3", BLUE, "-"), ("6", ORANGE, "-"), ("12", RED, "-"), ("horn", GREEN, "--"), ("patch", "k", ":")):
+        axes[0].plot(np.arange(-90, 90.25, 0.25), cut(s), color=col, ls=ls, label={"horn": "horn", "patch": "patch"}.get(s, f"{s}x{s} array"))
+    for s, col, ls in (("8", "k", "-"), ("taylor8x8_20", SKY, "-"), ("taylor8x8", PINK, "-"), ("taylor8x8_30", GREEN, "-")):
+        axes[1].plot(np.arange(-90, 90.25, 0.25), cut(s), color=col, ls=ls, label={"8": "8x8 array, fed evenly", "taylor8x8_20": "8x8, tapered to -20 dB", "taylor8x8": "8x8, tapered to -25 dB", "taylor8x8_30": "8x8, tapered to -30 dB"}[s])
+    for ax in axes:
+        ax.set_xlim(-90, 90); ax.set_ylim(-45, 2); ax.set_xticks(range(-90, 91, 30)); ax.set_xlabel("Angle from the beam direction (degrees)")
+    axes[0].set_ylabel("Power (dB below the peak)"); mark(axes)
+    h = [l for ax in axes for l in ax.get_lines()]; fig.legend(h, [l.get_label() for l in h], loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0)); fig.subplots_adjust(bottom=0.36, wspace=0.08)
+    save(fig, "antenna_cuts")
+
+# 3. True against reconstructed cut: what an error of the beamwidth or of a sidelobe looks like (section 5.2 or 4.3)
+def cut_reconstructed(size="8", d=1, c=1, counts=(200, 400, 802)):
+    fig, axes = plt.subplots(1, 3, figsize=(FULL, 2.6), sharey=True)
+    t = patterns()[f"cuts_{size}"][d, c]; t = t - np.nanmax(patterns()[f"cuts_{size}"][d])
+    for ax, n in zip(axes, counts):
+        z = np.load(Path("analysis/data/cuts") / f"slots_{size}_{n}_90_standard_0.npz"); rows = z["rows"]
+        pick = np.flatnonzero((rows[:, 0] == points()["directions"][d, 0]) & (rows[:, 1] == points()["directions"][d, 1]) & (rows[:, 3] == 0))  # one draw per turn of the antenna
+        for k, i in enumerate(pick): ax.plot(np.arange(-90, 90.25, 0.25), np.maximum(z["cuts"][i, c], -45), color=SKY, lw=0.7, label="reconstructions, one per turn of the antenna" if k == 0 else None)
+        ax.plot(np.arange(-90, 90.25, 0.25), np.maximum(t, -45), "k", lw=1.3, label="true pattern")
+        ax.axhline(-3, color=RED, ls="--", lw=0.8, label="3 dB below the peak")
+        ax.set_xlim(-60, 60); ax.set_ylim(-35, 2); ax.set_xticks(range(-60, 61, 30))
+    axes[1].set_xlabel("Angle from the beam direction (degrees)"); axes[0].set_ylabel("Power (dB below the true peak)"); mark(axes)
+    h, l = axes[0].get_legend_handles_labels(); fig.legend(h[::-1], l[::-1], loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, 0)); fig.subplots_adjust(bottom=0.27, wspace=0.08)
+    save(fig, "cut_reconstructed")
+
+# 4. The beam directions of the study and the two cuts through one beam (section 4.5 / 4.3)
+def directions(size="8", d=5):
+    fig, axes = plt.subplots(1, 2, figsize=(0.8 * FULL, 2.9), layout="constrained")
+    ax = axes[0]; disc(ax)
+    side = points()["directions"][points()["directions"][:, 1] == 0]; diag = points()["directions"][points()["directions"][:, 1] == 45]
+    ax.plot(*flat(side[:, 0], side[:, 1]), "o", color=BLUE, ms=5, label="beam direction along the side of the array")
+    ax.plot(*flat(diag[:, 0], diag[:, 1]), "D", color=RED, ms=4.5, label="beam direction along its diagonal")
+    for t in points()["turns"].ravel()[[4, 8, 12, 15]]:  # the same beam for some turns of the antenna
+        ax.plot(*flat(np.array([45.0]), np.array([t])), "o", mfc="none", color=BLUE, ms=5, mew=0.7)
+    ax.plot([], [], "o", mfc="none", color=BLUE, ms=5, mew=0.7, label="one beam for other turns of the antenna")
+    ax = axes[1]; im = top_view(ax, size, d)
+    for c, ls, lab in ((0, "-", "cut along the steering plane"), (1, "--", "cut across it")):
+        tp = points()["cuts"][d, c]; ok = ~np.isnan(tp[:, 0]); ax.plot(*flat(tp[ok, 0], tp[ok, 1]), color="w", ls=ls, lw=1.1)
+        axes[0].plot([], [], color="k", ls=ls, lw=1.1, label=lab)
+    mark(axes); fig.colorbar(im, ax=axes[1], label="Power (dB below the peak)", shrink=0.8, location="bottom", pad=0.04)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside lower center", ncol=2, frameon=False)
+    save(fig, "directions")
+
+# 5. The slots near the top: the seams between panels and the ring without slots, with the first sidelobe of a 10x10 beam (section 5.8)
+def geometry():
+    rows = list(csv.DictReader(open("config/slots_dome_1107.csv"))); th = np.array([float(r["theta_deg"]) for r in rows]); ph = np.array([float(r["phi_deg"]) for r in rows]); keep = th <= 90
+    xyz = np.column_stack([np.sin(np.radians(th)) * np.cos(np.radians(ph)), np.sin(np.radians(th)) * np.sin(np.radians(ph)), np.cos(np.radians(th))])
+    d = np.degrees(np.arccos(np.clip(xyz @ xyz.T, -1, 1))); np.fill_diagonal(d, 999); edge = (d < 1.15 * 4.84).sum(1) < 6
+    fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.9), gridspec_kw={"width_ratios": [1, 1.25]})
+    ax = axes[0]; disc(ax, rings=(90,))
+    ax.add_patch(plt.Circle((0, 0), 20.4, color=ORANGE, alpha=0.35, lw=0)); ax.add_patch(plt.Circle((0, 0), 14.7, color="w", lw=0))
+    ax.plot(*flat(th[keep & ~edge], ph[keep & ~edge]), ".", color=GREY, ms=2.2, label="slot inside a panel")
+    ax.plot(*flat(th[keep & edge], ph[keep & edge]), ".", color=BLUE, ms=2.2, label="slot at the edge of a panel")
+    ax.add_patch(plt.Circle((0, 0), 16.8, fill=False, color=RED, lw=0.9, ls="--"))
+    ax = axes[1]; step = 2.5; bins = np.arange(0, 90 + step, step); count = np.histogram(th[keep], bins)[0]
+    even = keep.sum() * (np.cos(np.radians(bins[:-1])) - np.cos(np.radians(bins[1:]))) / (1 - np.cos(np.radians(88.0)))
+    ax.bar(bins[:-1], count, width=step, align="edge", color=BLUE, alpha=0.8, lw=0, label="slots per 2.5 degrees of angle from the top")
+    ax.step(bins, np.append(even, even[-1]), where="post", color="k", lw=1.0, label="the same number spread evenly")
+    ax.axvspan(14.7, 20.4, color=ORANGE, alpha=0.35, lw=0, label="ring without slots")
+    ax.axvline(16.8, color=RED, ls="--", lw=0.9, label="first sidelobe of a 10x10 beam at the top")
+    ax.set_xlabel("Angle from the top (degrees)"); ax.set_ylabel("Number of slots"); ax.set_xlim(0, 90); ax.set_xticks(range(0, 91, 15))
+    mark(axes); h = [*axes[0].get_legend_handles_labels()[0], *axes[1].get_legend_handles_labels()[0]]
+    fig.legend(h, [x.get_label() for x in h], loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0), markerscale=3); fig.subplots_adjust(bottom=0.36, wspace=0.25)
+    save(fig, "geometry")
+
+# 6. Far field against the pattern at the radius of the dome, around the first nulls (section 5.10)
+def near_field():
+    near = loadmat("analysis/data/near_field.mat"); fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.5), sharey=True)
+    for ax, s in zip(axes, ("8", "12")):
+        f, n = patterns()[f"cuts_{s}"][0, 0], near[f"cuts_{s}"][0, 0]
+        ax.plot(np.arange(-90, 90.25, 0.25), np.maximum(f - f.max(), -60), "k", label="far field"); ax.plot(np.arange(-90, 90.25, 0.25), np.maximum(n - f.max(), -60), color=RED, ls="--", label="at the radius of the dome (78.5 cm)")
+        ax.set_xlim(-40, 40); ax.set_ylim(-50, 2); ax.set_xlabel("Angle from the beam direction (degrees)")
+    axes[0].set_ylabel("Power (dB below the far-field peak)"); mark(axes)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=2, frameon=False, bbox_to_anchor=(0.5, 0)); fig.subplots_adjust(bottom=0.27, wspace=0.08)
+    save(fig, "near_field")
+
+
 if __name__ == "__main__":
     import sys
     OUT.mkdir(parents=True, exist_ok=True)
-    figures = (slots, placements, cut, pattern, nodes, errors, rule, steering, coverage, schemes, advisor_dome)
+    figures = (slots, placements, cut, pattern, nodes, errors, rule, steering, coverage, schemes, advisor_dome, antennas, antenna_cuts, cut_reconstructed, directions, geometry, near_field)
     for figure in figures:
         if not sys.argv[1:] or figure.__name__ in sys.argv[1:]:  # all of them, or the ones named
             print("drawn:", figure.__name__, figure() or "")
