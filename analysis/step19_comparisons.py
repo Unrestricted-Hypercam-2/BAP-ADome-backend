@@ -60,12 +60,13 @@ if __name__ == "__main__":
     add("placements", "slots", [r for r in main_cases if pick(("6", "8", "10"), ("100", "200", "400", "802"))(r)], [r for r in main_cuts if pick(("6", "8", "10"), ("100", "200", "400", "802"))(r)])
     for name in ("fibonacci", "spiral", "igloo"):
         add("placements", name, read(f"cases_final_{name}.csv"), read(f"cuts_{name}.csv"))
-    add("domes", "new", [r for r in main_cases if pick(("3", "4", "5", "6"), ("36", "200"))(r)], [r for r in main_cuts if pick(("3", "4", "5", "6"), ("36", "200"))(r)])
+    near = lambda r: float(r["theta0"]) <= 30  # the beams within the reach of the previous dome's nodes (64 degrees), and those run for both coverage angles
+    add("domes", "new", [r for r in main_cases if near(r) and pick(("3", "4", "5", "6"), ("36", "200"))(r)], [r for r in main_cuts if near(r) and pick(("3", "4", "5", "6"), ("36", "200"))(r)])
     for name in ("old", "newtop"):
-        add("domes", name, read(f"cases_final_{name}.csv"), read(f"cuts_{name}.csv"))
-    add("steering", "", [r for r in main_cases if r["nodes"] == "400"], [r for r in main_cuts if r["nodes"] == "400"], by=("size", "nodes", "theta0", "phi0"))
-    near = lambda r: float(r["theta0"]) <= 30  # the beams that were run for both coverage angles
-    add("coverage", "90", [r for r in main_cases if near(r)], [])
+        add("domes", name, read(f"cases_final_{name}.csv", near), read(f"cuts_{name}.csv", near))
+    few = lambda r: r["nodes"] in ("400", "802")
+    add("steering", "", [r for r in main_cases if few(r)], [r for r in main_cuts if few(r)], by=("size", "nodes", "theta0", "phi0"))
+    add("coverage", "90", [r for r in main_cases if near(r) and even(r)], [])
     add("coverage", "60", read("cases_w60.csv", near), [])
     add("coverage", "all", read("cases_all.csv", near), [])
     add("antennas", "", main_cases, main_cuts)
