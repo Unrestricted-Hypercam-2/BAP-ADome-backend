@@ -1,4 +1,4 @@
-| Antenna | Far field starts at | Dome radius | RMSE between the two patterns | Beamwidth differs by | Sidelobe level differs by | Level in the first nulls at 78 cm, beam at the top |
+| Antenna | Far field starts at | Dome radius | RMSE between the two patterns | Beamwidth differs by | Sidelobe level differs by | Level in the first nulls at 78.5 cm, beam at the top |
 |---|---|---|---|---|---|---|
 | 3x3 | 10 cm | far enough | 0.00 % | 0.0 % | 0.00 dB | -46 dB |
 | 4x4 | 17 cm | far enough | 0.00 % | 0.0 % | 0.00 dB | -41 dB |
