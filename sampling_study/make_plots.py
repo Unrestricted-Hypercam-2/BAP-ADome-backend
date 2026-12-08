@@ -385,9 +385,40 @@ def antennas():
     save(fig, "test_antenna_patterns")
 
 
+# The beamwidth error of every single combination of beam direction and orientation (each the mean of its 8 draws),
+# against the number of nodes, with the mean and the 90th percentile over the 144 combinations
+def single_measurements(sizes=("4", "8")):
+    from collections import defaultdict
+    from sampling_study.errors_vs_number_of_nodes import cut_errors
+    rows = [r for r in csv.DictReader(open("sampling_study/data/cuts.csv")) if r["size"] in sizes and float(r["within"]) == COVERAGE and r["errors"] == "standard"]
+    cells = defaultdict(list)
+    for r in cut_errors(rows):
+        if r["cut_width_pct"] is not None:
+            cells[(r["size"], int(r["nodes"]), r["theta0"], r["phi0"], r["turn"])].append(r["cut_width_pct"])
+    rng = np.random.default_rng(0)  # a small horizontal shift, so that equal values do not hide each other
+    fig, axes = plt.subplots(1, len(sizes), figsize=(FULL, 2.7), sharey=True)
+    for i, (ax, size) in enumerate(zip(axes, sizes)):
+        counts = sorted({k[1] for k in cells if k[0] == size})
+        mean, p90 = [], []
+        for n in counts:
+            v = np.array([np.nanmean(x) for k, x in cells.items() if k[0] == size and k[1] == n and not np.isnan(x).all()])  # a cut whose beamwidth cannot be read is left out
+            ax.plot(n * np.exp(rng.uniform(-0.07, 0.07, len(v))), v, "o", color=GREY, ms=1.6, alpha=0.5, mew=0, label="one beam direction and orientation" if n == counts[0] else None)
+            mean.append(v.mean()); p90.append(np.percentile(v, 90))
+        ax.plot(counts, mean, "-o", color=ARRAY[size], label="mean")
+        ax.plot(counts, p90, "--o", color=ARRAY[size], mfc="w", lw=1.0, label="90th percentile")
+        ax.axhline(10, color="k", ls=":", lw=0.8, zorder=0)
+        ax.set_xscale("log"); log_axis(ax.xaxis, (36, 100, 200, 400, 802)); ax.set_xlim(32, 900)
+        ax.set_yscale("log"); log_axis(ax.yaxis, (2, 5, 10, 20, 50, 100)); ax.set_ylim(1.5, 150)
+        ax.set_xlabel("Number of nodes"); label(ax, i, f"{size} × {size} array")
+    axes[0].set_ylabel("Beamwidth error (%)")
+    axes[0].legend(frameon=False, loc="upper right", fontsize=7.5, markerscale=1.5, borderaxespad=0)
+    name_target(axes[-1], 10, "target\n10 %")
+    save(fig, "single_measurements")
+
+
 if __name__ == "__main__":
     (OUT / "pdf").mkdir(parents=True, exist_ok=True)
-    figures = (slots, cut, antenna_cuts, directions, pattern, cut_reconstructed, nodes, rule, errors, layout, schemes, placements, coverage, antennas)
+    figures = (slots, cut, antenna_cuts, directions, pattern, cut_reconstructed, nodes, single_measurements, rule, errors, layout, schemes, placements, coverage, antennas)
     for figure in figures:
         if not sys.argv[1:] or figure.__name__ in sys.argv[1:]:
             print("drawn:", figure.__name__, figure() or "")
