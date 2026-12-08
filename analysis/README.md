@@ -3,25 +3,7 @@
 How accurately the dome reconstructs a radiation pattern, as a function of the number of nodes, on the final layout
 of the panels. Everything here comes from the files in this folder and from the tested code in `backend/`.
 
-| Step | File | What it does |
-|---|---|---|
-| 2 | `step2_points.py` | the directions in which the true patterns are needed: slots, free placements, even directions, cuts |
-| 3 | `step3_true_patterns.m` | the true patterns of the square arrays, by MATLAB's Phased Array System Toolbox |
-| 3b | `step3b_other_antennas.m` | six more antennas, and the reference antenna for the nodes' offsets |
-| 3c, 8 | `step3c_near_field.m`, `step8_near_field.py` | what the nodes read at the dome's radius against the far-field pattern |
-| 4 | `step4_run.py` | the run: one row per simulated measurement, the reconstructed cuts kept |
-| 9 | `step9_interpolation_check.py`, `step9_matlab_interpolation.m` | our interpolation against MATLAB's own |
-| 13 | `step13_methods.py` | interpolation methods on the same readings |
-| 16 | `step16_cuts.py` | beamwidth, first sidelobes and first null read from the kept cuts of every case |
-| 17 | `step17_bands.py` | every error against the number of nodes: mean, and the spread over beam directions and turns |
-| 18 | `step18_rule.py` | the rule: node spacing over beamwidth per measure |
-| 19 | `step19_comparisons.py` | methods, placements, previous dome, beam directions, coverage and other antennas in one table |
-| | `measures.py` | RMSE, beamwidth and sidelobes of a pattern (tested in `tests/test_analysis.py`) |
-| | `layouts.py` | three ways of placing nodes freely (Fibonacci, spiral, igloo), and the largest hole of a set of nodes |
-| | `thesis_figures.py` | the figures of the thesis, from the tables of steps 17 and 19 |
-| | `fig_uv.m` | a figure drawn by MATLAB: the pattern on the uv plane |
-| | `advisor.py`, `advisor_page.py` | the advisor: reads the table of step 17, one page (`python -m analysis.advisor_page`) |
-| | `literature_targets.md` | what others use as "accurate" |
+How the files work together, and the commands to run everything again, are in [PIPELINE.md](PIPELINE.md).
 
 What comes from MATLAB and what from Python: everything about what an antenna is like comes from MATLAB (the true
 patterns, the reference antenna, the response at the dome's radius), and the measures read from a pattern are checked
@@ -44,7 +26,7 @@ What changed in the run, each with its reason:
 - **9 beam directions**: the seven of before and (5°, 0°), (10°, 0°), because a beam exactly at the top does not move
   over the slots when the antenna is turned.
 - **12 numbers of nodes**, 36 to 802, about a factor 1.3 apart, so that a curve against the number of nodes can be drawn.
-- **16 antennas**: the square arrays 3x3 to 12x12 and the six others of step 3b. 8 draws per case: 221 184 cases.
+- **16 antennas**: the square arrays 3x3 to 12x12 and the six others of true_patterns_other.m. 8 draws per case: 221 184 cases.
 - **The cuts of every case are kept** (`data/cuts`, 1.3 GB, not in git), so a measure can be changed without a new run.
 - **First sidelobe instead of highest sidelobe.** The sidelobes are found by a peak search (1 dB prominence, equal to
   MATLAB's `sidelobelevel` on the true patterns). The first sidelobe on either side of the true beam is compared with
@@ -54,19 +36,6 @@ What changed in the run, each with its reason:
 - **Mean and spread.** Per antenna and number of nodes: the mean over all cases, and the 10 % and 90 % points over
   the 144 cells (one beam direction in one turn, each its mean over the draws).
 - **Radiated power** within the coverage (signed, dB) and an RMSE without dividing each pattern by its own peak.
-
-To run it again (about 4.5 hours on 8 cores; `data/run_chain.sh`, `run_chain2.sh` and `run_chain3.sh` are the exact calls):
-
-```
-python -m analysis.step2_points
-matlab -batch "run('analysis/step3_true_patterns.m')"; matlab -batch "run('analysis/step3b_other_antennas.m')"
-python -m analysis.step4_run --cuts analysis/data/cuts --turns even --out analysis/data/cases_w90_even.csv --sizes 3 4 5 6 7 8 9 10 11 12 rect4x8 taylor8x8 taylor8x8_20 taylor8x8_30 horn patch
-python -m analysis.step4_run ... --turns odd --out analysis/data/cases_w90_odd.csv
-python -m analysis.step4_run ... --errors none / --errors noise channel floor35 / --within 60 / --within 180   # see run_chain.sh
-python -m analysis.step16_cuts && python -m analysis.step17_bands && python -m analysis.step18_rule
-python -m analysis.step13_methods                      # the three methods
-python -m analysis.step19_comparisons && python -m analysis.thesis_figures
-```
 
 ### Result
 
@@ -166,7 +135,7 @@ new selection), within the spread over the turns. Sidelobe figures at 36 nodes m
 - At 78.5 cm (`figures/table_near_field.md`): the far field starts beyond the nodes from the 9x9 (87 cm) up; the
   beamwidth changes by at most 0.4 %, the sidelobe level by 0.27 dB, the first null of the 12x12 fills to -22 dB.
 
-### Three interpolation methods on the same readings (`step13_methods.py`, kind methods)
+### Three interpolation methods on the same readings (`compare_methods.py`, kind methods)
 
 RBF, the previous dome's cubic interpolation on triangles, and a fit of spherical harmonics twice: degree 12 at most
 with a ring of low readings at 90° (the best setting of the earlier study), and with as many shapes as nodes,
