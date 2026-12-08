@@ -187,3 +187,14 @@ def test_read_cut():
     assert w == tw and s == ts == pytest.approx(-13.26, abs=0.02) and at == pytest.approx(ts, abs=0.01)
     tw, w, ts, s, at, null = read_cut(wide, truth)
     assert w == pytest.approx(tw / 0.8, rel=0.02) and s == pytest.approx(-13.26, abs=0.05) and at < -13.26  # the true sidelobe's place is on the wide lobe's flank or in its null
+
+
+# An error per array and number of nodes: the mean over all cases, the spread over the turns of the antenna (each turn
+# its own mean), and the share of cases in which the measure could not be read, which are kept apart and not hidden
+def test_bands_over_the_turns():
+    from analysis.step17_bands import bands
+    row = lambda turn, a, b: {"size": "6", "nodes": "100", "within": "90", "errors": "standard", "turn": str(turn), "width_along_pct": str(a), "width_across_pct": str(b)}
+    rows = [row(0, 2, 2), row(0, 4, 4), row(4.5, 10, 10), row(4.5, "nan", 3)]
+    b = bands(rows, "width_pct")[("6", 100, 90.0, "standard")]
+    assert b["mean"] == pytest.approx(16 / 3) and b["failed"] == pytest.approx(0.25)
+    assert (b["low"], b["median"], b["high"]) == pytest.approx((3.7, 6.5, 9.3))  # the two turns give 3 and 10
