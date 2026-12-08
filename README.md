@@ -26,6 +26,8 @@ backend/         the processing library: everything the scripts call
   metrics.py       the error measures: RMS in dB and linear, peak direction, beamwidth, sidelobes
   evaluate.py      every error metric of one method on one case
   plot.py, geom.py polar/3D dome plots and cut; sphere geometry
+sampling_study/  the study behind the thesis: how many nodes an antenna needs (start at its PIPELINE.md)
+plots/           the plots of that study
 scripts/         everything you run: hub.py (the command line), advise.py, the MQTT scripts, the experiments
 config/          which pogo id sits at which angle, and the active sets
 data/            real data that was not generated (two old-dome frames)
