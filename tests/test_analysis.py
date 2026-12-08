@@ -68,24 +68,27 @@ def test_layouts_are_even(name):
     assert 0.5 * share < d.min(axis=1).min() and d.min(axis=1).max() < 1.3 * share
 
 
-# The advisor against the table it reads: a test antenna gets its own row, a beam between two gets a number between
-# theirs, a narrow beam gets "all slots are too few" with the denser dome's estimate, a wide one the widest row
+# The advisor against the table it reads (analysis/figures/table_bands.csv, final layout, nodes within 90 degrees): a
+# test antenna gets its own row, a beam between two gets a number between theirs, a narrow beam gets "all slots are
+# too few", a wide one the widest row. The expected numbers are read by hand from that table
 def test_advisor():
     from analysis.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
-    # the spacing rule: nodes 0.75 beamwidths apart for the beamwidth, 0.57 for the sidelobe level; step10 read 893 for the 10x10's sidelobes
-    assert rule(10.18)["sidelobe_db"] == pytest.approx(893, rel=0.03) and rule(10.18)["width_pct"] == pytest.approx(515, rel=0.03)
+    # the spacing rule: nodes 0.71 beamwidths apart for the beamwidth on a half sphere, 2 pi / (0.71 x 10 degrees in rad)^2 = 409
+    assert rule(10)["width_pct"] == pytest.approx(409, abs=1) and rule(10)["sidelobe_db"] > rule(10)["width_pct"]
     assert far_field_cm(9.1, 28) == pytest.approx(154.7, abs=0.2)  # the 12x12 array's diagonal: MATLAB gave 154 cm
     assert beamwidth(3, 28) == pytest.approx(18.13, abs=0.01)  # 50.8 x 1.0707 cm / 3 cm
-    assert advise(25.84)["nodes"] == 100 and advise(17.04)["nodes"] == 200 and advise(12.74)["nodes"] == 700  # read from 16 tested numbers of nodes, 8 orientations
-    assert 100 <= advise(21)["nodes"] <= 200
+    assert advise(25.84)["nodes"] == 150 and advise(17.04)["nodes"] == 300 and advise(12.74)["nodes"] == 500  # 4x4: the first sidelobe is 1.56 dB off at 100 nodes and 0.66 dB at 150
+    assert advise(21)["nodes"] == 150
     narrow = advise(10.18)
-    assert narrow["nodes"] is None and narrow["denser"] == 900 and narrow["errors"]["sidelobe_db"] > 1.5
+    assert narrow["nodes"] is None and narrow["all_slots"] == 802 and narrow["errors"]["sidelobe_db"] == pytest.approx(1.88, abs=0.01)
     assert advise(6)["narrower"] and advise(6)["nodes"] is None
     wide = advise(60)
-    assert wide["wider"] and wide["nodes"] == 75
-    assert len(slots_to_fill(100)) == 100
+    assert wide["wider"] and wide["nodes"] == 50
+    filled = slots_to_fill(100)
+    assert len(filled) == 100 and max(t for t, _ in filled.values()) <= 90  # only slots above the antenna's plane
+    assert len(slots_to_fill(802)) == 802
     looser = {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 2.0}  # the targets are a choice: with 2 dB for the sidelobes the 8x8 needs 400
-    assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 60 and advise(12.74)["nodes"] == 700
+    assert advise(12.74, looser)["nodes"] == 400 and advise(34.94, looser)["nodes"] == 50
 
 
 # The error settings of the run: with no errors a node reads the true pattern (to the step of its converter), and the
@@ -117,14 +120,17 @@ def test_largest_hole_of_one_node_at_the_top():
     assert largest_hole(np.array([[0.0, 0.0], [90.0, 0.0], [90.0, 120.0], [90.0, 240.0]]), within=90) < 70
 
 
-# The advisor can answer for the average over the beam directions or for every beam direction; the second never asks for fewer nodes
-def test_advisor_for_every_beam_direction():
+# The advisor can answer for the mean or for nine in ten combinations of beam direction and turn of the antenna; the
+# second never asks for fewer nodes
+def test_advisor_for_nine_in_ten():
     from analysis.advisor import advise
     for width in (34.94, 25.84, 20.52):
-        mean, every = advise(width)["nodes"], advise(width, every_direction=True)["nodes"]
-        assert every is None or every >= mean
-    assert advise(12.74, every_direction=True)["nodes"] is None  # the 8x8's sidelobe level misses its target in one direction with all slots filled
-    assert advise(12.74, every_direction=True)["errors"]["sidelobe_db"] > advise(12.74)["errors"]["sidelobe_db"]
+        mean, most = advise(width)["nodes"], advise(width, every_direction=True)["nodes"]
+        assert most is None or most >= mean
+    assert advise(34.94, every_direction=True)["nodes"] == 100   # 3x3: at 75 nodes the first sidelobe is 1.63 dB off in the worst tenth
+    assert advise(12.74, every_direction=True)["nodes"] == 802   # 8x8: at 700 nodes 2.02 dB
+    assert advise(10.18, every_direction=True)["nodes"] is None
+    assert advise(10.18, every_direction=True)["errors"]["sidelobe_db"] > advise(10.18)["errors"]["sidelobe_db"]  # both with all 802 slots: 5.38 against 1.88 dB
 
 
 # The page answers for both, with the rule's range and the largest hole of the chosen slots
@@ -134,7 +140,7 @@ def test_advisor_page_shows_both_answers():
     few, many = rule_range(17.04)
     assert few < rule(17.04)["width_pct"] < many
     page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
-    assert "For every one of the tested beam directions" in page and "from a node" in page and f"between {few:.0f} and {many:.0f}" in page
+    assert "For nine in ten" in page and "from a node" in page and f"between {few:.0f} and {many:.0f}" in page and "747 slots" not in page
 
 
 # Nodes are placed only within the coverage angle, and a pattern is scored only there (never below the antenna's plane)
