@@ -1,5 +1,5 @@
 # Step 8: is the dome far enough from the antenna? The far-field pattern of every square array (step 3) against what
-# the same array gives at the dome's radius of 77 cm (step 3c), with the same measures as everywhere else.
+# the same array gives at the dome's radius (step 3c), with the same measures as everywhere else.
 #   python -m analysis.step8_near_field
 # Writes analysis/figures/table_near_field.md
 import warnings
@@ -14,7 +14,7 @@ ANGLE = np.arange(-90, 90.25, 0.25)
 CM = 29.9792458 / 28  # wavelength at 28 GHz
 
 
-# For one array: the mean over the beam directions of how far the pattern at 77 cm is from the far-field one, and the
+# For one array: the mean over the beam directions of how far the pattern at the dome's radius is from the far-field one, and the
 # level left in the first nulls of the beam at the top (in the far field a null goes to zero)
 def compare(size, far, near):
     rows = []
@@ -34,7 +34,7 @@ def compare(size, far, near):
 if __name__ == "__main__":
     far, near = loadmat("analysis/data/true_patterns.mat"), loadmat("analysis/data/near_field.mat")
     radius = 100 * float(near["radius"].ravel()[0])
-    lines = [f"| Antenna | Far field starts at | Dome radius | RMSE between the two patterns | Beamwidth differs by | Sidelobe level differs by | Level in the first nulls at {radius:.0f} cm, beam at the top |",
+    lines = [f"| Antenna | Far field starts at | Dome radius | RMSE between the two patterns | Beamwidth differs by | Sidelobe level differs by | Level in the first nulls at {radius:g} cm, beam at the top |",
              "|---|---|---|---|---|---|---|"]
     for size in near["sizes"].ravel():
         start = 2 * (size / 2 * CM * np.sqrt(2)) ** 2 / CM
