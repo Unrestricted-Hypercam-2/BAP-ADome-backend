@@ -1,6 +1,6 @@
 # scripts
 
-Everything you run, from the repo root. Two kinds.
+Everything you run, from the repo root. Two kinds. The experiments listed here are the earlier study of November; the study behind the thesis is in `sampling_study/` and its plots in `plots/`.
 
 **What runs on the hub computer**
 
