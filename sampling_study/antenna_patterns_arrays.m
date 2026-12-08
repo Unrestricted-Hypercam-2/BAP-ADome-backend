@@ -1,8 +1,8 @@
 % The true patterns of the test antennas, from MATLAB's Phased Array System Toolbox, in exactly the directions
-% listed by directions.py. Square arrays, elements half a wavelength apart, cosine element, steered electronically.
+% listed by evaluation_directions.py. Square arrays, elements half a wavelength apart, cosine element, steered electronically.
 % The pattern is array factor times element pattern. Run from the repo root:
-%   matlab -batch "run('analysis/true_patterns.m')"
-% Writes analysis/data/true_patterns.mat: per array the power in dB (not normalised) at the slots, at the even
+%   matlab -batch "run('sampling_study/antenna_patterns_arrays.m')"
+% Writes sampling_study/data/true_patterns.mat: per array the power in dB (not normalised) at the slots, at the even
 % directions and along the cuts, one column or page per beam direction; the slots also per turn of the antenna.
 fc = 28e9;                              % Hz; only the size in wavelengths matters
 lambda = physconst('LightSpeed') / fc;
