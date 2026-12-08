@@ -56,6 +56,8 @@ if __name__ == "__main__":
 
     for name in ("rbf", "cubic", "harmonics", "harmonics_high"):
         add("methods", name, read("cases_final_methods.csv", lambda r: r["scheme"] == name), read(f"cuts_{name}.csv"))
+    add("methods", "harmonics_power", read("cases_final_methods_harmonics_power.csv"), read("cuts_harmonics_power.csv"))
+    add("antennas", "floor35", read("cases_final_floor35.csv"), read("cuts_floor35.csv"))  # a detector that reads nothing lower than 35 dB below the peak
     pick = lambda sizes, nodes: lambda r: even(r) and r["size"] in sizes and r["nodes"] in nodes
     add("placements", "slots", [r for r in main_cases if pick(("6", "8", "10"), ("100", "200", "400", "802"))(r)], [r for r in main_cuts if pick(("6", "8", "10"), ("100", "200", "400", "802"))(r)])
     for name in ("fibonacci", "spiral", "igloo"):
