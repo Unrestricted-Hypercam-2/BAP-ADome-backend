@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from analysis.advisor import DOME_RADIUS_CM, NAME, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
+from analysis.advisor import DOME_RADIUS_CM, NAME, SLOTS, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
 from analysis.step15_spacing import largest_hole
 from backend.geom import sph2cart
 
@@ -43,8 +43,8 @@ figcaption {{ color:#4f6072; font-size:.85rem; }} canvas {{ max-width:100%; curs
 <label><span>Sidelobe level within</span><input name="sidelobe_db" value="{sidelobe_db}" inputmode="decimal"> dB</label>
 <button>Calculate</button></form></section>
 {result}
-<p><small>Based on simulations of square arrays on the dome's 747 slots; the errors are averages over beam directions and random node errors.
-The sidelobe figure holds for sidelobes around -13 dB (an evenly fed array); with sidelobes at -20 dB or lower, expect the sidelobe level to be off by 2 to 3 dB even with every slot filled. With every slot filled the beamwidth error stays
+<p><small>Based on simulations of square arrays on the dome's 802 slots above the antenna's plane, with assumed node errors; the errors are averages over beam directions, turns of the antenna and random node errors.
+The sidelobe figure is for the first sidelobes of an evenly fed array (around -13 dB); with sidelobes at -20 dB or lower, a fifth to a third of the first sidelobes are not resolved even with every slot filled. With every slot filled the beamwidth error stays
 near 5 % and the peak error near 0.3 dB, so stricter targets than that cannot be met.</small></p>
 </main></html>"""
 
@@ -119,15 +119,15 @@ def result(width, known, targets, far_cm=None):
         out += f"<p>Nodes needed</p><p class=big>{a['nodes']}</p><p>With {a['nodes']} nodes:</p><table>{rows}</table>"
     else:
         out += (f"<p class='big warn'>All {a['all_slots']} slots are too few</p><p>With every slot filled:</p><table>{rows}</table>"
-                + (f"<p>A denser dome with about {a['denser']} slots would be needed{' or more' if a['narrower'] else ''}.</p>" if a["denser"] else ""))
-    every = advise(width, targets, every_direction=True)  # the same question for the worst of the tested beam directions
+                + "<p>A dome with the slots closer together would be needed.</p>")
+    every = advise(width, targets, every_direction=True)  # the same question for nine in ten combinations of beam direction and turn of the antenna
     worst = ", ".join(f"{NAME[k]} {every[E][k]:.1f} {UNIT[k]}" for k in TARGET if every[E][k] > targets[k])
-    out += (f"<p>The number above holds on average over beams steered up to 60°. For every one of the tested beam directions: "
-            + (f"<b>{every['nodes']} nodes</b>.</p>" if every["nodes"] else f"<span class=warn>all {every['all_slots']} slots are too few</span> (in the worst direction: {worst}).</p>"))
+    out += (f"<p>The number above holds on average over beams steered up to 60° and over how the antenna is turned in the dome. For nine in ten of these combinations: "
+            + (f"<b>{every['nodes']} nodes</b>.</p>" if every["nodes"] else f"<span class=warn>all {every['all_slots']} slots are too few</span> (in the worst tenth: {worst}).</p>"))
     if targets == TARGET:  # the spacing rule was found for the standard targets
         r, (few, many) = rule(width), rule_range(width)
         out += (f"<p><small>By the spacing rule: about {r['width_pct']:.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart; between {few:.0f} and {many:.0f} over the ten test antennas), "
-                f"about {r['sidelobe_db']:.0f} for the sidelobe level as well ({SPACING['sidelobe_db']} beamwidths apart; for beams wider than about 15° this is on the safe side).</small></p>")
+                f"about {r['sidelobe_db']:.0f} for the first sidelobes as well ({SPACING['sidelobe_db']} beamwidths apart; found for beams of 11° and wider).</small></p>")
     if far_cm and far_cm > DOME_RADIUS_CM:  # table_near_field.md: arrays up to twice too close changed by less than 0.4 % and 0.3 dB
         out += (f"<p class=warn>The nodes sit {DOME_RADIUS_CM} cm from the antenna; the far field of this antenna starts at about {far_cm:.0f} cm. "
                 f"The beamwidth and the sidelobe level are hardly changed by that (checked up to a far-field distance of 154 cm), but the nulls are filled in.</p>")
@@ -147,7 +147,7 @@ def result(width, known, targets, far_cm=None):
 
 # The dome for the 3D view: every slot as [x, y, z, 1 if it gets a node, number of its panel] on the unit sphere (z up), and the outline of
 # every panel as a list of [x, y, z]: the hull of its slots seen from straight above the panel, drawn a little larger
-def dome(filled, path="config/slots_dome.csv"):
+def dome(filled, path=SLOTS):
     rows = list(csv.DictReader(open(path)))
     xyz = {int(r["pogo_id"]): np.array(sph2cart(float(r["theta_deg"]), float(r["phi_deg"]))) for r in rows}
     names = list(dict.fromkeys(r["panel"] for r in rows))
@@ -168,7 +168,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         url = urlparse(self.path); q = {k: v[0].strip().replace(",", ".") for k, v in parse_qs(url.query).items()}
         if url.path == "/slots.csv":
-            body = "pogo_id,theta_deg,phi_deg\n" + "".join(f"{k},{t},{p}\n" for k, (t, p) in slots_to_fill(min(747, max(4, int(q.get("n", 100))))).items())
+            body = "pogo_id,theta_deg,phi_deg\n" + "".join(f"{k},{t},{p}\n" for k, (t, p) in slots_to_fill(min(802, max(4, int(q.get("n", 100))))).items())
             return self.reply(body, "text/csv")
         shown = {"size_cm": q.get("size_cm", "3"), "freq_ghz": q.get("freq_ghz", "28"), "width": q.get("width", ""), **{k: q.get(k, f"{v:g}") for k, v in TARGET.items()}}
         try:
