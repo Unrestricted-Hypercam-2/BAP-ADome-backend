@@ -42,9 +42,9 @@ def cases(job):
                     rmse, along, across, _, peak, _ = errors(s, est_even, est_cuts)
                     rows.append([name, size, n, int(theta0), int(phi0), turn, draw, rmse, along, across, peak, "standard", WITHIN])
                     kept[name].append(est_cuts.astype(np.float32))
-    for name in NAMES:  # the file name and its contents as step 4 writes them
+    for name in NAMES:  # the file name and its contents as step 4 writes them (step 16 reads the name up to its first underscore as the scheme)
         Path(f"analysis/data/cuts_{name}").mkdir(exist_ok=True)
-        np.savez_compressed(f"analysis/data/cuts_{name}/{name}_{size}_{n}_{WITHIN}_standard_0.npz", cuts=np.array(kept[name]), rows=np.array([r[3:7] for r in rows if r[0] == name], float))
+        np.savez_compressed(f"analysis/data/cuts_{name}/{name.replace('_', '')}_{size}_{n}_{WITHIN}_standard_0.npz", cuts=np.array(kept[name]), rows=np.array([r[3:7] for r in rows if r[0] == name], float))
     return rows
 
 
