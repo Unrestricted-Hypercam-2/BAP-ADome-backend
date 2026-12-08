@@ -2,14 +2,14 @@
 # antenna. How the antenna is turned in the dome is not given, and it changes the error more than the nodes' noise
 # does, so the result is a band and not one number. A case in which a measure could not be read (no -3 dB point on a
 # cut) counts as failed and its share is reported.
-#   python -m sampling_study.errors_vs_number_of_nodes      # writes sampling_study/results/errors_vs_number_of_nodes.csv
+#   python -m sampling_study.errors_vs_number_of_nodes      # writes config/advisor_table.csv
 import csv
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
-OUT = Path("sampling_study/results")
+OUT = Path("config")  # the table is what the advisor reads
 FILES = ["sampling_study/data/cases_w90_even.csv", "sampling_study/data/cases_w90_odd.csv", "sampling_study/data/cases_w90_none.csv", "sampling_study/data/cases_w90_errors.csv",
          "sampling_study/data/cases_w60.csv", "sampling_study/data/cases_all.csv"]
 # measure: (columns it is the mean of, whether the sign is dropped, unit, our own target or none)
@@ -69,10 +69,10 @@ if __name__ == "__main__":
     cuts = cut_errors(csv.DictReader(open("sampling_study/data/cuts.csv"))) if Path("sampling_study/data/cuts.csv").exists() else []
     table.update({k: bands(cuts, k) for k in CUT_KEYS if cuts})
     KEYS = {k: KEYS_ALL[k] for k in table}
-    with open(OUT / "errors_vs_number_of_nodes.csv", "w", newline="") as f:
+    with open(OUT / "advisor_table.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["size", "nodes", "within", "errors", "turns", "cases", *(f"{k}_{s}" for k in KEYS for s in ("mean", "low", "median", "high", "failed"))])
         for combo in sorted(table["width_pct"], key=lambda c: (c[3], c[2], c[0].zfill(12), c[1])):
             first = table["width_pct"][combo]
             blank = {"mean": float("nan"), "low": float("nan"), "median": float("nan"), "high": float("nan"), "failed": float("nan")}  # e.g. the patch has no sidelobe to judge
             w.writerow([*combo, first["turns"], first["cases"], *(f"{table[k].get(combo, blank)[s]:.4g}" for k in KEYS for s in ("mean", "low", "median", "high", "failed"))])
-    print("wrote", OUT / "errors_vs_number_of_nodes.csv")
+    print("wrote", OUT / "advisor_table.csv")
