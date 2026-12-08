@@ -221,6 +221,11 @@ with a ring of low readings at 90° (the best setting of the earlier study), and
   sidelobes of the 6x6 and 8x8 are not resolved; with the high degree they are, and the fit averages node errors (the
   4x4's peak is better than RBF's). But the result changes with the degree and the penalty, which would have to
   follow the antenna and the number of nodes. Only these two settings were run.
+- **Both harmonic settings fit the root of the amplitude, which is not band-limited; the power is.** A fit of the power
+  (L = 27, penalty 0.001) on twelve cases of the 8x8 with 802 nodes gave 2.1 % beamwidth error and 0.11 dB peak error
+  against 4.4 % and 0.17 dB for the RBF, the first sidelobes alike (0.45 against 0.40 dB). So the table does not show
+  that the RBF is the more accurate method; a power fit is not yet run over the whole set.
+- The cubic column is the previous dome's processing (in dB, with a ring at -46 dB), not cubic interpolation as such.
 - One reconstruction from 802 nodes in 21 000 directions: cubic 0.02 s, RBF 0.5 s, harmonics of degree 27 0.4 s
   after 12 s for the basis in a new set of directions.
 
