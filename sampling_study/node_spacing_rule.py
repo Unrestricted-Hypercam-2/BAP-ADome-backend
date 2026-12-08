@@ -1,16 +1,16 @@
-# The bands of error_bands.py as a rule. For every antenna and measure: the number of nodes from which the error
+# The bands of errors_vs_number_of_nodes.py as a rule. For every antenna and measure: the number of nodes from which the error
 # stays within its target, as the node spacing sqrt(solid angle of the coverage / nodes) divided by the antenna's
 # half-power beamwidth. Read twice: for the mean over all cases, and for nine in ten cells (one beam direction in one
 # turn of the antenna), which is what a user can count on.
-#   python -m analysis.spacing_rule       # writes analysis/figures/table_rule_final.md
+#   python -m sampling_study.node_spacing_rule       # writes sampling_study/results/node_spacing_rule.md
 import csv
 from pathlib import Path
 
 import numpy as np
 
-from analysis.advisor import BEAMWIDTH
+from sampling_study.advisor import BEAMWIDTH
 
-OUT = Path("analysis/figures")
+OUT = Path("sampling_study/results")
 MEASURES = {"cut_width_pct": ("Beamwidth within 10 %", 10), "peak_db": ("Peak level within 0.5 dB", 0.5), "power_db": ("Radiated power within 0.5 dB", 0.5),
             "first_db": ("First sidelobe level within 1.5 dB", 1.5)}
 
@@ -32,7 +32,7 @@ def spacing_deg(n, within):
 
 
 if __name__ == "__main__":
-    rows = [r for r in csv.DictReader(open(OUT / "table_bands.csv")) if r["within"] == "90.0" and r["errors"] == "standard" and r["size"].isdigit()]
+    rows = [r for r in csv.DictReader(open(OUT / "errors_vs_number_of_nodes.csv")) if r["within"] == "90.0" and r["errors"] == "standard" and r["size"].isdigit()]
     sizes = sorted({int(r["size"]) for r in rows})
     lines = ["Node spacing over half-power beamwidth at which the error comes within its target and stays there (nodes within 90 degrees of the top, "
              "the assumed node errors, 9 beam directions, 16 turns of the antenna, 8 draws). In brackets the number of nodes. "
@@ -50,4 +50,4 @@ if __name__ == "__main__":
                     ratios.append(spacing_deg(n, 90) / BEAMWIDTH[z]); cells.append(f"{ratios[-1]:.2f} ({n:.0f})")
             lines.append(f"| {name} | " + " | ".join(cells) + f" | {np.mean(ratios):.2f} | {min(ratios):.2f} | {max(ratios):.2f} |")
         lines.append("")
-    (OUT / "table_rule_final.md").write_text("\n".join(lines)); print("\n".join(lines))
+    (OUT / "node_spacing_rule.md").write_text("\n".join(lines)); print("\n".join(lines))
