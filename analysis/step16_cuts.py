@@ -10,19 +10,21 @@ from pathlib import Path
 
 import numpy as np
 
-from analysis.measures import cut_beamwidth, lobes
+from analysis.measures import cut_beamwidth, first_sidelobes, lobes
 from analysis.step4_run import ANGLE, _data
 
 COLUMNS = ["size", "nodes", "within", "errors", "theta0", "phi0", "turn", "draw", "cut", "true_width", "width", "true_sidelobe_db", "sidelobe_db",
-           "at_true_sidelobe_db", "null_db"]
+           "at_true_sidelobe_db", "null_db", "true_first_a", "first_a", "true_first_b", "first_b"]
 
 
 # One reconstructed cut against the true one: the beamwidths, the highest sidelobe of each (dB below its own peak, nan
-# when there is none), the reconstruction's level where the true sidelobe is, and how deep its first null is
+# when there is none), the reconstruction's level where the true sidelobe is, how deep its first null is, and the first
+# sidelobe on either side of the beam (true level, reconstructed level; nan when that side has none or it is not resolved)
 def read_cut(est, truth):
     t, e = lobes(ANGLE, truth), lobes(ANGLE, est)
     at = float("nan") if np.isnan(t["sidelobe_at"]) else float(est[np.argmin(np.abs(ANGLE - t["sidelobe_at"]))] - np.nanmax(est))
-    return [cut_beamwidth(ANGLE, truth), cut_beamwidth(ANGLE, est), t["sidelobe_db"], e["sidelobe_db"], at, e["null_db"]]
+    first = (first_sidelobes(ANGLE, truth, est) + [(float("nan"), float("nan"))] * 2)[:2]
+    return [cut_beamwidth(ANGLE, truth), cut_beamwidth(ANGLE, est), t["sidelobe_db"], e["sidelobe_db"], at, e["null_db"], *first[0], *first[1]]
 
 
 # All cases of one file of step 4
