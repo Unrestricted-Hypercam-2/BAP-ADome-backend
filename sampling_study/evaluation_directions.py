@@ -1,11 +1,11 @@
-# Every direction in which the true patterns are needed, written to analysis/data/points.mat for MATLAB:
+# Every direction in which the true patterns are needed, written to sampling_study/data/points.mat for MATLAB:
 # the slots of the dome (what the nodes read) for every turn of the antenna, 20 000 directions evenly spread over the upper half (for the RMSE), and two
 # cuts through every beam direction in steps of 0.25 degrees (for the beamwidth and the sidelobe level).
-#   python analysis/directions.py
+#   python sampling_study/evaluation_directions.py
 import numpy as np
 from scipy.io import savemat
 
-from analysis.layouts import SCHEMES
+from sampling_study.node_placements import SCHEMES
 from backend.geom import cart2sph, sph2cart
 from backend.positions import load_positions
 from backend.synthetic import candidate_grid, uniform_subset
@@ -60,8 +60,8 @@ if __name__ == "__main__":
     even = candidate_grid(N_EVEN, 90)
     lay = layouts(90)  # the free placements cover what the nodes of the main run cover: down to the antenna's plane
     placed = np.vstack(list(lay.values()))
-    np.savez("analysis/data/layouts.npz", **lay)
-    savemat("analysis/data/points.mat", {"placed_turned": np.array([np.column_stack([placed[:, 0], (placed[:, 1] - turn) % 360]) for turn in TURNS]),
+    np.savez("sampling_study/data/layouts.npz", **lay)
+    savemat("sampling_study/data/points.mat", {"placed_turned": np.array([np.column_stack([placed[:, 0], (placed[:, 1] - turn) % 360]) for turn in TURNS]),
                                          "slot_id": np.array(list(slots)), "slots": np.array(list(slots.values())), "turns": np.array(TURNS),
                                          "slots_turned": np.array([[(t, (p - turn) % 360) for t, p in slots.values()] for turn in TURNS]),  # the slots as the turned antenna sees them
                                          "even": np.array(list(even.values())), "directions": np.array(DIRECTIONS, float),
