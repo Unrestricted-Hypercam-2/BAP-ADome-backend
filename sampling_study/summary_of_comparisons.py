@@ -1,23 +1,23 @@
-# The comparisons on the final layout, all read with the measures of read_cuts.py and error_bands.py: the three interpolation
+# The comparisons on the final layout, all read with the measures of beamwidth_and_sidelobes_per_case.py and errors_vs_number_of_nodes.py: the three interpolation
 # methods, the slots of the panels against free placements, the previous dome against the new one, the beam directions
 # apart, the coverage angle of 60 degrees against 90, and the other antennas. One row per variant, antenna and number
-# of nodes in analysis/figures/table_comparisons.csv. A set whose files are not there yet is left out.
-#   python -m analysis.read_cuts analysis/data/cuts_fibonacci analysis/data/cuts_fibonacci.csv   # once per kept folder of cuts
-#   python -m analysis.comparisons
+# of nodes in sampling_study/results/summary_of_comparisons.csv. A set whose files are not there yet is left out.
+#   python -m sampling_study.beamwidth_and_sidelobes_per_case sampling_study/data/cuts_fibonacci sampling_study/data/cuts_fibonacci.csv   # once per kept folder of cuts
+#   python -m sampling_study.summary_of_comparisons
 import csv
 from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
 
-from analysis.error_bands import cut_errors
+from sampling_study.errors_vs_number_of_nodes import cut_errors
 
-DATA, OUT = Path("analysis/data"), Path("analysis/figures")
+DATA, OUT = Path("sampling_study/data"), Path("sampling_study/results")
 MEASURES = ["width_pct", "width_failed", "first_db", "unresolved", "peak_db", "rmse_pct", "rmse60_pct", "power_db", "power60_db"]
 
 
-# Mean errors per group of cases (by default one antenna and one number of nodes). cases: rows of simulate.py, cuts: rows of
-# read_cuts.py. The beamwidth error per cut and the error of each first sidelobe that is judged; a beamwidth that cannot be
+# Mean errors per group of cases (by default one antenna and one number of nodes). cases: rows of simulate_measurements.py, cuts: rows of
+# beamwidth_and_sidelobes_per_case.py. The beamwidth error per cut and the error of each first sidelobe that is judged; a beamwidth that cannot be
 # read and a first sidelobe that is not resolved are counted as shares (width_failed, unresolved) and left out of the means
 def summary(cases, cuts, by=("size", "nodes")):
     groups = defaultdict(lambda: defaultdict(list))
@@ -74,6 +74,6 @@ if __name__ == "__main__":
     add("antennas", "", main_cases, main_cuts)
     for name in ("double",):  # error settings that were run apart from the main ones
         add("errors", name, read(f"cases_final_{name}.csv"), read(f"cuts_{name}.csv"))
-    with open(OUT / "table_comparisons.csv", "w", newline="") as f:
+    with open(OUT / "summary_of_comparisons.csv", "w", newline="") as f:
         w = csv.writer(f); w.writerow(["kind", "variant", "size", "nodes", "cases", *MEASURES]); w.writerows(rows)
-    print(f"wrote {OUT / 'table_comparisons.csv'}: {len(rows)} rows of {sorted({r[0] for r in rows})}")
+    print(f"wrote {OUT / 'summary_of_comparisons.csv'}: {len(rows)} rows of {sorted({r[0] for r in rows})}")
