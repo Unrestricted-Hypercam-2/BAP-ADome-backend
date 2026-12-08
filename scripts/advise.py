@@ -3,7 +3,7 @@
 #   python scripts/advise.py --size-cm 5 --freq-ghz 28            # nodes over the whole new dome
 #   python scripts/advise.py --size-cm 5 --freq-ghz 28 --layout ideal   # on the ideal even layout instead
 #   python scripts/advise.py --aperture 4 --width 5 --pointing 5  # aperture in wavelengths, tighter targets
-#   python scripts/advise.py --beamwidth 22 --sidelobes 1 --method "Lobe+RBF"
+#   python scripts/advise.py --beamwidth 22 --sidelobes 1 --method "SH fit"
 #   python scripts/advise.py --nodes 41 --freq-ghz 28             # the other way round: what can 41 nodes measure
 #   python scripts/advise.py --chart docs/figures/guideline_dome.png   # the whole guideline as one figure
 #   python scripts/advise.py --beamwidth 17 --coverage 75         # the nodes only down to 75 degrees from the top

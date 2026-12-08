@@ -21,13 +21,13 @@ import numpy as np
 from backend.advisor import reach
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
-from backend.interpolation import cubic_old, lobe_rbf, rbf, sh_fit, slepian
+from backend.interpolation import cubic_old, rbf, sh_fit, slepian
 from backend.metrics import beamwidth_deg, hemisphere_grid, main_lobe, peak_error, pointing_error, shape_errors, sidelobe_level
 from backend.positions import load_positions, locate
 from backend.plot import METHOD_STYLE, SHOWN
 from backend.synthetic import ANTENNAS, POL_SPLIT, beam_db, candidate_grid, displaced, draw_node_errors, nonuniform_subset, synthetic_frame, uniform_subset
 
-SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian, "Lobe+RBF": lobe_rbf},  # RBF as the dome uses it, and fitted to the dB values as it was before
+SETS = {"methods": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit, "RBF in dB": partial(rbf, domain="db"), "Slepian": slepian},  # RBF as the dome uses it, and fitted to the dB values as it was before
         "rbf": {"RBF": rbf},
         "summary": {"Old cubic": cubic_old, "RBF": rbf, "SH fit": sh_fit},  # for the summary table: the previous dome's method, ours and the textbook one
         # can the harmonic fit be tuned? Fitted to the root of the amplitude as RBF is, with a weaker or a stronger penalty on

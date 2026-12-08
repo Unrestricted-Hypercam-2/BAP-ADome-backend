@@ -2,7 +2,7 @@
 import numpy as np
 
 from backend.geom import angular_distance, cart2sph, sph2cart
-from backend.interpolation import METHODS, PAD_DB, cubic_old, lobe_rbf, rbf, sh_fit, slepian  # re-exported for the scripts and tests
+from backend.interpolation import METHODS, PAD_DB, cubic_old, rbf, sh_fit, slepian  # re-exported for the scripts and tests
 
 
 # Regular (theta, phi) grid over the upper hemisphere as two 2D arrays

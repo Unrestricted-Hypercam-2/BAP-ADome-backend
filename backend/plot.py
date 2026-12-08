@@ -10,7 +10,7 @@ POWER_LABEL = "Received power (dB; detector curve not yet measured)" if PLACEHOL
 
 # One colour and marker per method, the same in every chart; the two that are drawn far apart: orange-red and blue
 METHOD_STYLE = {"Old cubic": ("#e4572e", "o"), "RBF": ("#1f6fd1", "^"),
-                "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"), "Lobe+RBF": ("#e87ba4", "P"),
+                "SH fit": ("#eda100", "D"), "Slepian": ("#008300", "v"),
                 "RBF in dB": ("#7a5cc7", "s")}  # RBF fitted to the dB values, as it was before the root of the amplitude became the default
 SHOWN = ("Old cubic", "RBF")  # the methods the figures draw: the previous dome's and ours; the tables keep all of them
 

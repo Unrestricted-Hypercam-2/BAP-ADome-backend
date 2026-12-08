@@ -5,7 +5,7 @@
 #   python scripts/hub.py live
 #   python scripts/hub.py sessions
 #   python scripts/hub.py reprocess --session 1 --frame <frame id>                   # ids: hub.py sessions; default method rbf
-#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, slepian, lobe_rbf
+#   python scripts/hub.py reprocess --session 1 --frame <frame id> --method sh_fit   # or cubic_old, slepian
 #   python scripts/hub.py reprocess --session 1 --frame <frame id> --cut            # also a cut through the peak, second PNG
 # Flags such as --broker, --db, --out, --show go after the verb; hub.py <verb> -h lists them.
 import argparse
@@ -37,7 +37,7 @@ LIVE_HTML = """<!doctype html><meta charset="utf-8"><title>Antenna dome live</ti
 try{const j=await (await fetch("status.json?"+t)).json();
 document.getElementById("s").textContent=`session ${j.session}, frame ${j.frame} at ${j.time}: ${j.received}/${j.active} nodes, missing ${JSON.stringify(j.missing)}`}catch(e){}},2000)</script>"""
 
-BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, slepian, lobe_rbf
+BY_NAME = {f.__name__: f for f in METHODS.values()}  # rbf, sh_fit, cubic_old, slepian
 LABEL = {f.__name__: name for name, f in METHODS.items()}  # back to the display name, for the chart colours
 
 

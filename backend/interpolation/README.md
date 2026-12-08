@@ -10,7 +10,6 @@ scripts and charts iterate, in display order.
 | `rbf.py` | Thin-plate-spline RBF on the unit sphere | The dome's default |
 | `sh_fit.py` | Regularised spherical-harmonic fit | The antenna-measurement standard, full sphere |
 | `slepian.py` | The harmonic fit in the basis adapted to a hemisphere | The standard, done right for a cap |
-| `lobe_rbf.py` | A fitted cos^n lobe plus RBF on the residual | Our own adaptation; candidate |
 | `_common.py` | The horizon ring and the pole rotation the methods share | |
 
 To add a method: one file here with the same signature, one line in `METHODS`, one colour in `backend/plot.py`, and the
