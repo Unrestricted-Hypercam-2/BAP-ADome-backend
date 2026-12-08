@@ -232,3 +232,14 @@ def test_first_sidelobes_matched_by_place():
     assert all(np.isnan(e) for _, e in first_sidelobes(ANGLE, sinc(1), sinc(0.5)))                            # 18 degrees off: another lobe
     rising = np.where(np.abs(ANGLE) < 60, -12 * (ANGLE / 20.0) ** 2, -108 + (np.abs(ANGLE) - 60))             # one lobe, then a level that rises to the end of the cut
     assert np.isnan(lobes(ANGLE, rising)["sidelobe_db"])
+
+
+# The number of nodes from which an error stays within its target, read between the tested numbers on a log scale,
+# and the node spacing that goes with it on a cap of the sphere
+def test_rule_crossing_and_spacing():
+    from analysis.step18_rule import crossing, spacing_deg
+    assert crossing([100, 200, 400], [20.0, 10.0, 5.0], 10) == pytest.approx(200)
+    assert crossing([100, 200, 400], [40.0, 20.0, 5.0], 10) == pytest.approx(200 * 2 ** 0.5)   # halfway between 200 and 400 on the log scales
+    assert crossing([100, 200, 400], [5.0, 12.0, 5.0], 10) > 200                                # it has to stay within the target
+    assert crossing([100, 200], [5.0, 4.0], 10) is None and crossing([100, 200], [50.0, 40.0], 10) is None   # met at the fewest nodes tested, or never
+    assert spacing_deg(802, 90) == pytest.approx(np.degrees(np.sqrt(2 * np.pi / 802)))          # 5.07 degrees with every slot above the plane filled
