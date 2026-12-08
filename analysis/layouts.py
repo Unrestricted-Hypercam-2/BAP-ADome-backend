@@ -3,6 +3,7 @@
 # uniform_subset in backend/synthetic.py (farthest-first: always the slot farthest from those already chosen).
 import numpy as np
 
+from backend.geom import sph2cart
 from backend.synthetic import candidate_grid
 
 
@@ -38,3 +39,12 @@ def igloo(n, theta_max):
 
 
 SCHEMES = {"fibonacci": fibonacci, "spiral": spiral, "igloo": igloo}
+
+
+# How far, in degrees, the worst-covered direction within `within` degrees of the top is from its nearest node
+# (nodes: rows of theta and phi)
+def largest_hole(nodes, within=90.0, probes=40000):
+    xyz = lambda pts: np.column_stack(sph2cart(np.asarray(pts)[:, 0], np.asarray(pts)[:, 1]))
+    probe = fibonacci(probes, 117.0)  # directions about 1 degree apart over the dome
+    probe = xyz(probe[probe[:, 0] <= within])
+    return float(np.degrees(np.arccos(np.clip(probe @ xyz(nodes).T, -1, 1))).min(axis=1).max())
