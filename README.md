@@ -15,7 +15,7 @@ software. This repository is the software of subgroup 3. It does three things:
 2. **Turn the readings into a radiation pattern**: link every reading to the slot of its node, correct each node with
    one offset, and interpolate the pattern with a radial basis function on the sphere (`backend/`).
 3. **Advise how many nodes an antenna needs and in which slots**, based on a simulation study of 16 test antennas
-   (`sampling_study/`, with its plots in `plots/`).
+   (`sampling_study/`).
 
 The sensor nodes had not been built when this was written, so everything is tested with simulated nodes and simulated
 radiation patterns.
@@ -38,19 +38,18 @@ python -m pytest -q
 - `python -m sampling_study.advisor_page`: the advisor in the browser (http://localhost:8050): antenna size and
   frequency in, number of nodes and the slots to fill out.
 - `sampling_study/PIPELINE.md`: how the study is run again, file by file.
-- `docs/handbook.md`: every command of the hub and what it produces.
+- `docs/commands.md`: every command of the hub, on one page.
 
 ## Where is what
 
 ```
 backend/          the processing library: storage, slot positions, detector conversion, calibration, interpolation
 sampling_study/   the study of how many nodes an antenna needs, and the advisor
-plots/            the plots of that study (PNG, and PDF in plots/pdf)
-scripts/          the hub, the MQTT tools, and the experiments of the earlier study of November
-config/           slot tables, active node sets, MQTT broker settings
+scripts/          the hub, the MQTT tools, and the import of slot tables and old-dome measurements
+config/           slot tables, active node sets, MQTT broker settings, the advisor's table
 data/             real data that was not generated
 tests/            the tests (python -m pytest -q)
-docs/             handbook, commands, network set-up, notes per week
+docs/             commands, network and MQTT set-up, the hub-to-node interface
 ```
 
 ## Slot tables and angles
@@ -72,4 +71,3 @@ which `python scripts/import_mat.py data/old_dome/*.mat` loads into the database
   subgroup 1 before real nodes are placed.
 - The conversion from detector counts to dBm in `backend/detector.py` uses placeholder constants until subgroup 2
   supplies the measured curve.
-- The node errors in the study are assumed values; they have to be measured once the nodes exist.
