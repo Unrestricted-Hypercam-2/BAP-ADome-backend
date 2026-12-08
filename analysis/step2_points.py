@@ -16,11 +16,11 @@ TURNS = [2.25 * k for k in range(16)]  # how the antenna is turned about the ver
 # The dome looks the same after 72 degrees and in a mirror, so only turns between 0 and 36 degrees differ
 N_EVEN = 20000  # evenly spread, so about 1 degree apart and every direction counts the same in a plain RMSE
 CUT_STEP = 0.25
-COUNTS = []                               # the placement schemes were compared on the 747 layout (data/layout_747) and are not run again
+COUNTS = [100, 200, 400, 802]             # nodes placed freely within the coverage angle, to compare with as many slots of the panels
 DENSER = []
 
 
-# Every placement to compare with the dome's own slots: {"scheme_n": (n, 2) theta and phi}, down to the lowest slot
+# Every placement to compare with the dome's own slots: {"scheme_n": (n, 2) theta and phi}, down to theta_max
 def layouts(theta_max):
     out = {f"{name}_{n}": f(n, theta_max) for name, f in SCHEMES.items() for n in COUNTS}
     out.update({f"fibonacci_{n}": SCHEMES["fibonacci"](n, theta_max) for n in DENSER})
@@ -58,7 +58,7 @@ def cuts(theta0, phi0):
 if __name__ == "__main__":
     slots = load_positions(SLOTS)
     even = candidate_grid(N_EVEN, 90)
-    lay = layouts(max(t for t, _ in slots.values()))
+    lay = layouts(90)  # the free placements cover what the nodes of the main run cover: down to the antenna's plane
     placed = np.vstack(list(lay.values()))
     np.savez("analysis/data/layouts.npz", **lay)
     savemat("analysis/data/points.mat", {"placed_turned": np.array([np.column_stack([placed[:, 0], (placed[:, 1] - turn) % 360]) for turn in TURNS]),
