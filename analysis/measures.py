@@ -58,18 +58,36 @@ def beam_direction(xyz, level_db, drop=3):
 
 
 # The lobes of a cut by a peak search (scipy's find_peaks): a lobe is a maximum that stands at least `prominence` dB
-# above the dips beside it, so a ripple on a flank is no lobe. Returns the highest sidelobe in dB below the main peak
-# and the angle it is at, and the level of the first null next to the main lobe (the shallower one when there are two).
-# nan where the cut shows no separate sidelobe
+# above the dips beside it, so a ripple on a flank is no lobe, and neither is the level at the end of the cut. Returns
+# the highest sidelobe in dB below the main peak and the angle it is at, the level of the first null next to the main
+# lobe (the shallower one when there are two), and every sidelobe as (angle, dB below the main peak). nan where the cut
+# shows no separate sidelobe
 def lobes(angle, level_db, prominence=1.0):
     from scipy.signal import find_peaks
+    finite = np.flatnonzero(np.isfinite(level_db))
     y = np.where(np.isfinite(level_db), level_db, np.nanmin(level_db) - 200.0)
-    y = np.concatenate([[y.min() - 200.0], y, [y.min() - 200.0]])  # so that a maximum at the end of the cut counts as a peak
+    y = np.concatenate([[y.min() - 200.0], y, [y.min() - 200.0]])  # so that a maximum at the end of the cut can be the main peak
     peaks = find_peaks(y, prominence=prominence)[0]
     main = peaks[np.argmax(y[peaks])]
-    others = peaks[peaks != main]
+    others = peaks[(peaks != main) & (peaks - 1 != finite[0]) & (peaks - 1 != finite[-1])]
+    side = [(float(angle[p - 1]), float(y[p] - y[main])) for p in others]
     if not len(others):
-        return {"sidelobe_db": float("nan"), "sidelobe_at": float("nan"), "null_db": float("nan")}
+        return {"sidelobe_db": float("nan"), "sidelobe_at": float("nan"), "null_db": float("nan"), "main_at": float(angle[main - 1]), "side": side}
     best = others[np.argmax(y[others])]
     nulls = [y[min(main, p):max(main, p) + 1].min() for p in (others[others < main][-1:].tolist() + others[others > main][:1].tolist())]
-    return {"sidelobe_db": float(y[best] - y[main]), "sidelobe_at": float(angle[best - 1]), "null_db": float(max(nulls) - y[main])}
+    return {"sidelobe_db": float(y[best] - y[main]), "sidelobe_at": float(angle[best - 1]), "null_db": float(max(nulls) - y[main]), "main_at": float(angle[main - 1]), "side": side}
+
+
+# The first sidelobe on either side of the true beam against the reconstruction: (true level, reconstructed level) in
+# dB below each one's own peak, per side that has one. The reconstructed lobe is the one nearest to the true lobe's
+# place, and nan when none lies within half the true beamwidth of it: the sidelobe is then not resolved
+def first_sidelobes(angle, truth_db, estimate_db):
+    t, e, width = lobes(angle, truth_db), lobes(angle, estimate_db), cut_beamwidth(angle, truth_db)
+    out = []
+    for sign in (-1, 1):
+        mine = [s for s in t["side"] if sign * (s[0] - t["main_at"]) > 0]
+        if mine and not np.isnan(width):
+            at, level = min(mine, key=lambda s: abs(s[0] - t["main_at"]))
+            near = [s for s in e["side"] if abs(s[0] - at) <= width / 2]
+            out.append((level, min(near, key=lambda s: abs(s[0] - at))[1] if near else float("nan")))
+    return out
