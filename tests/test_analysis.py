@@ -14,7 +14,7 @@ MATLAB_BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 
 
 
 # The beamwidth read from our cut equals MATLAB's own, for every array
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m first")
 @pytest.mark.parametrize("n", MATLAB_BEAMWIDTH)
 def test_cut_beamwidth_equals_matlab(n):
     cut = loadmat(DATA)[f"cuts_{n}"][0, 0]
@@ -29,7 +29,7 @@ MATLAB_SIDELOBE = {"3": (-14.04, -14.04), "4": (-12.91, -12.91), "5": (-12.92, -
                    "horn": (-11.09, float("nan"))}  # sidelobelevel(cut in dB), Phased Array System Toolbox, R2026b
 
 
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m and step3b_other_antennas.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m and true_patterns_other.m first")
 @pytest.mark.parametrize("name", MATLAB_SIDELOBE)
 def test_cut_sidelobe_level_equals_matlab(name):
     cuts = loadmat(DATA)[f"cuts_{name}"][0]
@@ -95,9 +95,9 @@ def test_advisor():
 
 # The error settings of the run: with no errors a node reads the true pattern (to the step of its converter), and the
 # spline is then not smoothed; the standard setting smooths by the 0.5 dB between a node's channels
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m first")
 def test_error_settings():
-    from analysis.step4_run import ERRORS, node_values, residual, setting
+    from analysis.simulate import ERRORS, node_values, residual, setting
     s = setting(6, 100, 1)
     _, _, values = node_values(s, 0, ERRORS["none"])
     truth = np.array([s["at_node"][v] for v in s["positions"].values()])
@@ -137,9 +137,9 @@ def test_advisor_page_shows_both_answers():
 
 
 # Nodes are placed only within the coverage angle, and a pattern is scored only there (never below the antenna's plane)
-@pytest.mark.skipif(not DATA.exists(), reason="run analysis/step3_true_patterns.m first")
+@pytest.mark.skipif(not DATA.exists(), reason="run analysis/true_patterns.m first")
 def test_coverage_angle():
-    from analysis.step4_run import setting
+    from analysis.simulate import setting
     s = setting(6, 100, 1, within=60)
     assert len(s["positions"]) == 100 and max(t for t, _ in s["positions"].values()) <= 60
     assert s["even"][s["scored"], 0].max() <= 60 and s["scored"].sum() < len(s["even"])
@@ -151,7 +151,7 @@ def test_coverage_angle():
 # The power in the scored part: a pattern that is 1 dB too high everywhere has 1 dB too much power, and the RMSE
 # without rescaling sees that, where the RMSE of the two shapes sees nothing
 def test_power_and_unscaled_rmse():
-    from analysis.step4_run import extras
+    from analysis.simulate import extras
     truth = np.array([0.0, -3.0, -10.0, -20.0])
     s = {"truth_even": truth, "scored": np.ones(4, bool), "scored60": np.array([1, 1, 0, 0], bool)}
     rmse60, rmse_abs, power, power60 = extras(s, truth + 1.0)
@@ -178,7 +178,7 @@ def test_lobes_by_peak_search():
 
 # A reconstructed cut read against the true one: the same cut gives the same numbers, a cut with a wider beam gives a wider beamwidth
 def test_read_cut():
-    from analysis.step16_cuts import read_cut
+    from analysis.read_cuts import read_cut
     x = np.pi * 5 * np.sin(np.radians(ANGLE))
     truth = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
     wide = 20 * np.log10(np.maximum(np.abs(np.sinc(0.8 * x / np.pi)), 1e-6))
@@ -192,7 +192,7 @@ def test_read_cut():
 # An error per array and number of nodes: the mean over all cases, the spread over the turns of the antenna (each turn
 # its own mean), and the share of cases in which the measure could not be read, which are kept apart and not hidden
 def test_bands_over_the_turns():
-    from analysis.step17_bands import bands
+    from analysis.error_bands import bands
     row = lambda turn, a, b: {"size": "6", "nodes": "100", "within": "90", "errors": "standard", "turn": str(turn), "width_along_pct": str(a), "width_across_pct": str(b)}
     rows = [row(0, 2, 2), row(0, 4, 4), row(4.5, 10, 10), row(4.5, "nan", 3)]
     b = bands(rows, "width_pct")[("6", 100, 90.0, "standard")]
@@ -200,10 +200,10 @@ def test_bands_over_the_turns():
     assert (b["low"], b["median"], b["high"]) == pytest.approx((3.7, 6.5, 9.3))  # the two cells (one beam, two turns) give 3 and 10
 
 
-# The rows of step 16 as errors: the sidelobe level of the reconstruction against the true one per cut; a cut whose true
+# The rows of read_cuts.py as errors: the sidelobe level of the reconstruction against the true one per cut; a cut whose true
 # pattern shows no sidelobe is not judged, and a reconstruction that shows none where the truth has one counts as failed
 def test_cut_errors():
-    from analysis.step17_bands import bands, cut_errors
+    from analysis.error_bands import bands, cut_errors
     base = {"size": "6", "nodes": "100", "within": "90", "errors": "standard", "turn": "0", "true_width": "17", "width": "18", "null_db": "-20"}
     rows = cut_errors([{**base, "true_sidelobe_db": "-13", "sidelobe_db": "-15", "at_true_sidelobe_db": "-14"},
                        {**base, "true_sidelobe_db": "-13", "sidelobe_db": "nan", "at_true_sidelobe_db": "-19"},
@@ -236,7 +236,7 @@ def test_first_sidelobes_matched_by_place():
 # The number of nodes from which an error stays within its target, read between the tested numbers on a log scale,
 # and the node spacing that goes with it on a cap of the sphere
 def test_rule_crossing_and_spacing():
-    from analysis.step18_rule import crossing, spacing_deg
+    from analysis.spacing_rule import crossing, spacing_deg
     assert crossing([100, 200, 400], [20.0, 10.0, 5.0], 10) == pytest.approx(200)
     assert crossing([100, 200, 400], [40.0, 20.0, 5.0], 10) == pytest.approx(200 * 2 ** 0.5)   # halfway between 200 and 400 on the log scales
     assert crossing([100, 200, 400], [5.0, 12.0, 5.0], 10) > 200                                # it has to stay within the target
@@ -244,10 +244,10 @@ def test_rule_crossing_and_spacing():
     assert spacing_deg(802, 90) == pytest.approx(np.degrees(np.sqrt(2 * np.pi / 802)))          # 5.07 degrees with every slot above the plane filled
 
 
-# The comparisons of step 19: per group the mean errors, with a first sidelobe that is not resolved and a beamwidth
+# The comparisons of comparisons.py: per group the mean errors, with a first sidelobe that is not resolved and a beamwidth
 # that cannot be read counted as shares and left out of the means
 def test_summary_of_a_comparison():
-    from analysis.step19_comparisons import summary
+    from analysis.comparisons import summary
     cases = [{"size": "4", "nodes": "100", "peak_db": "-0.2", "rmse_pct": "1.0"}, {"size": "4", "nodes": "100", "peak_db": "0.4", "rmse_pct": "3.0"}]
     cut = lambda width, a, b, true_b: {"size": "4", "nodes": "100", "true_width": "10", "width": width, "true_sidelobe_db": "-13", "sidelobe_db": "-12", "null_db": "-30",
                                       "true_first_a": "-13", "first_a": a, "true_first_b": true_b, "first_b": b}
