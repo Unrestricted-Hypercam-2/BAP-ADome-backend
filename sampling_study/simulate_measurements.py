@@ -19,6 +19,7 @@ from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
 from backend.geom import sph2cart
 from backend.interpolation import rbf
+from backend.interpolation.rbf_averaging import rbf_averaging
 from backend.positions import locate
 from backend.synthetic import draw_node_errors, synthetic_frame, uniform_subset
 
@@ -127,9 +128,10 @@ def split(s, est):
 
 
 # One random draw: the reconstruction in dBm at the even directions and along the two cuts (the true peak is 0 dBm)
-def reconstruct(s, draw, e=ERRORS["standard"]):
+def reconstruct(s, draw, e=ERRORS["standard"], method="rbf"):  # method: rbf, or rbf_averaging (smoothing weighted per node, amount from the readings)
     theta, phi, values = node_values(s, draw, e)
-    return split(s, rbf(theta, phi, values, s["q_theta"], s["q_phi"], noise_db=residual(e)))
+    f = rbf_averaging if method == "rbf_averaging" else rbf
+    return split(s, f(theta, phi, values, s["q_theta"], s["q_phi"], noise_db=residual(e)))
 
 
 # The errors of one reconstruction: RMSE in % of the peak, beamwidth in % on the cut along the steering plane and on the
@@ -157,7 +159,8 @@ def extras(s, est_even):
 # turns: which of the turns of evaluation_directions.py, by number. cuts_dir: where the reconstructed cuts of every case are kept (dBm,
 # the true peak is 0), in the order of the rows, so that a measure can be read from them again without another run
 def cases(job):
-    scheme, size, n, draws, name, within, turns, cuts_dir = job
+    scheme, size, n, draws, name, within, turns, cuts_dir, *rest = job
+    method = rest[0] if rest else "rbf"
     rows, kept = [], []
     pts = _data()[0]
     for d, (theta0, phi0) in enumerate(pts["directions"]):
@@ -166,7 +169,7 @@ def cases(job):
         for t in turns:
             s, turn = setting(size, n, d, t, scheme, within), float(pts["turns"].ravel()[t])
             for draw in range(draws):
-                est_even, est_cuts = reconstruct(s, draw + 10000 * t, ERRORS[name])
+                est_even, est_cuts = reconstruct(s, draw + 10000 * t, ERRORS[name], method)
                 rows.append([scheme, size, n, int(theta0), int(phi0), turn, draw, *errors(s, est_even, est_cuts), name, within, *extras(s, est_even), s["uncorrected"]])
                 kept.append(est_cuts.astype(np.float32))
     if cuts_dir:
@@ -185,11 +188,12 @@ if __name__ == "__main__":
     p.add_argument("--within", type=float, default=90, help="coverage angle: nodes only in slots within this many degrees from the top; 180 for every slot")
     p.add_argument("--turns", choices=["all", "even", "odd"], default="all", help="which of the antenna's turns of evaluation_directions.py: all, or every second one")
     p.add_argument("--cuts", help="folder to keep the reconstructed cuts of every case in")
+    p.add_argument("--method", choices=["rbf", "rbf_averaging"], default="rbf", help="the reconstruction: the backend's RBF, or the averaging RBF")
     args = p.parse_args()
     turns = tuple(range(len(_data()[0]["turns"].ravel())))[{"all": slice(None), "even": slice(0, None, 2), "odd": slice(1, None, 2)}[args.turns]]
     if args.cuts:
         Path(args.cuts).mkdir(parents=True, exist_ok=True)
-    jobs = [(k, s, n, 1 if e == "none" else args.draws, e, args.within, turns, args.cuts) for n in sorted(args.nodes, reverse=True) for s in args.sizes for k in args.schemes for e in args.errors]  # the slowest first; without errors every draw is the same
+    jobs = [(k, s, n, 1 if e == "none" else args.draws, e, args.within, turns, args.cuts, args.method) for n in sorted(args.nodes, reverse=True) for s in args.sizes for k in args.schemes for e in args.errors]  # the slowest first; without errors every draw is the same
     with Pool() as pool, open(args.out, "w", newline="") as f:
         w = csv.writer(f); w.writerow(COLUMNS)
         for done, rows in enumerate(pool.imap_unordered(cases, jobs), start=1):
