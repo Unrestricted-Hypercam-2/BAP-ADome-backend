@@ -24,31 +24,31 @@ class Msg:
         self.topic, self.payload = topic, payload.encode()
 
 
-# A good reply lands in the dataset, also one that leaves out the two max deviations (they are then 0); a short, a
+# A good reply lands in the dataset, also one that leaves out the two standard deviations (they are then 0); a short, a
 # non-numeric and a wrong-topic reply are dropped without raising, because an exception would stop the whole frame
 def test_measure_parser_survives_garbage():
     c, dataset, done = Client(), {}, threading.Event()
     mqtt_measure.subscribe(c, [("10", 1)], 123, {10, 14}, dataset, done)
     c.on_message(c, None, Msg("10", "T:123, N:1010, A1:2500, A2:2400, D1:3, D2:3"))
-    assert dataset[10]["antenna_1_avg"] == 2500 and dataset[10]["antenna_1_max_dev"] == 3 and not done.is_set()
+    assert dataset[10]["antenna_1_avg"] == 2500 and dataset[10]["antenna_1_std_dev"] == 3 and not done.is_set()
     for bad in [Msg("11", "T:123"), Msg("11", "T:123, N:1011, A1:2500"), Msg("11", "T:abc, N:x, A1:?, A2:?, D1:?, D2:?"), Msg("node-eleven", "")]:
         c.on_message(c, None, bad)
     assert set(dataset) == {10}
     c.on_message(c, None, Msg("12", "T:999, N:1012, A1:1, A2:1, D1:0, D2:0"))
     assert 12 not in dataset  # stale timestamp
     c.on_message(c, None, Msg("14", "T:123, N:1014, A1:2100, A2:2000"))
-    assert dataset[14]["antenna_2_avg"] == 2000 and dataset[14]["antenna_1_max_dev"] == 0 and dataset[14]["antenna_2_max_dev"] == 0 and done.is_set()
+    assert dataset[14]["antenna_2_avg"] == 2000 and dataset[14]["antenna_1_std_dev"] == 0 and dataset[14]["antenna_2_std_dev"] == 0 and done.is_set()
     assert "x" not in dataset[14]
 
 
-# A reply may carry the node's own position as x, y, z, with or without the two max deviations; all three or none
+# A reply may carry the node's own position as x, y, z, with or without the two standard deviations; all three or none
 def test_measure_parser_reads_position():
     c, dataset, done = Client(), {}, threading.Event()
     mqtt_measure.subscribe(c, [("10", 1)], 123, {10, 14, 15}, dataset, done)
     c.on_message(c, None, Msg("10", "T:123, N:1010, A1:2500, A2:2400, D1:3, D2:4, x:1.5, y:770, z:-2"))
-    assert (dataset[10]["x"], dataset[10]["y"], dataset[10]["z"]) == (1.5, 770.0, -2.0) and dataset[10]["antenna_2_max_dev"] == 4
+    assert (dataset[10]["x"], dataset[10]["y"], dataset[10]["z"]) == (1.5, 770.0, -2.0) and dataset[10]["antenna_2_std_dev"] == 4
     c.on_message(c, None, Msg("14", "T:123, N:1014, A1:2100, A2:2000, x:0, y:770, z:0"))
-    assert dataset[14]["y"] == 770.0 and dataset[14]["antenna_1_max_dev"] == 0
+    assert dataset[14]["y"] == 770.0 and dataset[14]["antenna_1_std_dev"] == 0
     c.on_message(c, None, Msg("15", "T:123, N:1015, A1:2100, A2:2000, x:0, y:770"))
     assert "x" not in dataset[15] and "y" not in dataset[15]  # an incomplete position counts as none
 

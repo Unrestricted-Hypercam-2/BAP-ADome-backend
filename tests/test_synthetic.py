@@ -30,7 +30,7 @@ def test_synthetic_frame_format():
     data = synthetic_frame(positions, missing=[3])
     assert set(data) == {1, 2}  # pogo 3 is missing
     assert set(data[1]) == {"pogo_ID", "node_ID", "antenna_1_avg", "antenna_2_avg",
-                            "antenna_1_max_dev", "antenna_2_max_dev"}
+                            "antenna_1_std_dev", "antenna_2_std_dev"}
     assert all(isinstance(v, int) for v in data[1].values())
     assert data[1]["antenna_1_avg"] > data[2]["antenna_1_avg"]  # pogo 1 is on boresight
 

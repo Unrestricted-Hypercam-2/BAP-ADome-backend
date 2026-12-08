@@ -86,8 +86,8 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 				"node_ID": int(contents[1][1]),
 				"antenna_1_avg": float(contents[2][1]),
 				"antenna_2_avg": float(contents[3][1]),
-				"antenna_1_max_dev": float(named.get("D1", 0)),  # a node may leave out the two max deviations: they count as 0
-				"antenna_2_max_dev": float(named.get("D2", 0))
+				"antenna_1_std_dev": float(named.get("D1", 0)),  # a node may leave out the two standard deviations: they count as 0
+				"antenna_2_std_dev": float(named.get("D2", 0))
 			}
 			if all(k in named for k in "xyz"):  # the node's own position, read from the panel; all three or none
 				reading.update({k: float(named[k]) for k in "xyz"})
@@ -97,8 +97,6 @@ def subscribe(client: mqtt_client, topic, reference_time, expected_IDs, dataset,
 			return
 		if stamp == reference_time:  # only add data to dataset if it shares the timestamp with the related prepare_measurement signal
 			dataset[topic] = reading
-		else:
-			print("message transfer time:", current_time - stamp)
 		if set(dataset) == expected_IDs:  # disconnect once all expected nodes have been received
 			messages_received_event.set()
 
@@ -145,7 +143,7 @@ def run(location_IDs, n_samples, broker=server):
 	# once done, output to a file for verification, testing only, actual output is in the dataset variable
 	# print("exporting test file!")
 	# with open("test_result.txt", "w") as f:
-	# 	f.write("pogo ID, node ID, antenna 1 average, antenna 2 average, antenna 1 max deviation, antenna 2 max deviation\n")
+	# 	f.write("pogo ID, node ID, antenna 1 average, antenna 2 average, antenna 1 standard deviation, antenna 2 standard deviation\n")
 	# 	for key in sorted(list(dataset)):
 	# 		f.write(str(dataset[key]))
 	# 		f.write("\n")

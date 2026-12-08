@@ -54,8 +54,8 @@ Discovery (`F` and `A`) runs the same way with its own 5 s timeout and no master
 
 ## What the backend receives
 
-A dict per frame, `{location_id: {"pogo_ID", "node_ID", "antenna_1_avg", "antenna_2_avg", "antenna_1_max_dev",
-"antenna_2_max_dev"}}`, plus the timestamp as frame id. `process_frame` stores it raw, checks it against the active
+A dict per frame, `{location_id: {"pogo_ID", "node_ID", "antenna_1_avg", "antenna_2_avg", "antenna_1_std_dev",
+"antenna_2_std_dev"}}`, plus the timestamp as frame id. `process_frame` stores it raw, checks it against the active
 set, converts counts to dBm (placeholder constants in `backend/synthetic.py` until subgroup 2 supplies the real curve),
 subtracts the per-node calibration offsets of the session, and reconstructs the pattern.
 
@@ -79,5 +79,5 @@ subtracts the per-node calibration offsets of the session, and reconstructs the 
 
 - The detector curve: counts to dBm, slope and offset as built, ADC reference, and where the chain stops being linear.
 - The sampling: the hub sets how many samples go into `_avg`; open is how fast the node samples, and whether
-  `_max_dev` is per sample or per burst.
+  `_std_dev` is per sample or per burst.
 - Whether a node can answer `find_nodes` while armed, and how long after power-up it is on the network.

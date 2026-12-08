@@ -9,7 +9,7 @@ ACTIVE = {1, 26}
 
 def reading(pogo_id, node_id, a1=2000, a2=1900):
     return {"pogo_ID": pogo_id, "node_ID": node_id, "antenna_1_avg": a1, "antenna_2_avg": a2,
-            "antenna_1_max_dev": 3, "antenna_2_max_dev": 4}
+            "antenna_1_std_dev": 3, "antenna_2_std_dev": 4}
 
 
 @pytest.fixture
