@@ -1,10 +1,10 @@
-# The one run of the analysis. For every test array, number of nodes, beam direction, turn of the antenna and random draw: the nodes
+# The one run of the sampling_study. For every test array, number of nodes, beam direction, turn of the antenna and random draw: the nodes
 # read the true pattern with their errors, each is corrected with its one offset, the pattern is reconstructed with
-# RBF, and the reconstruction is compared with the true pattern. One row per case in analysis/data/cases.csv.
-#   python -m analysis.simulate            # everything, about 39 000 cases
-#   python -m analysis.simulate --draws 2  # a quick look
-#   python -m analysis.simulate --sizes 4 6 8 --errors none noise channel double uncorrected --draws 10 --out analysis/data/cases_errors.csv
-#   python -m analysis.simulate --within 60 --cuts analysis/data/cuts --out analysis/data/cases_within60.csv   # nodes within 60 degrees of the top only
+# RBF, and the reconstruction is compared with the true pattern. One row per case in sampling_study/data/cases.csv.
+#   python -m sampling_study.simulate_measurements            # everything, about 39 000 cases
+#   python -m sampling_study.simulate_measurements --draws 2  # a quick look
+#   python -m sampling_study.simulate_measurements --sizes 4 6 8 --errors none noise channel double uncorrected --draws 10 --out sampling_study/data/cases_errors.csv
+#   python -m sampling_study.simulate_measurements --within 60 --cuts sampling_study/data/cuts --out sampling_study/data/cases_within60.csv   # nodes within 60 degrees of the top only
 import argparse
 import csv
 from functools import lru_cache
@@ -14,7 +14,7 @@ from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
-from analysis.measures import beam_direction, cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
+from sampling_study.pattern_measures import beam_direction, cut_beamwidth, cut_sidelobe_level, main_lobe, rmse_linear
 from backend.calibration import offsets_from_frame
 from backend.detector import total_power_db
 from backend.geom import sph2cart
@@ -42,7 +42,7 @@ COLUMNS = ["scheme", "size", "nodes", "theta0", "phi0", "turn", "draw", "rmse_pc
 # What stays the same over the draws of one array size, number of nodes, beam direction (number d of the list) and
 # turn of the antenna about the vertical (number t): the filled slots, what each node should read, the true pattern
 # and its measures, and where the reconstruction is asked for. The true pattern is kept in the antenna's own frame.
-# scheme: "slots" fills the dome's own slots; "fibonacci", "spiral" or "igloo" places the nodes freely (analysis/layouts.py)
+# scheme: "slots" fills the dome's own slots; "fibonacci", "spiral" or "igloo" places the nodes freely (sampling_study/node_placements.py)
 # within: the coverage angle, degrees from the top. Nodes are placed only in slots within it, and the reconstruction
 # is scored only within it and never below the antenna's plane
 def setting(size, n, d, t=0, scheme="slots", within=180):
@@ -55,7 +55,7 @@ def setting(size, n, d, t=0, scheme="slots", within=180):
         reading = lambda k: true[f"slots_{size}"][index[k], d, t]
         reference = lambda k: true["reference_slots"][index[k], 0]
     else:  # the placements lie one after the other in the file, in the order of layouts.npz
-        lay = np.load("analysis/data/layouts.npz")
+        lay = np.load("sampling_study/data/layouts.npz")
         start = sum(len(lay[k]) for k in lay.files[:lay.files.index(f"{scheme}_{n}")])
         positions = {i + 1: (float(a), float(b)) for i, (a, b) in enumerate(lay[f"{scheme}_{n}"])}
         reading = lambda k: true[f"placed_{size}"][start + k - 1, d, t]
@@ -78,10 +78,10 @@ def setting(size, n, d, t=0, scheme="slots", within=180):
             "q_phi": np.concatenate([even[:, 1], cut_tp[0][on[0], 1], cut_tp[1][on[1], 1]]) + turn}  # on the dome, the turned antenna's directions
 
 
-# The two files of directions.py and true_patterns.m, read once per process
+# The two files of evaluation_directions.py and antenna_patterns_arrays.m, read once per process
 @lru_cache(maxsize=None)
 def _data():
-    return loadmat("analysis/data/points.mat"), loadmat("analysis/data/true_patterns.mat")
+    return loadmat("sampling_study/data/points.mat"), loadmat("sampling_study/data/true_patterns.mat")
 
 
 # The n slots that are filled: farthest first among the slots within the coverage angle
@@ -154,7 +154,7 @@ def extras(s, est_even):
 
 
 # All cases of one array size and one number of nodes
-# turns: which of the turns of directions.py, by number. cuts_dir: where the reconstructed cuts of every case are kept (dBm,
+# turns: which of the turns of evaluation_directions.py, by number. cuts_dir: where the reconstructed cuts of every case are kept (dBm,
 # the true peak is 0), in the order of the rows, so that a measure can be read from them again without another run
 def cases(job):
     scheme, size, n, draws, name, within, turns, cuts_dir = job
@@ -181,9 +181,9 @@ if __name__ == "__main__":
     p.add_argument("--nodes", type=int, nargs="*", default=NODES)
     p.add_argument("--schemes", nargs="*", default=["slots"], help="slots (the dome's own), fibonacci, spiral, igloo")
     p.add_argument("--errors", nargs="*", default=["standard"], choices=list(ERRORS), help="what the nodes are off by, see ERRORS")
-    p.add_argument("--out", default="analysis/data/cases.csv")
+    p.add_argument("--out", default="sampling_study/data/cases.csv")
     p.add_argument("--within", type=float, default=90, help="coverage angle: nodes only in slots within this many degrees from the top; 180 for every slot")
-    p.add_argument("--turns", choices=["all", "even", "odd"], default="all", help="which of the antenna's turns of directions.py: all, or every second one")
+    p.add_argument("--turns", choices=["all", "even", "odd"], default="all", help="which of the antenna's turns of evaluation_directions.py: all, or every second one")
     p.add_argument("--cuts", help="folder to keep the reconstructed cuts of every case in")
     args = p.parse_args()
     turns = tuple(range(len(_data()[0]["turns"].ravel())))[{"all": slice(None), "even": slice(0, None, 2), "odd": slice(1, None, 2)}[args.turns]]
