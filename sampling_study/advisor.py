@@ -1,5 +1,5 @@
 # The advisor: how many nodes the dome needs for an antenna, read from the table of the analysis
-# (sampling_study/results/errors_vs_number_of_nodes.csv of errors_vs_number_of_nodes.py: the square arrays on the final layout, nodes within 90 degrees of the
+# (config/advisor_table.csv of errors_vs_number_of_nodes.py: the square arrays on the final layout, nodes within 90 degrees of the
 # top). Three steps: antenna size and frequency give a beamwidth, the beamwidth is placed between the two nearest test
 # antennas, and the answer is the fewest nodes at which the three errors are within the targets.
 import csv
@@ -49,7 +49,7 @@ def rule_range(width):
 
 # The table: {(size, nodes): {error: its mean over all cases, or the value that nine in ten combinations of beam
 # direction and turn of the antenna stay under}}, for the square arrays with the assumed node errors
-def table(path="sampling_study/results/errors_vs_number_of_nodes.csv", worst=False):
+def table(path="config/advisor_table.csv", worst=False):
     return {(int(r["size"]), int(r["nodes"])): {**{k: float(r[f"{c}_{'high' if worst else 'mean'}"]) for k, c in COLUMN.items()}, "unresolved": float(r["first_db_failed"])}  # the share of first sidelobes not resolved: the sidelobe error is the mean over the others
             for r in csv.DictReader(open(path)) if r["size"].isdigit() and float(r["within"]) == COVERAGE and r["errors"] == "standard"}
 
