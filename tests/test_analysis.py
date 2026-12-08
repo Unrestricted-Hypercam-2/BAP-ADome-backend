@@ -183,9 +183,10 @@ def test_read_cut():
     x = np.pi * 5 * np.sin(np.radians(ANGLE))
     truth = 20 * np.log10(np.maximum(np.abs(np.sinc(x / np.pi)), 1e-6))
     wide = 20 * np.log10(np.maximum(np.abs(np.sinc(0.8 * x / np.pi)), 1e-6))
-    tw, w, ts, s, at, null = read_cut(truth, truth)
+    tw, w, ts, s, at, null, *first = read_cut(truth, truth)
     assert w == tw and s == ts == pytest.approx(-13.26, abs=0.02) and at == pytest.approx(ts, abs=0.01)
-    tw, w, ts, s, at, null = read_cut(wide, truth)
+    assert first == pytest.approx([ts, ts, ts, ts])  # the first sidelobe on either side, true and reconstructed
+    tw, w, ts, s, at, null, *first = read_cut(wide, truth)
     assert w == pytest.approx(tw / 0.8, rel=0.02) and s == pytest.approx(-13.26, abs=0.05) and at < -13.26  # the true sidelobe's place is on the wide lobe's flank or in its null
 
 
@@ -197,7 +198,7 @@ def test_bands_over_the_turns():
     rows = [row(0, 2, 2), row(0, 4, 4), row(4.5, 10, 10), row(4.5, "nan", 3)]
     b = bands(rows, "width_pct")[("6", 100, 90.0, "standard")]
     assert b["mean"] == pytest.approx(16 / 3) and b["failed"] == pytest.approx(0.25)
-    assert (b["low"], b["median"], b["high"]) == pytest.approx((3.7, 6.5, 9.3))  # the two turns give 3 and 10
+    assert (b["low"], b["median"], b["high"]) == pytest.approx((3.7, 6.5, 9.3))  # the two cells (one beam, two turns) give 3 and 10
 
 
 # The rows of step 16 as errors: the sidelobe level of the reconstruction against the true one per cut; a cut whose true
@@ -211,7 +212,23 @@ def test_cut_errors():
     assert len(rows) == 3 and rows[2]["lobe_db"] is None  # the third cut is kept for its beamwidth only
     b = bands(rows, "lobe_db")[("6", 100, 90.0, "standard")]
     assert b["mean"] == pytest.approx(2.0) and b["failed"] == pytest.approx(0.5)
-    assert bands(rows, "at_lobe_db")[("6", 100, 90.0, "standard")]["mean"] == pytest.approx(3.5)  # 1 and 6 dB below the true level
+    sides = cut_errors([{**base, "true_sidelobe_db": "-13", "sidelobe_db": "-13", "at_true_sidelobe_db": "-13", "true_first_a": "-13", "first_a": "-14", "true_first_b": "-13", "first_b": "nan"}])
+    b = bands(sides, "first_db")[("6", 100, 90.0, "standard")]
+    assert b["mean"] == pytest.approx(1.0) and b["failed"] == pytest.approx(0.5)  # one first sidelobe 1 dB low, the other not resolved
     assert bands(rows, "cut_width_pct")[("6", 100, 90.0, "standard")]["mean"] == pytest.approx(100 / 17)  # all three cuts have a true beamwidth
     low = cut_errors([{**base, "true_sidelobe_db": "-34", "sidelobe_db": "-20", "at_true_sidelobe_db": "-30"}])  # a true sidelobe below -30 dB is not judged
     assert len(low) == 1 and ("6", 100, 90.0, "standard") not in bands(low, "lobe_db")
+
+
+# The first sidelobe on either side of the beam, matched by its place: the reconstruction has it when one of its lobes
+# lies within half a beamwidth of the true one; a lobe somewhere else does not count, and the end of the cut is no lobe
+def test_first_sidelobes_matched_by_place():
+    from analysis.measures import first_sidelobes, lobes
+    x = np.pi * 5 * np.sin(np.radians(ANGLE))
+    sinc = lambda f: 20 * np.log10(np.maximum(np.abs(np.sinc(f * x / np.pi)), 1e-6))
+    same = first_sidelobes(ANGLE, sinc(1), sinc(1))
+    assert len(same) == 2 and all(e == pytest.approx(t) == pytest.approx(-13.26, abs=0.02) for t, e in same)
+    assert all(e == pytest.approx(-13.26, abs=0.05) for _, e in first_sidelobes(ANGLE, sinc(1), sinc(0.8)))   # 4 degrees off: the same lobe
+    assert all(np.isnan(e) for _, e in first_sidelobes(ANGLE, sinc(1), sinc(0.5)))                            # 18 degrees off: another lobe
+    rising = np.where(np.abs(ANGLE) < 60, -12 * (ANGLE / 20.0) ** 2, -108 + (np.abs(ANGLE) - 60))             # one lobe, then a level that rises to the end of the cut
+    assert np.isnan(lobes(ANGLE, rising)["sidelobe_db"])
