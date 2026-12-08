@@ -41,16 +41,15 @@ Five methods were implemented with the same interface and tested on the same sim
 | RBF | A thin-plate spline through the nodes on the sphere | yes | none |
 | SH fit | A sum of spherical harmonics fitted to the readings | yes | degree, regularisation, horizon ring |
 | Slepian | Spherical harmonics recombined to live on the measured part only | yes | the same |
-| Lobe + RBF | Fit one beam shape, RBF on the rest | yes | assumes one clean beam |
 
 RMS error in the main lobe (within 20 dB of the peak), in dB, smaller is better:
 
-| Antenna, nodes | Old cubic | RBF | SH fit | Slepian | Lobe + RBF |
-|---|---|---|---|---|---|
-| Patch, 40 | 1.8 | **0.3** | 1.5 | 1.6 | 0.7 |
-| Horn, 40 | 1.9 | **1.2** | 1.6 | 1.6 | 1.3 |
-| 4×4 array, 80 | 3.4 | **2.2** | 4.4 | 4.4 | 3.1 |
-| 6×6 array, 200 | 2.9 | **1.7** | 4.5 | 4.5 | 2.6 |
+| Antenna, nodes | Old cubic | RBF | SH fit | Slepian |
+|---|---|---|---|---|
+| Patch, 40 | 1.8 | **0.3** | 1.5 | 1.6 |
+| Horn, 40 | 1.9 | **1.2** | 1.6 | 1.6 |
+| 4×4 array, 80 | 3.4 | **2.2** | 4.4 | 4.4 |
+| 6×6 array, 200 | 2.9 | **1.7** | 4.5 | 4.5 |
 
 Nodes needed for beamwidth within 10 %, direction within 10 % of the beamwidth and sidelobe level within 2 dB:
 
@@ -66,7 +65,6 @@ What decided it:
 - **RBF has the lowest error on every antenna we expect** (arrays), at every node count from 40 up.
 - **The spherical-harmonic fits miss the beamwidth of arrays:** 18 to 44 % error for the 4×4, 6×6 and 8×8 arrays even with 400 nodes.
 - **The old cubic needs about two to six times more nodes,** and its sidelobe error rises again at some node counts.
-- **Lobe + RBF assumes one clean beam,** which an array with sidelobes is not; it is never better than RBF there.
 - **RBF needs no settings.** Three ideas from the literature were tested and none improved it with few nodes:
   smoothing, fitting in power or in amplitude, and other building blocks (linear, cubic).
 

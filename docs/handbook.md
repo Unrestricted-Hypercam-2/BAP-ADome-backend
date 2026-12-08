@@ -317,7 +317,6 @@ The dome uses RBF. The other four stay in the code so an old measurement can be 
 | RBF | Bend a thin sheet through all node values at once, with distances measured in real space | `rbf.py` |
 | SH fit | Add up wave shapes that live on a whole sphere, the standard in antenna measurement | `sh_fit.py` |
 | Slepian | The same waves, recombined so they live on the measured part of the sphere only | `slepian.py` |
-| Lobe+RBF | First fit one beam shape, then use RBF for what is left over | `lobe_rbf.py` |
 
 ## 10. The documents
 
