@@ -1,5 +1,25 @@
 # Antenna dome backend
 
+## Why this repository exists
+
+The Antenna Dome of TU Delft measures the radiation pattern of an antenna in near real time. Power detectors at fixed
+positions on a dome around the antenna read the pattern at once, and the pattern between them is interpolated. Every
+detector is wired to the readout, so the number of detectors and their positions cannot be changed.
+
+The bachelor project "Wireless Reconfigurable Antenna Dome" (EE3L1, 2026) builds a new version: sensor nodes are placed
+in slots on modular panels and send their readings over a wireless network, so that the nodes can be moved to suit the
+antenna under test. Subgroup 1 designs the dome and its panels, subgroup 2 the sensor nodes, and subgroup 3 the
+software. This repository is the software of subgroup 3. It does three things:
+
+1. **Collect the readings** of all nodes over Wi-Fi with MQTT (`scripts/hub.py`, `scripts/mqtt_*.py`).
+2. **Turn the readings into a radiation pattern**: link every reading to the slot of its node, correct each node with
+   one offset, and interpolate the pattern with a radial basis function on the sphere (`backend/`).
+3. **Advise how many nodes an antenna needs and in which slots**, based on a simulation study of 16 test antennas
+   (`sampling_study/`, with its plots in `plots/`).
+
+The sensor nodes had not been built when this was written, so everything is tested with simulated nodes and simulated
+radiation patterns.
+
 ## Install
 
 ```bash
@@ -9,38 +29,47 @@ pip install -r requirements.txt    # numpy, scipy, matplotlib, paho-mqtt, pytest
 python -m pytest -q
 ```
 
-`ModuleNotFoundError: No module named 'backend'` means the venv is not active.
+`ModuleNotFoundError: No module named 'backend'` means the venv is not active. All commands run from the repo root.
+
+## Run
+
+- `python scripts/hub.py <verb> -h`: the hub command line (find-nodes, measure, live, calibrate, sessions, reprocess, export).
+  The MQTT broker settings are in `config/mosquitto.conf`, the network set-up in `docs/network_setup.md`.
+- `python -m sampling_study.advisor_page`: the advisor in the browser (http://localhost:8050): antenna size and
+  frequency in, number of nodes and the slots to fill out.
+- `sampling_study/PIPELINE.md`: how the study is run again, file by file.
+- `docs/handbook.md`: every command of the hub and what it produces.
 
 ## Where is what
 
 ```
-backend/         the processing library: everything the scripts call
-  interpolation/   interpolation methods, one file each; METHODS in __init__.py is the table the charts use
-  synthetic.py     synthetic antennas, node errors and synthetic measurement frames
-  detector.py      ADC counts to dBm and the two-channel sum (placeholder constants until subgroup 2's curve)
-  pipeline.py      one frame in, pattern out: store, check, convert, calibrate, reconstruct
-  positions.py     slot table, active set, node-to-angle mapping
-  advisor.py       how many nodes an antenna needs, from the sampling study's curves
-  calibration.py   per-node offsets from a frame with a known source
-  storage.py       SQLite: sessions, raw frames, offsets
-  metrics.py       the error measures: RMS in dB and linear, peak direction, beamwidth, sidelobes
-  evaluate.py      every error metric of one method on one case
-  plot.py, geom.py polar/3D dome plots and cut; sphere geometry
-sampling_study/  the study behind the thesis: how many nodes an antenna needs (start at its PIPELINE.md)
-plots/           the plots of that study
-scripts/         everything you run: hub.py (the command line), advise.py, the MQTT scripts, the experiments
-config/          which pogo id sits at which angle, and the active sets
-data/            real data that was not generated (two old-dome frames)
-tests/           one test file per library file, plus the hub and the parsers
-docs/            the handbook, the notes per week, the advisor, why RBF, the interface page
-out/             PNGs the hub writes (ignored by git)
+backend/          the processing library: storage, slot positions, detector conversion, calibration, interpolation
+sampling_study/   the study of how many nodes an antenna needs, and the advisor
+plots/            the plots of that study (PNG, and PDF in plots/pdf)
+scripts/          the hub, the MQTT tools, and the experiments of the earlier study of November
+config/           slot tables, active node sets, MQTT broker settings
+data/             real data that was not generated
+tests/            the tests (python -m pytest -q)
+docs/             handbook, commands, network set-up, notes per week
 ```
 
-## Run
+## Slot tables and angles
 
-The full tour, with every command and what it produces, is `docs/handbook.md`.
+Angles are `theta_deg` from the top of the dome (0 = top, 90 = the plane of the antenna) and `phi_deg` the azimuth.
 
-- `python scripts/advise_page.py`, it opens http://localhost:8050 in the browser: the advisor, antenna size and acceptable error in, number of nodes out.
-- `python scripts/hub.py <verb> -h`: the hub command line (find-nodes, measure, live, calibrate, sessions, reprocess, export).
-- `python scripts/show_case.py`: one test case from measurement to plots; `python scripts/sweep_nodes.py`: the node study.
-  Why the dome uses RBF: `docs/why_rbf.md`. All commands run from the repo root.
+- `config/slots_dome_1107.csv`: the final layout of 7 December 2026, 1107 slots on 21 panels; 802 lie above the plane
+  of the antenna. Made from subgroup 1's CAD export `data/subgroup1/dome_points_spherical_oversampled.csv` with
+  `scripts/import_slots.py`.
+- `config/slots_dome.csv`: the earlier layout of 23 November 2026, 747 slots (`data/subgroup1/dome_points_spherical_def.csv`).
+- `config/slots_old36.csv`: the 36 positions of the previous dome. Still the default of the hub and of the tests.
+
+`data/old_dome/` holds two measured frames of the previous dome (a WR28 waveguide and a BBox array, 6 November 2026),
+which `python scripts/import_mat.py data/old_dome/*.mat` loads into the database.
+
+## Open points
+
+- The slot numbers are the row numbers of the CAD export, and phi = 0 is provisional. Both have to be agreed with
+  subgroup 1 before real nodes are placed.
+- The conversion from detector counts to dBm in `backend/detector.py` uses placeholder constants until subgroup 2
+  supplies the measured curve.
+- The node errors in the study are assumed values; they have to be measured once the nodes exist.
