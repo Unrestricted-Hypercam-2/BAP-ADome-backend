@@ -1,5 +1,7 @@
 # Documents
 
+The handbook, the commands and the notes per week. The study behind the thesis has its own description in `sampling_study/README.md` and `sampling_study/PIPELINE.md`.
+
 | File | What it is |
 |---|---|
 | `handbook.md` | Start here: everything on this branch, the command for each part, what comes out, what is done and what is in progress |
