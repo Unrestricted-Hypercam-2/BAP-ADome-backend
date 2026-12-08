@@ -7,7 +7,7 @@ import pytest
 from backend.detector import total_power_db
 from backend.synthetic import beam_db, synthetic_frame
 from backend.positions import load_positions, locate
-from backend.metrics import METHODS, cubic_old, hemisphere_grid, lobe_rbf, slepian, nmse_db, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, shape_errors
+from backend.metrics import METHODS, cubic_old, hemisphere_grid, slepian, nmse_db, peak_error, rbf, rms_error_db, rms_error_lin, sh_fit, shape_errors
 
 ALL = list(METHODS.values())
 INTERPOLATORS = [(cubic_old, 1e-6), (partial(rbf, noise_db=None), 1e-6)]  # reproduce the samples; the fits smooth
@@ -211,19 +211,6 @@ def test_slepian_basis_and_fit(dome):
     pattern = lambda theta: -20 + 10 * np.cos(np.radians(theta)) ** 2
     est = slepian(dome[0], dome[1], pattern(dome[0]), gt, gp, L=2, reg=1e-8, reg_cap=1e-8, cap_deg=90.0, pad_db=None)
     assert est == pytest.approx(pattern(gt), abs=0.05)  # 0.014 in practice: without the ring the edge is poorly conditioned
-
-
-# Lobe-residual RBF: on a noise-free cos^20 beam the fitted lobe finds the direction within a degree, and the
-# reconstruction is at least as good as plain RBF where the dome has points
-def test_lobe_rbf(dome):
-    from backend.interpolation.lobe_rbf import fit_lobe
-    gt, gp = hemisphere_grid(2)
-    v = beam_db(dome[0], dome[1], 30, 45, 20)
-    p = fit_lobe(dome[0], dome[1], v)
-    assert abs(p[0] - 30) < 1 and abs((p[1] - 45 + 180) % 360 - 180) < 1 and abs(p[3] - 20) < 1
-    truth = beam_db(gt, gp, 30, 45, 20)
-    from backend.metrics import rbf
-    assert rms_error_db(lobe_rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) <= rms_error_db(rbf(dome[0], dome[1], v, gt, gp), truth, gt, theta_max=60) + 1e-6
 
 
 # Fitting linear power or amplitude instead of dB still passes through the samples, with the smoothing switched off

@@ -200,8 +200,8 @@ def test_sweep_nodes(tmp_path):
     r = subprocess.run([sys.executable, "scripts/sweep_nodes.py", "--types", "patch", "array_4x4", "--nodes", "15", "30", "--seeds", "1", "--step", "6", "--out", str(tmp_path)], capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
     rows = list(csv.DictReader(open(tmp_path / "nodes_sweep.csv")))
-    assert len(rows) == 2 * 2 * 6 * 2 and (tmp_path / "nodes_patch.png").exists() and (tmp_path / "nodes_array_4x4.png").exists()
-    assert {x["method"] for x in rows} == {"Old cubic", "RBF", "SH fit", "RBF in dB", "Slepian", "Lobe+RBF"}
+    assert len(rows) == 2 * 2 * 5 * 2 and (tmp_path / "nodes_patch.png").exists() and (tmp_path / "nodes_array_4x4.png").exists()
+    assert {x["method"] for x in rows} == {"Old cubic", "RBF", "SH fit", "RBF in dB", "Slepian"}
     rbf30 = {int(x["calibrated"]): float(x["rms_mean"]) for x in rows if x["type"] == "patch" and x["method"] == "RBF" and x["nodes"] == "30"}
     assert rbf30[1] < rbf30[0]  # calibration removes the 2 dB node errors
     for x in rows:
