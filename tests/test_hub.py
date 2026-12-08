@@ -1,4 +1,4 @@
-# Checks the hub command line as a real subprocess (the verbs that need no broker), the node-count study, and the advisor in its three forms.
+# Checks the hub command line as a real subprocess (the verbs that need no broker) and the import of slot tables.
 import csv
 import re
 import subprocess
@@ -102,8 +102,7 @@ def test_import_slots_of_the_denser_dome(tmp_path):
     assert np.allclose(np.c_[np.sin(t) * np.cos(f), np.sin(t) * np.sin(f), np.cos(t)], np.c_[u[:, 0], -u[:, 2], u[:, 1]], atol=2e-3)
 
 
-# The slots to fill for a number of nodes: that many of the dome's slots within the given angle from the top, written as
-# an active set the hub can read, and drawn on the picture of all slots
+# export writes a session as CSV or .mat, and says so plainly when the session does not exist
 def test_export(db, tmp_path):
     out = run("export", "--session", "1", "--db", str(db), "--out", str(tmp_path / "x"))
     assert "71 readings" in out and (tmp_path / "x" / "session1.csv").exists()
@@ -113,8 +112,7 @@ def test_export(db, tmp_path):
     assert r.returncode != 0 and "no session 9" in r.stderr
 
 
-# The advisor page: one answer for the chosen kind of antenna (an array with sidelobes unless a single beam is chosen), the
-# same number as backend/advisor.py, the expected errors, a chart, and a plain message instead of a crash on bad input
+# A command that converts readings warns that the detector constants are placeholders; one that only lists does not
 def test_placeholder_warning(db, tmp_path):
     r = subprocess.run([sys.executable, *HUB, "export", "--session", "1", "--db", str(db), "--out", str(tmp_path)], capture_output=True, text=True)
     assert "detector constants are placeholders" in r.stderr
@@ -122,8 +120,7 @@ def test_placeholder_warning(db, tmp_path):
     assert "placeholders" not in r.stderr
 
 
-# The self-contained advisor page carries the study's curves and the calculation, with nothing left to fill in; the
-# calculation in the page is the one of backend/advisor.py, so run in a JavaScript engine it gives the same numbers
+# On the uv plane the beam is drawn where it points
 def test_plot_uv_puts_the_beam_where_it_points():
     import matplotlib
     matplotlib.use("Agg")
@@ -211,6 +208,3 @@ def test_measure_can_export_at_once(tmp_path, monkeypatch):
     assert len(rows) == 36 and rows[0]["frame"] == "7" and {"antenna_1_avg", "power_db"} <= set(rows[0])
     hub.cmd_measure(hub.p.parse_args(["measure", "--active", str(active), "--export", "mat", *common]))
     assert (tmp_path / "session3.mat").exists()
-
-
-# The processing walkthrough draws its five figures, and in its example calibration lowers the main-lobe error
