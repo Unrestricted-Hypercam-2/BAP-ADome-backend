@@ -198,3 +198,20 @@ def test_bands_over_the_turns():
     b = bands(rows, "width_pct")[("6", 100, 90.0, "standard")]
     assert b["mean"] == pytest.approx(16 / 3) and b["failed"] == pytest.approx(0.25)
     assert (b["low"], b["median"], b["high"]) == pytest.approx((3.7, 6.5, 9.3))  # the two turns give 3 and 10
+
+
+# The rows of step 16 as errors: the sidelobe level of the reconstruction against the true one per cut; a cut whose true
+# pattern shows no sidelobe is not judged, and a reconstruction that shows none where the truth has one counts as failed
+def test_cut_errors():
+    from analysis.step17_bands import bands, cut_errors
+    base = {"size": "6", "nodes": "100", "within": "90", "errors": "standard", "turn": "0", "true_width": "17", "width": "18", "null_db": "-20"}
+    rows = cut_errors([{**base, "true_sidelobe_db": "-13", "sidelobe_db": "-15", "at_true_sidelobe_db": "-14"},
+                       {**base, "true_sidelobe_db": "-13", "sidelobe_db": "nan", "at_true_sidelobe_db": "-19"},
+                       {**base, "true_sidelobe_db": "nan", "sidelobe_db": "-20", "at_true_sidelobe_db": "nan"}])
+    assert len(rows) == 3 and rows[2]["lobe_db"] is None  # the third cut is kept for its beamwidth only
+    b = bands(rows, "lobe_db")[("6", 100, 90.0, "standard")]
+    assert b["mean"] == pytest.approx(2.0) and b["failed"] == pytest.approx(0.5)
+    assert bands(rows, "at_lobe_db")[("6", 100, 90.0, "standard")]["mean"] == pytest.approx(3.5)  # 1 and 6 dB below the true level
+    assert bands(rows, "cut_width_pct")[("6", 100, 90.0, "standard")]["mean"] == pytest.approx(100 / 17)  # all three cuts have a true beamwidth
+    low = cut_errors([{**base, "true_sidelobe_db": "-34", "sidelobe_db": "-20", "at_true_sidelobe_db": "-30"}])  # a true sidelobe below -30 dB is not judged
+    assert len(low) == 1 and ("6", 100, 90.0, "standard") not in bands(low, "lobe_db")
