@@ -9,3 +9,5 @@ A single file: `python -m pytest -q tests/test_pipeline.py`. A single test: add 
 Use the project's own Python: activate the virtual environment first (`source .venv/bin/activate`), otherwise an older
 SciPy on the computer makes five files fail to load. A full run takes about 15 seconds; `test_hub.py` is the slow one
 because it starts the real scripts.
+
+`test_sampling_study.py` covers the files of `sampling_study/`.
