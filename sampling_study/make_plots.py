@@ -21,7 +21,7 @@ from sampling_study.pattern_measures import cut_beamwidth, lobes
 from sampling_study.simulate_measurements import reconstruct, setting
 from sampling_study.node_spacing_rule import spacing_deg
 
-OUT = Path("plots")  # PNG for reading on GitHub, the PDF of each in plots/pdf for the report
+OUT = Path("plots")  # PNG, and the PDF of each in plots/pdf for the report; not kept in git
 FULL = 6.3  # inches: 16 cm, the text width of the report
 ARRAY = {"4": "#0072B2", "6": "#E69F00", "8": "#009E73", "10": "#CC79A7", "12": "#D55E00"}  # Okabe-Ito; the same array has the same colour in every figure
 CONTEXT, GREY = "0.75", "0.5"
@@ -35,7 +35,7 @@ plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Arial", "
 
 # The table of errors_vs_number_of_nodes.py: {(antenna, nodes, coverage angle, error setting): {column: value}}
 def bands():
-    return {(r["size"], int(r["nodes"]), float(r["within"]), r["errors"]): {k: float(v) for k, v in r.items() if k not in ("size", "errors")} for r in csv.DictReader(open("sampling_study/results/errors_vs_number_of_nodes.csv"))}
+    return {(r["size"], int(r["nodes"]), float(r["within"]), r["errors"]): {k: float(v) for k, v in r.items() if k not in ("size", "errors")} for r in csv.DictReader(open("config/advisor_table.csv"))}
 
 
 # The table of summary_of_comparisons.py: {(kind, variant, antenna, nodes): {column: value}}
