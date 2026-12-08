@@ -1,8 +1,8 @@
-% What the nodes really read at the dome's radius. The patterns of true_patterns.m are far-field patterns; the nodes
+% What the nodes really read at the dome's radius. The patterns of antenna_patterns_arrays.m are far-field patterns; the nodes
 % sit 78.5 cm from the antenna, and the far field of the larger arrays only starts beyond that (2 D^2 / wavelength).
 % Here MATLAB's phased.SphericalWavefrontArrayResponse gives the same arrays' response at that distance, in the same
-% directions, written to analysis/data/near_field.mat. near_field_table.py compares the two.
-%   matlab -batch "run('analysis/near_field.m')"
+% directions, written to sampling_study/data/near_field.mat. near_vs_far_field_table.py compares the two.
+%   matlab -batch "run('sampling_study/pattern_at_dome_radius.m')"
 here = fileparts(mfilename('fullpath'));
 pts = load(fullfile(here, 'data', 'points.mat'));
 fc = 28e9; lambda = physconst('LightSpeed') / fc;
@@ -34,7 +34,7 @@ for n = sizes
     end
     out.(sprintf('slots_%d', n)) = slots; out.(sprintf('even_%d', n)) = even; out.(sprintf('cuts_%d', n)) = cuts;
 
-    % check: very far away the same object must give the far-field pattern of true_patterns.m (three directions off the nulls)
+    % check: very far away the same object must give the far-field pattern of antenna_patterns_arrays.m (three directions off the nulls)
     w = weights(fc, [0; 90]); tp = [20 0; 50 0; 40 90; 0 0];
     a = power(tp, w, 1e4); b = 20 * log10(abs(w' * far(fc, azel(tp))))'; c = 20 * log10(abs(w' * bare(fc, azel(tp))))';
     fprintf('%2dx%-2d  at 10 km against the far field with the element pattern: %.4f dB, without it: %.4f dB;  far field starts at %.0f cm\n', n, n, ...
