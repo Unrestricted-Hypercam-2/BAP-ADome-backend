@@ -1,6 +1,7 @@
 # backend
 
 The processing library. Everything the hub and the experiments call lives here; nothing in it talks to the network.
+The study of how many nodes an antenna needs, and the advisor that came out of it, are in `sampling_study/`; `advisor.py` here belongs to the earlier study of November.
 
 | File | Does |
 |---|---|
