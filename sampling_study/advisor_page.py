@@ -1,7 +1,7 @@
 # The advisor as one page: fill in the antenna's size and the frequency, read how many nodes the dome needs and which
-# slots to fill. Runs on the hub laptop without internet; the calculation is analysis/advisor.py.
-#   python -m analysis.advisor_page            # opens http://localhost:8050
-#   python -m analysis.advisor_page --port 8060 --no-open
+# slots to fill. Runs on the hub laptop without internet; the calculation is sampling_study/advisor.py.
+#   python -m sampling_study.advisor_page            # opens http://localhost:8050
+#   python -m sampling_study.advisor_page --port 8060 --no-open
 import argparse
 import csv
 import html
@@ -13,8 +13,8 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from analysis.advisor import DOME_RADIUS_CM, NAME, SLOTS, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
-from analysis.layouts import largest_hole
+from sampling_study.advisor import DOME_RADIUS_CM, NAME, SLOTS, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
+from sampling_study.node_placements import largest_hole
 from backend.geom import sph2cart
 
 PAGE = """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -129,7 +129,7 @@ def result(width, known, targets, far_cm=None):
         r, (few, many) = rule(width), rule_range(width)
         out += (f"<p><small>By the spacing rule: about {r['width_pct']:.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart; between {few:.0f} and {many:.0f} over the ten test antennas), "
                 f"about {r['sidelobe_db']:.0f} for the first sidelobes as well ({SPACING['sidelobe_db']} beamwidths apart; found for beams of 11° and wider).</small></p>")
-    if far_cm and far_cm > DOME_RADIUS_CM:  # table_near_field.md: arrays up to twice too close changed by less than 0.4 % and 0.3 dB
+    if far_cm and far_cm > DOME_RADIUS_CM:  # near_vs_far_field.md: arrays up to twice too close changed by less than 0.4 % and 0.3 dB
         out += (f"<p class=warn>The nodes sit {DOME_RADIUS_CM} cm from the antenna; the far field of this antenna starts at about {far_cm:.0f} cm. "
                 f"The beamwidth and the sidelobe level are hardly changed by that (checked up to a far-field distance of 154 cm), but the nulls are filled in.</p>")
     if a["narrower"]:
