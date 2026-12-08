@@ -32,7 +32,7 @@ def spacing_deg(n, within):
 
 
 if __name__ == "__main__":
-    rows = [r for r in csv.DictReader(open(OUT / "errors_vs_number_of_nodes.csv")) if r["within"] == "90.0" and r["errors"] == "standard" and r["size"].isdigit()]
+    rows = [r for r in csv.DictReader(open("config/advisor_table.csv")) if r["within"] == "90.0" and r["errors"] == "standard" and r["size"].isdigit()]
     sizes = sorted({int(r["size"]) for r in rows})
     lines = ["Node spacing over half-power beamwidth at which the error comes within its target and stays there (nodes within 90 degrees of the top, "
              "the assumed node errors, 9 beam directions, 16 turns of the antenna, 8 draws). In brackets the number of nodes. "
