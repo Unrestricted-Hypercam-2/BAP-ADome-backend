@@ -50,7 +50,7 @@ def rule_range(width):
 # The table: {(size, nodes): {error: its mean over all cases, or the value that nine in ten combinations of beam
 # direction and turn of the antenna stay under}}, for the square arrays with the assumed node errors
 def table(path="analysis/figures/table_bands.csv", worst=False):
-    return {(int(r["size"]), int(r["nodes"])): {k: float(r[f"{c}_{'high' if worst else 'mean'}"]) for k, c in COLUMN.items()}
+    return {(int(r["size"]), int(r["nodes"])): {**{k: float(r[f"{c}_{'high' if worst else 'mean'}"]) for k, c in COLUMN.items()}, "unresolved": float(r["first_db_failed"])}  # the share of first sidelobes not resolved: the sidelobe error is the mean over the others
             for r in csv.DictReader(open(path)) if r["size"].isdigit() and float(r["within"]) == COVERAGE and r["errors"] == "standard"}
 
 
@@ -63,10 +63,10 @@ def advise(width, targets=TARGET, tab=None, every_direction=False):
     lo = max((s for s in sizes if BEAMWIDTH[s] <= w), key=BEAMWIDTH.get)
     hi = min((s for s in sizes if BEAMWIDTH[s] >= w), key=BEAMWIDTH.get)
     share = 0.0 if lo == hi else (np.log(w) - np.log(BEAMWIDTH[lo])) / (np.log(BEAMWIDTH[hi]) - np.log(BEAMWIDTH[lo]))  # of the wider one
-    errors = {n: {k: (1 - share) * tab[(lo, n)][k] + share * tab[(hi, n)][k] for k in TARGET} for n in nodes}
+    errors = {n: {k: (1 - share) * tab[(lo, n)][k] + share * tab[(hi, n)][k] for k in (*TARGET, "unresolved")} for n in nodes}
     enough = [n for n in nodes if all(errors[n][k] <= targets[k] for k in TARGET)]
     n = enough[0] if enough else None
-    return {"nodes": n, "errors": errors[n or nodes[-1]], "all_slots": nodes[-1],
+    return {"nodes": n, "errors": errors[n or nodes[-1]], "all_slots": nodes[-1], "unresolved": errors[n or nodes[-1]]["unresolved"],
             "narrower": width < BEAMWIDTH[sizes[0]] - 0.3,   # narrower than any test antenna: the answer is a lower bound
             "wider": width > BEAMWIDTH[sizes[-1]] + 0.3}     # wider than any test antenna: the answer is on the safe side
 
