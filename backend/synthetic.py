@@ -104,7 +104,11 @@ UNEVEN = ("dipole", "waveguide", "vivaldi", "fan")  # much wider in one plane th
 
 # Random detector errors for a slot table: one gain error per node (what calibration removes) and a smaller one per
 # channel (the within-node asymmetry we accept), both in dB, reproducible from the seed
-def draw_node_errors(positions, node_db=2.0, channel_db=0.5, seed=0):
+def draw_node_errors(positions, node_db=2.0, channel_db=0.5, seed=0, per_slot=False):  # per_slot: a node's errors depend on its slot only, not on which others are filled
+    if per_slot:
+        node = {p: float(np.random.default_rng([seed, p]).normal(0, node_db)) for p in positions}
+        chan = {p: tuple(float(x) for x in np.random.default_rng([seed, p, 1]).normal(0, channel_db, 2)) for p in positions}
+        return node, chan
     rng = np.random.default_rng(seed)
     node = {p: float(rng.normal(0, node_db)) for p in positions}
     chan = {p: tuple(float(x) for x in rng.normal(0, channel_db, 2)) for p in positions}

@@ -190,3 +190,13 @@ def test_matlab_reference_patterns():
             assert np.abs(ref[name](GT, GP, t0, p0) - ours)[strong].max() < 0.5, (name, t0, p0)
     with pytest.raises(ValueError):
         ref["array_4x4"](GT, GP, 33, 10)  # an array only has the beam directions MATLAB computed
+
+
+# per_slot: a node keeps its errors when other slots are filled or emptied
+def test_per_slot_errors_do_not_depend_on_the_other_slots():
+    from backend.synthetic import draw_node_errors
+    few = {3: (10.0, 0.0), 7: (20.0, 90.0)}
+    many = {1: (5.0, 0.0), 3: (10.0, 0.0), 5: (15.0, 45.0), 7: (20.0, 90.0)}
+    a, b = draw_node_errors(few, seed=4, per_slot=True), draw_node_errors(many, seed=4, per_slot=True)
+    assert a[0][3] == b[0][3] and a[1][7] == b[1][7]
+    assert a[0][3] != draw_node_errors(few, seed=5, per_slot=True)[0][3]
