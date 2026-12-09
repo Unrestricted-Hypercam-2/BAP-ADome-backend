@@ -24,6 +24,8 @@ from sampling_study.node_spacing_rule import spacing_deg
 OUT = Path("plots")  # PNG, and the PDF of each in plots/pdf for the report; not kept in git
 FULL = 6.3  # inches: 16 cm, the text width of the report
 ARRAY = {"4": "#0072B2", "6": "#E69F00", "8": "#009E73", "10": "#CC79A7", "12": "#D55E00"}  # Okabe-Ito; the same array has the same colour in every figure
+THESIS = ("4", "6", "8", "10")  # the arrays the thesis shows: up to 10 x 10 (11 x 11 and 12 x 12 stay in the data and the advisor)
+RULE = {"width_pct": 0.70, "sidelobe_db": 0.54}  # the ratios over the 3 x 3 to 10 x 10 arrays, as in the thesis (the advisor's SPACING also uses 11 and 12)
 CONTEXT, GREY = "0.75", "0.5"
 ANGLE = np.arange(-90, 90.25, 0.25)
 POWER = "Power relative to the peak (dB)"
@@ -149,7 +151,7 @@ def antenna_cuts():
     half = ANGLE >= 0
     level = lambda s: np.maximum(patterns()[f"cuts_{s}"][0, 0] - np.nanmax(patterns()[f"cuts_{s}"][0, 0]), -60)[half]
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.4), sharey=True)
-    for s, style, text in (("4", dict(color=ARRAY["4"]), "4 × 4"), ("8", dict(color=ARRAY["8"]), "8 × 8"), ("12", dict(color=ARRAY["12"]), "12 × 12"),
+    for s, style, text in (("4", dict(color=ARRAY["4"]), "4 × 4"), ("8", dict(color=ARRAY["8"]), "8 × 8"), ("10", dict(color=ARRAY["10"]), "10 × 10"),
                            ("horn", dict(color=GREY, ls="--", lw=1.0), "horn"), ("patch", dict(color=GREY, ls=":", lw=1.0), "patch")):
         axes[0].plot(ANGLE[half], level(s), label=text, **style)
     for s, shade, text in (("8", "k", "uniform"), ("taylor8x8_20", "#9ecae1", "taper −20 dB"), ("taylor8x8", "#4292c6", "taper −25 dB"), ("taylor8x8_30", "#084594", "taper −30 dB")):
@@ -232,7 +234,7 @@ def shown(r, key):
 
 # The errors against the number of nodes: one array per column, one measure per row. The array of the panel in its
 # colour with the band of eight in ten beam directions and turns, the other arrays as grey lines
-def nodes(show=("4", "8", "12")):
+def nodes(show=("4", "8", "10")):
     b = bands()
     rows = lambda s: sorted((n, r) for (size, n, w, e), r in b.items() if size == s and w == COVERAGE and e == "standard")
     fig, axes = plt.subplots(3, 3, figsize=(FULL, 5.0), sharex=True, sharey="row")
@@ -241,14 +243,12 @@ def nodes(show=("4", "8", "12")):
                                                            (None, "First sidelobes not resolved (%)", None, None, (0, 100)))):
         for col, mine in enumerate(show):
             ax = axes[row, col]
-            for s in ARRAY:
+            for s in (mine,):  # one array per panel
                 pts = [(n, r) for n, r in rows(s) if key is None or shown(r, key)]
                 n = [p[0] for p in pts]
                 y = [100 * p[1]["first_db_failed"] if key is None else p[1][f"{key}_mean"] for p in pts]
                 if s != mine:
                     ax.plot(n, y, color=CONTEXT, lw=0.8, zorder=1); continue
-                if key:
-                    ax.fill_between(n, [p[1][f"{key}_low"] for p in pts], [p[1][f"{key}_high"] for p in pts], color=ARRAY[s], alpha=0.22, lw=0, zorder=2)
                 ax.plot(n, y, "-o", color=ARRAY[s], zorder=3)
             if target:
                 ax.axhline(target, color="k", ls=":", lw=0.8, zorder=0); ax.set_yscale("log"); log_axis(ax.yaxis, ticks)
@@ -256,7 +256,6 @@ def nodes(show=("4", "8", "12")):
             label(ax, 3 * row + col, f"{mine} × {mine} array, HPBW {BEAMWIDTH[int(mine)]:.1f}°" if row == 0 else "")
         axes[row, 0].set_ylabel(text)
     name_target(axes[0, 2], 10, "target\n10 %"); name_target(axes[1, 2], 1.5, "target\n1.5 dB")
-    axes[0, 0].annotate("other arrays", (300, 16), color="0.45", fontsize=7.5)
     axes[2, 1].set_xlabel("Number of nodes")
     save(fig, "errors_vs_number_of_nodes")
 
@@ -286,16 +285,16 @@ def errors():
 # The rule: the errors of all ten arrays against the node spacing in beamwidths fall on one curve
 def rule():
     b = bands()
-    sizes = sorted(BEAMWIDTH); colours = plt.cm.viridis(np.linspace(0, 0.8, len(sizes)))
+    sizes = [z for z in sorted(BEAMWIDTH) if z <= 10]; colours = plt.cm.viridis(np.linspace(0, 0.8, len(sizes)))
     fig, axes = plt.subplots(1, 2, figsize=(FULL, 2.6))
     for i, (ax, key, text, target, unit, ratio, yt, xl) in enumerate(zip(axes, ("cut_width_pct", "first_db"), ("Beamwidth error (%)", "First sidelobe level error (dB)"), (10, 1.5), ("%", "dB"),
-                                                                         (SPACING["width_pct"], SPACING["sidelobe_db"]), ((5, 10, 20, 50, 100), (0.3, 0.5, 1, 2, 3)), ((0.12, 3), (0.12, 1)))):
+                                                                         (RULE["width_pct"], RULE["sidelobe_db"]), ((5, 10, 20, 50, 100), (0.3, 0.5, 1, 2, 3)), ((0.12, 3), (0.12, 1)))):
         for size, colour in zip(sizes, colours):
             pts = sorted((spacing_deg(n, COVERAGE) / BEAMWIDTH[size], r[f"{key}_mean"]) for (s, n, w, e), r in b.items() if s == str(size) and w == COVERAGE and e == "standard" and shown(r, key))
             ax.plot(*zip(*pts), "-o", color=colour, ms=2.2, lw=0.8)
             if not i and size in (sizes[0], sizes[-1]):  # the two ends of the range named once
                 first = size == sizes[0]
-                ax.annotate("3 × 3" if first else "12 × 12", pts[0] if first else pts[-1], xytext=(0, -10) if first else (-6, 4), textcoords="offset points", ha="left" if first else "right", va="center", fontsize=7.5)
+                ax.annotate("3 × 3" if first else "10 × 10", pts[0] if first else pts[-1], xytext=(0, -10) if first else (-6, 4), textcoords="offset points", ha="left" if first else "right", va="center", fontsize=7.5)
         ax.axhline(target, color="k", ls=":", lw=0.8, zorder=0); ax.axvline(ratio, color="k", ls="--", lw=0.8, zorder=0)
         ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(*xl); log_axis(ax.xaxis, [t for t in (0.2, 0.3, 0.5, 0.7, 1, 2) if xl[0] < t <= xl[1]]); log_axis(ax.yaxis, yt)
         ax.annotate(f"target {target:g} {unit}", (xl[0], target), xytext=(3, 3), textcoords="offset points", fontsize=7.5)
@@ -319,7 +318,7 @@ def layout(n=802):
     ax.annotate("dashed: first sidelobe of a 10 × 10 beam at the top", (0, -53), color=ARRAY["10"], **note)
     label(ax, 0, "slots within 45° from the top")
     ax = axes[1]; c = comparisons()
-    for size in ("8", "10", "12"):
+    for size in ("6", "8", "10"):
         for phi0, thetas, style in ((0, (0, 5, 10, 30, 45, 60), dict(marker="o")), (45, (30, 45, 60), dict(marker="o", mfc="w", ls="--", lw=1.0))):
             ax.plot(thetas, [c[("steering", f"{t}_{phi0}", size, n)]["first_db"] for t in thetas], color=ARRAY[size], **style)
         ax.annotate(f"{size} × {size}", (0, c[("steering", "0_0", size, n)]["first_db"]), xytext=(5, 5), textcoords="offset points", color=ARRAY[size], fontsize=7.5, va="center")
@@ -360,7 +359,7 @@ def coverage():
     sr = {"90": 2 * np.pi, "60": 2 * np.pi * (1 - np.cos(np.radians(60)))}
     fig, axes = plt.subplots(2, 3, figsize=(FULL, 3.7), sharey=True, sharex="row")
     for row, per_sr in enumerate((False, True)):
-        for col, size in enumerate(("4", "8", "12")):
+        for col, size in enumerate(("4", "8", "10")):
             ax = axes[row, col]
             for variant, style in (("90", dict(ls="-", marker="o")), ("60", dict(ls="--", marker="o", mfc="w"))):
                 pts = sorted((n / (sr[variant] if per_sr else 1), r["rmse60_pct"]) for (k, v, s, n), r in c.items() if k == "coverage" and v == variant and s == size)
@@ -379,7 +378,7 @@ def coverage():
 # The true patterns of four test antennas seen from above (appendix)
 def antennas():
     fig, axes = plt.subplots(1, 4, figsize=(FULL, 2.2))
-    for i, (ax, s, text) in enumerate(zip(axes, ("3", "12", "rect4x8", "patch"), ("3 × 3 array", "12 × 12 array", "4 × 8 array", "patch"))):
+    for i, (ax, s, text) in enumerate(zip(axes, ("3", "10", "rect4x8", "patch"), ("3 × 3 array", "10 × 10 array", "4 × 8 array", "patch"))):
         im = top_view(ax, s); label(ax, i, text)
     fig.colorbar(im, ax=axes, label=POWER, shrink=0.45, location="bottom", pad=0.03, aspect=40)
     save(fig, "test_antenna_patterns")

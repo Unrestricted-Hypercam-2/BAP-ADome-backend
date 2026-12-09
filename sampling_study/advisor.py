@@ -15,7 +15,7 @@ UNIT = {"width_pct": "%", "peak_db": "dB", "sidelobe_db": "dB"}
 BEAMWIDTH = {3: 34.94, 4: 25.84, 5: 20.52, 6: 17.04, 7: 14.58, 8: 12.74, 9: 11.24, 10: 10.18, 11: 9.20, 12: 8.48}  # degrees, the test antennas, from MATLAB's beamwidth()
 SLOTS, COVERAGE = "config/slots_dome_1107.csv", 90  # the final layout; nodes only in slots within this many degrees of the top
 COLUMN = {"width_pct": "cut_width_pct", "peak_db": "peak_db", "sidelobe_db": "first_db"}  # where each error stands in the table: the beamwidth per cut, the first sidelobes
-SPACING = {"width_pct": 0.71, "sidelobe_db": 0.55}  # largest distance between nodes in beamwidths, for the standard targets and the mean error (sampling_study/results/node_spacing_rule.md; the sidelobe figure holds for the 3x3 to 9x9 arrays)
+SPACING = {"width_pct": 0.70, "sidelobe_db": 0.54}  # largest distance between nodes in beamwidths, for the standard targets and the mean error over the 3x3 to 10x10 arrays, as in the thesis (node_spacing_rule.md with 11 and 12 gives 0.71 and 0.55)
 SPACING_RANGE = (0.61, 0.83)  # the same ratio for the beamwidth, lowest and highest of the test antennas (node_spacing_rule.md)
 DOME_SR = 2 * np.pi * (1 - np.cos(np.radians(COVERAGE)))  # the part of the sphere the nodes cover, steradians
 CM_PER_GHZ = 29.9792458             # wavelength in cm = this / frequency in GHz
@@ -66,7 +66,8 @@ def advise(width, targets=TARGET, tab=None, every_direction=False):
     errors = {n: {k: (1 - share) * tab[(lo, n)][k] + share * tab[(hi, n)][k] for k in (*TARGET, "unresolved")} for n in nodes}
     enough = [n for n in nodes if all(errors[n][k] <= targets[k] for k in TARGET)]
     n = enough[0] if enough else None
-    return {"nodes": n, "errors": errors[n or nodes[-1]], "all_slots": nodes[-1], "unresolved": errors[n or nodes[-1]]["unresolved"],
+    below = nodes[nodes.index(n) - 1] if n and n != nodes[0] else None  # the tested number below: the requirement lies between the two
+    return {"nodes": n, "below": below, "curve": errors, "errors": errors[n or nodes[-1]], "all_slots": nodes[-1], "unresolved": errors[n or nodes[-1]]["unresolved"],
             "narrower": width < BEAMWIDTH[sizes[0]] - 0.3,   # narrower than any test antenna: the answer is a lower bound
             "wider": width > BEAMWIDTH[sizes[-1]] + 0.3}     # wider than any test antenna: the answer is on the safe side
 

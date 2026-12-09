@@ -4,6 +4,7 @@
 # sidelobe is kept as such instead of being left out of a mean.
 #   python -m sampling_study.beamwidth_and_sidelobes_per_case                    # writes sampling_study/data/cuts.csv
 import csv
+import re
 import sys
 from multiprocessing import Pool
 from pathlib import Path
@@ -13,7 +14,7 @@ import numpy as np
 from sampling_study.pattern_measures import cut_beamwidth, first_sidelobes, lobes
 from sampling_study.simulate_measurements import ANGLE, _data
 
-COLUMNS = ["size", "nodes", "within", "errors", "theta0", "phi0", "turn", "draw", "cut", "true_width", "width", "true_sidelobe_db", "sidelobe_db",
+COLUMNS = ["scheme", "size", "nodes", "within", "errors", "theta0", "phi0", "turn", "draw", "cut", "true_width", "width", "true_sidelobe_db", "sidelobe_db",
            "at_true_sidelobe_db", "null_db", "true_first_a", "first_a", "true_first_b", "first_b"]
 
 
@@ -31,12 +32,12 @@ def read_cut(est, truth):
 def one_file(path):
     pts, true = _data()
     scheme, rest = Path(path).stem.split("_", 1)
-    size, n, within, name, _ = rest.rsplit("_", 4)
+    size, n, within, name = re.fullmatch(r"(.+)_(\d+)_([\d.]+)_(.+)_\d+", rest).groups()  # sizes and error names can hold "_"
     z, rows = np.load(path), []
     for cuts, (theta0, phi0, turn, draw) in zip(z["cuts"].astype(float), z["rows"]):
         d = int(np.where((pts["directions"] == [theta0, phi0]).all(axis=1))[0][0])
         truth = np.where(np.isnan(cuts), np.nan, true[f"cuts_{size}"][d])  # scored where the reconstruction was
-        rows += [[size, n, within, name, int(theta0), int(phi0), turn, int(draw), c, *read_cut(cuts[c], truth[c])] for c in (0, 1)]
+        rows += [[scheme, size, n, within, name, int(theta0), int(phi0), turn, int(draw), c, *read_cut(cuts[c], truth[c])] for c in (0, 1)]
     return rows
 
 

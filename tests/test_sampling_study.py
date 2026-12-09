@@ -73,8 +73,8 @@ def test_layouts_are_even(name):
 # too few", a wide one the widest row. The expected numbers are read by hand from that table
 def test_advisor():
     from sampling_study.advisor import advise, beamwidth, far_field_cm, rule, slots_to_fill
-    # the spacing rule: nodes 0.71 beamwidths apart for the beamwidth on a half sphere, 2 pi / (0.71 x 10 degrees in rad)^2 = 409
-    assert rule(10)["width_pct"] == pytest.approx(409, abs=1) and rule(10)["sidelobe_db"] > rule(10)["width_pct"]
+    # the spacing rule: nodes 0.70 beamwidths apart for the beamwidth on a half sphere, 2 pi / (0.70 x 10 degrees in rad)^2 = 421
+    assert rule(10)["width_pct"] == pytest.approx(421, abs=1) and rule(10)["sidelobe_db"] > rule(10)["width_pct"]
     assert far_field_cm(9.1, 28) == pytest.approx(154.7, abs=0.2)  # the 12x12 array's diagonal: MATLAB gave 154 cm
     assert beamwidth(3, 28) == pytest.approx(18.13, abs=0.01)  # 50.8 x 1.0707 cm / 3 cm
     assert advise(25.84)["nodes"] == 150 and advise(17.04)["nodes"] == 300 and advise(12.74)["nodes"] == 500  # 4x4: the first sidelobe is 1.56 dB off at 100 nodes and 0.66 dB at 150
@@ -136,6 +136,18 @@ def test_advisor_page_shows_both_answers():
     assert "For nine in ten" in page and "from a node" in page and f"between {few:.0f} and {many:.0f}" in page and "747 slots" not in page
 
 
+# The answer is a range between two tested numbers of nodes, not one number (feedback of 7 Dec: "too exact"), with the
+# errors against the number of nodes as a graph and the range as a share of the slots
+def test_advisor_gives_a_range():
+    from sampling_study.advisor import advise
+    from sampling_study.advisor_page import result
+    a = advise(25.84)
+    assert (a["below"], a["nodes"]) == (100, 150) and set(a["curve"]) >= {36, 150, 802}
+    assert advise(60)["below"] is None or advise(60)["below"] < advise(60)["nodes"]
+    page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
+    assert "200–300" in page and "<svg" in page and "% of the 802 slots" in page
+
+
 # Nodes are placed only within the coverage angle, and a pattern is scored only there (never below the antenna's plane)
 @pytest.mark.skipif(not DATA.exists(), reason="run sampling_study/antenna_patterns_arrays.m first")
 def test_coverage_angle():
@@ -153,10 +165,16 @@ def test_coverage_angle():
 def test_power_and_unscaled_rmse():
     from sampling_study.simulate_measurements import extras
     truth = np.array([0.0, -3.0, -10.0, -20.0])
-    s = {"truth_even": truth, "scored": np.ones(4, bool), "scored60": np.array([1, 1, 0, 0], bool)}
-    rmse60, rmse_abs, power, power60 = extras(s, truth + 1.0)
-    assert power == pytest.approx(1.0) and power60 == pytest.approx(1.0) and rmse60 == pytest.approx(0, abs=1e-9)
+    s = {"truth_even": truth, "scored": np.ones(4, bool), "scored60": np.array([1, 1, 0, 0], bool), "cone": np.array([1, 1, 0, 0], bool), "outside": np.array([0, 0, 1, 1], bool),
+         "main": np.array([1, 1, 0, 0], bool), "mask_db": -15.0}
+    rmse60, rmse_abs, power, power60, rmse_cone, *rest = extras(s, truth + 1.0)
+    outside, (main, out, masked, main_frac, masked_frac, mask) = rest[:4], rest[4:]
+    dA2 = ((10 ** 0.05 - 1) * 10 ** (truth / 20)) ** 2  # 1 dB too high everywhere: the amplitude error is 12 % of each level
+    assert (main, out, masked) == pytest.approx((dA2[:2].mean(), dA2[2:].mean(), dA2[2]))  # only -10 dB is above the -15 dB mask
+    assert (main_frac, masked_frac, mask) == pytest.approx((0.5, 0.25, -15.0))
+    assert power == pytest.approx(1.0) and power60 == pytest.approx(1.0) and rmse60 == pytest.approx(0, abs=1e-9) and rmse_cone == pytest.approx(0, abs=1e-9)
     assert rmse_abs == pytest.approx(100 * (10 ** 0.1 - 1) * np.sqrt(np.mean(10 ** (truth / 5))))  # every value 26 % too high
+    assert outside == pytest.approx([1.0, 1.0, 1.0, 1.0])  # outside the cone, -10 and -20 dB: both within 20 and 30 dB, 1 dB off
 
 
 # The lobes of a cut by a peak search: the first sidelobe of a uniform line is found at -13.26 dB, a small ripple on the
@@ -255,3 +273,35 @@ def test_summary_of_a_comparison():
     assert s["width_pct"] == pytest.approx(10) and s["width_failed"] == pytest.approx(0.5)
     assert s["first_db"] == pytest.approx(1.0) and s["unresolved"] == pytest.approx(1 / 3)   # three first sidelobes to judge, one not found
     assert s["peak_db"] == pytest.approx(0.3) and s["rmse_pct"] == pytest.approx(2.0) and s["cases"] == 2
+
+
+# Beam-adaptive placement: n different slots, and the cone around the beam holds far more of them than with the
+# farthest-first slots of the same number
+def test_cone_placement_fills_the_beam_first():
+    from backend.geom import sph2cart
+    from sampling_study.simulate_measurements import _cone, _data, _filled, cone_deg
+    pts = _data()[0]
+    tp = {int(k): (float(t), float(p)) for k, (t, p) in zip(pts["slot_id"].ravel(), pts["slots"])}
+    beam, alpha = np.array(sph2cart(30.0, 0.0)), cone_deg(8, 30.0)
+    near = lambda ids: sum(np.degrees(np.arccos(np.clip(np.array(sph2cart(*tp[k])) @ beam, -1, 1))) <= alpha for k in ids)
+    cone = _cone(150, 90, 30.0, 0.0, 8)
+    assert len(set(cone)) == 150 and all(tp[k][0] <= 90 for k in cone)
+    assert near(cone) >= 3 * near(_filled(150, 90))
+
+
+def test_cone_aimed_off_the_beam():
+    from backend.geom import sph2cart
+    from sampling_study.simulate_measurements import aimed, true_hpbw
+    assert aimed(30.0, 0.0, 5.0, 0) == pytest.approx((35.0, 0.0))  # a0 points away from the top
+    for k in range(4):
+        assert np.degrees(np.arccos(np.dot(sph2cart(*aimed(45.0, 45.0, 4.0, k)), sph2cart(45.0, 45.0)))) == pytest.approx(4.0)
+    assert true_hpbw("taylor8x8_30") > true_hpbw(8)  # a taper widens the beam
+
+
+def test_lobe_half_width_to_the_nulls_or_minus_15_db():
+    from sampling_study.pattern_measures import main_lobe
+    from sampling_study.simulate_measurements import ANGLE, lobe_half_width
+    narrow = 20 * np.log10(np.abs(np.sinc(ANGLE / 10)) + 1e-6)  # first nulls at +-10 deg
+    assert lobe_half_width(narrow, main_lobe(ANGLE, narrow)) == pytest.approx(10, abs=0.3)
+    wide = -12 * (ANGLE / 40) ** 2  # no null on the cut; -15 dB at +-44.7 deg
+    assert lobe_half_width(wide, main_lobe(ANGLE, wide)) == pytest.approx(40 * np.sqrt(15 / 12), abs=0.3)

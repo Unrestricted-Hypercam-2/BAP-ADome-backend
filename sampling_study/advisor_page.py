@@ -109,6 +109,36 @@ def no(k, a):
 E = "errors"
 
 
+# The answer as a range of tested numbers of nodes, e.g. "150–200" (or "at most 36" when the fewest tested already suffice)
+def span(a):
+    return f"{a['below']}–{a['nodes']}" if a["below"] else f"at most {a['nodes']}"
+
+
+# Each error divided by its target against the number of nodes (log axis), the target line at 1 and the answer's range shaded
+def curve_svg(a, targets, w=600, h=280, left=48, bottom=60):
+    ns = sorted(a["curve"])
+    x = lambda n: left + (np.log(n) - np.log(ns[0])) / (np.log(ns[-1]) - np.log(ns[0])) * (w - left - 12)
+    top = 3.0  # error / target shown up to 3; higher is drawn at the top edge
+    y = lambda v: 10 + (1 - min(v, top) / top) * (h - bottom - 10)
+    out = [f"<svg viewBox='0 0 {w} {h}' width='100%' role='img' aria-label='Expected errors against the number of nodes'>"]
+    if a["nodes"]:
+        x0 = x(a["below"]) if a["below"] else left
+        out.append(f"<rect x='{x0:.1f}' y='10' width='{x(a['nodes']) - x0:.1f}' height='{h - bottom - 10}' fill='#e8eef4'/>")
+    for v in (0, 1, 2, 3):
+        out.append(f"<text x='{left - 6}' y='{y(v) + 4:.1f}' font-size='11' text-anchor='end' fill='#4f6072'>{v}</text>")
+    out.append(f"<line x1='{left}' x2='{w - 12}' y1='{y(1):.1f}' y2='{y(1):.1f}' stroke='#4f6072' stroke-dasharray='5 4'/>")
+    for n in ns:
+        out.append(f"<text x='{x(n):.1f}' y='{h - bottom + 16}' font-size='10' text-anchor='middle' fill='#4f6072'>{n}</text>")
+    for i, (k, colour) in enumerate(zip(TARGET, ("#0072B2", "#E69F00", "#009E73"))):
+        ok = [n for n in ns if np.isfinite(a["curve"][n][k])]  # the sidelobe error is missing where no first sidelobe is resolved
+        pts = " ".join(f"{x(n):.1f},{y(a['curve'][n][k] / targets[k]):.1f}" for n in ok)
+        out.append(f"<polyline points='{pts}' fill='none' stroke='{colour}' stroke-width='2'/>")
+        out.append(f"<text x='{left + 150 * i}' y='{h - 2}' font-size='12' fill='#0c2340'><tspan fill='{colour}'>&#9644;</tspan> {NAME[k]}</text>")
+    out.append(f"<text x='{(left + w) / 2:.0f}' y='{h - 24}' font-size='12' text-anchor='middle' fill='#0c2340'>Number of nodes (tested numbers)</text>")
+    out.append(f"<text transform='translate(13 {(h - bottom) / 2:.0f}) rotate(-90)' font-size='12' text-anchor='middle' fill='#0c2340'>Expected error / target</text></svg>")
+    return "".join(out)
+
+
 # The page's answer block for a beam of `width` degrees and the user's targets
 def result(width, known, targets, far_cm=None):
     a = advise(width, targets)
@@ -116,15 +146,20 @@ def result(width, known, targets, far_cm=None):
     rows = "".join(f"<tr><td>{NAME[k]}</td><td>within {targets[k]:g} {UNIT[k]}</td><td>{f'yes, about {a[E][k]:.1f} {UNIT[k]}' if a['errors'][k] <= targets[k] else no(k, a)}</td></tr>" for k in TARGET)
     out = f"<section><p>Beamwidth of this antenna: <b>{'' if known else 'about '}{width:.1f}°</b></p>"
     if a["nodes"]:
-        out += f"<p>Nodes needed</p><p class=big>{a['nodes']}</p><p>With {a['nodes']} nodes:</p><table>{rows}</table>"
+        share = "–".join(f"{100 * m / a['all_slots']:.0f}" for m in (a["below"], a["nodes"]) if m)
+        out += (f"<p>Nodes needed</p><p class=big>{span(a)}</p>"
+                f"<p>That is {share} % of the {a['all_slots']} slots within 90° of the top. "
+                + (f"Only some numbers of nodes were tested, so the requirement lies in this range: {a['below']} nodes are not enough for every target, {a['nodes']} are.</p>" if a["below"] else "</p>")
+                + f"<p>With {a['nodes']} nodes:</p><table>{rows}</table>")
     else:
         out += (f"<p class='big warn'>All {a['all_slots']} slots are too few</p><p>With every slot filled:</p><table>{rows}</table>"
                 + "<p>A dome with the slots closer together would be needed.</p>")
+    out += f"<figure>{curve_svg(a, targets)}<figcaption>Expected errors of this antenna, each divided by its target, against the number of nodes. Below the dashed line a target is met; the shaded band is the range above.</figcaption></figure>"
     out += f"<p><small>The sidelobe figure is the mean over the first sidelobes that are resolved; about {100 * a['unresolved']:.0f} % of them are not resolved with this number of nodes.</small></p>"
     every = advise(width, targets, every_direction=True)  # the same question for nine in ten combinations of beam direction and turn of the antenna
     worst = ", ".join(f"{NAME[k]} {every[E][k]:.1f} {UNIT[k]}" for k in TARGET if every[E][k] > targets[k])
-    out += (f"<p>The number above holds on average over beams steered up to 60° and over how the antenna is turned in the dome. For nine in ten of these combinations: "
-            + (f"<b>{every['nodes']} nodes</b>.</p>" if every["nodes"] else f"<span class=warn>all {every['all_slots']} slots are too few</span> (in the worst tenth: {worst}).</p>"))
+    out += (f"<p>The range above holds on average over beams steered up to 60° and over how the antenna is turned in the dome. For nine in ten of these combinations: "
+            + (f"<b>{span(every)} nodes</b>.</p>" if every["nodes"] else f"<span class=warn>all {every['all_slots']} slots are too few</span> (in the worst tenth: {worst}).</p>"))
     if targets == TARGET:  # the spacing rule was found for the standard targets
         r, (few, many) = rule(width), rule_range(width)
         out += (f"<p><small>By the spacing rule: about {r['width_pct']:.0f} nodes for the beamwidth alone (nodes {SPACING['width_pct']} beamwidths apart; between {few:.0f} and {many:.0f} over the ten test antennas), "
