@@ -146,6 +146,15 @@ def test_advisor_gives_a_range():
     assert advise(60)["below"] is None or advise(60)["below"] < advise(60)["nodes"]
     page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
     assert "200–300" in page and "<svg" in page and "% of the 802 slots" in page
+    assert "About <b>230</b>, checked" in page
+
+
+# Within a tested range the advisor also gives the interpolated count, rounded up to 10: 4x4 fails at 100 (1.56 dB) and
+# meets the targets at 110 in the check run, 8x8 fails at 400 (1.53 dB)
+def test_advisor_interpolates_within_the_range():
+    from sampling_study.advisor import advise
+    assert advise(25.84)["estimate"] == 110 and advise(12.74)["estimate"] == 410
+    assert advise(34.94)["estimate"] == 50 and advise(10.18)["estimate"] is None
 
 
 # Nodes are placed only within the coverage angle, and a pattern is scored only there (never below the antenna's plane)

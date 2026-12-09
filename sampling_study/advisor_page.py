@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlparse
 import numpy as np
 from scipy.spatial import ConvexHull
 
-from sampling_study.advisor import DOME_RADIUS_CM, NAME, SLOTS, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
+from sampling_study.advisor import BEAMWIDTH, VERIFIED, DOME_RADIUS_CM, NAME, SLOTS, SPACING, TARGET, UNIT, advise, beamwidth, far_field_cm, rule, rule_range, slots_to_fill
 from sampling_study.node_placements import largest_hole
 from backend.geom import sph2cart
 
@@ -147,8 +147,12 @@ def result(width, known, targets, far_cm=None):
     out = f"<section><p>Beamwidth of this antenna: <b>{'' if known else 'about '}{width:.1f}°</b></p>"
     if a["nodes"]:
         share = "–".join(f"{100 * m / a['all_slots']:.0f}" for m in (a["below"], a["nodes"]) if m)
+        size = next((s for s, w in BEAMWIDTH.items() if abs(w - width) < 0.05), None)  # a test antenna itself
+        checked = VERIFIED.get(size) if targets == TARGET else None
         out += (f"<p>Nodes needed</p><p class=big>{span(a)}</p>"
-                f"<p>That is {share} % of the {a['all_slots']} slots within 90° of the top. "
+                + (f"<p>About <b>{checked}</b>, checked in simulation for this test antenna.</p>" if checked else
+                   f"<p>About <b>{a['estimate']}</b> by interpolation between the tested numbers; this estimate can be off by about 10 % either way, so check it in simulation near the edge of the tested range.</p>" if a["estimate"] else "")
+                + f"<p>That is {share} % of the {a['all_slots']} slots within 90° of the top. "
                 + (f"Only some numbers of nodes were tested, so the requirement lies in this range: {a['below']} nodes are not enough for every target, {a['nodes']} are.</p>" if a["below"] else "</p>")
                 + f"<p>With {a['nodes']} nodes:</p><table>{rows}</table>")
     else:

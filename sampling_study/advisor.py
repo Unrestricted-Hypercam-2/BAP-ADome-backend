@@ -17,6 +17,10 @@ SLOTS, COVERAGE = "config/slots_dome_1107.csv", 90  # the final layout; nodes on
 COLUMN = {"width_pct": "cut_width_pct", "peak_db": "peak_db", "sidelobe_db": "first_db"}  # where each error stands in the table: the beamwidth per cut, the first sidelobes
 SPACING = {"width_pct": 0.70, "sidelobe_db": 0.54}  # largest distance between nodes in beamwidths, for the standard targets and the mean error over the 3x3 to 10x10 arrays, as in the thesis (node_spacing_rule.md with 11 and 12 gives 0.71 and 0.55)
 SPACING_RANGE = (0.61, 0.83)  # the same ratio for the beamwidth, lowest and highest of the test antennas (node_spacing_rule.md)
+# Nodes that meet the standard targets on average, checked in a separate run at the interpolated count and 10 % below it
+# (same beam directions, turns and draws as the table; 9 December): 4x4 fails at 100, 6x6 at 210 (230 is 1.49 dB, at the
+# target), 7x7 at 400, 8x8 at 370. For 9x9 the interpolation was too low: 720 nodes still fail
+VERIFIED = {4: 110, 6: 230, 7: 420, 8: 410}
 DOME_SR = 2 * np.pi * (1 - np.cos(np.radians(COVERAGE)))  # the part of the sphere the nodes cover, steradians
 CM_PER_GHZ = 29.9792458             # wavelength in cm = this / frequency in GHz
 BEAM_DEG = 50.8                     # beamwidth x size in wavelengths for an evenly fed antenna: 0.886 rad (standard; textbook reference to add)
@@ -67,9 +71,25 @@ def advise(width, targets=TARGET, tab=None, every_direction=False):
     enough = [n for n in nodes if all(errors[n][k] <= targets[k] for k in TARGET)]
     n = enough[0] if enough else None
     below = nodes[nodes.index(n) - 1] if n and n != nodes[0] else None  # the tested number below: the requirement lies between the two
-    return {"nodes": n, "below": below, "curve": errors, "errors": errors[n or nodes[-1]], "all_slots": nodes[-1], "unresolved": errors[n or nodes[-1]]["unresolved"],
+    return {"nodes": n, "below": below, "estimate": estimate(nodes, errors, targets), "curve": errors, "errors": errors[n or nodes[-1]], "all_slots": nodes[-1], "unresolved": errors[n or nodes[-1]]["unresolved"],
             "narrower": width < BEAMWIDTH[sizes[0]] - 0.3,   # narrower than any test antenna: the answer is a lower bound
             "wider": width > BEAMWIDTH[sizes[-1]] + 0.3}     # wider than any test antenna: the answer is on the safe side
+
+
+# The interpolated number of nodes at which all errors are within the targets, rounded up to 10 (None if all slots are too
+# few): per error the crossing of its target on log-log axes between the tested numbers, as for the spacing rule
+def estimate(nodes, errors, targets):
+    from sampling_study.node_spacing_rule import crossing
+    need = []
+    for k in TARGET:
+        e = [errors[n][k] for n in nodes]
+        if all(v <= targets[k] for v in e):  # met already with the fewest tested
+            need.append(nodes[0]); continue
+        c = crossing(nodes, e, targets[k])
+        if c is None:
+            return None
+        need.append(c)
+    return int(np.ceil(max(need) / 10) * 10)
 
 
 # The slots to fill for n nodes: {slot id: (theta, phi)}, spread evenly within the coverage angle, each one the slot farthest from those before it
