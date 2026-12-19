@@ -38,8 +38,9 @@ numbers and their derivation are in the subgroup 3 thesis, chapter 5.
   average). With the nodes in a cone around a known beam, 50 to 100 nodes give the beamwidth.
 - **Reconstruction time:** about 0.5 s for 802 nodes on a laptop.
 
-The raw simulation output (about 5 GB, `sampling_study/data/` and `out/`) is not in git; it was archived outside the
-repository. `sampling_study/PIPELINE.md` says how to compute it again.
+The simulation output is not in git. The input patterns and the per-case tables (`sampling_study/data/*.mat`,
+`cases*.csv`) stay in the working copy; the raw cuts (`cuts*/`, `before_*/`, about 4.7 GB) and `out/` were archived
+outside the repository. `sampling_study/PIPELINE.md` says how to compute them again.
 
 ## Dependencies
 
