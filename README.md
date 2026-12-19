@@ -20,6 +20,27 @@ software. This repository is the software of subgroup 3. It does three things:
 The sensor nodes had not been built when this was written, so everything is tested with simulated nodes and simulated
 radiation patterns.
 
+**Status:** the project ended in December 2026 (thesis and grand finale on 18 December). Branch `main` holds the final
+code; the old work branches stay on GitHub for reference.
+
+## Results
+
+All results are from simulation, with assumed node errors (gain 2 dB, between channels 0.5 dB, noise 0.3 dB). The
+numbers and their derivation are in the subgroup 3 thesis, chapter 5.
+
+- **Interpolation:** a thin-plate spline on the sphere (`backend/interpolation/rbf.py`), chosen because it has no
+  setting that depends on the antenna. At 200 nodes on the 8 x 8 array its beamwidth error is 12 %, against 29 % for the
+  cubic method of the previous dome and 11 to 35 % for the spherical-harmonics fit, depending on its setting.
+- **Spacing rule:** with n nodes within 90 degrees the mean spacing is d = sqrt(2 pi / n). The beamwidth comes within
+  10 % for d below 0.70 half-power beamwidths, the first sidelobes within 1.5 dB for d below 0.54 (theory for power
+  only: 0.56).
+- **Node counts:** a beam of 20 to 25 degrees needs 100 to 150 nodes, one of 13 to 15 degrees 400 to 500 (all targets on
+  average). With the nodes in a cone around a known beam, 50 to 100 nodes give the beamwidth.
+- **Reconstruction time:** about 0.5 s for 802 nodes on a laptop.
+
+The raw simulation output (about 5 GB, `sampling_study/data/` and `out/`) is not in git; it was archived outside the
+repository. `sampling_study/PIPELINE.md` says how to compute it again.
+
 ## Dependencies
 
 This software requires a device capable of providing a network as well as an MQTT broker to function correctly.
