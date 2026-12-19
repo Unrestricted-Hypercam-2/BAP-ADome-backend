@@ -21,6 +21,7 @@ SPACING_RANGE = (0.61, 0.83)  # the same ratio for the beamwidth, lowest and hig
 # (same beam directions, turns and draws as the table; 9 December): 4x4 fails at 100, 6x6 at 210 (230 is 1.49 dB, at the
 # target), 7x7 at 400, 8x8 at 370. For 9x9 the interpolation was too low: 720 nodes still fail
 VERIFIED = {4: 110, 6: 230, 7: 420, 8: 410}
+TOO_FEW = {9: 720}  # checked the same way and not enough: the requirement lies between this and the tested number above it
 DOME_SR = 2 * np.pi * (1 - np.cos(np.radians(COVERAGE)))  # the part of the sphere the nodes cover, steradians
 CM_PER_GHZ = 29.9792458             # wavelength in cm = this / frequency in GHz
 BEAM_DEG = 50.8                     # beamwidth x size in wavelengths for an evenly fed antenna: 0.886 rad (standard; textbook reference to add)

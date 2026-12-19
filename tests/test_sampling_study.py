@@ -146,7 +146,8 @@ def test_advisor_gives_a_range():
     assert advise(60)["below"] is None or advise(60)["below"] < advise(60)["nodes"]
     page = result(17.04, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})
     assert "200–300" in page and "<svg" in page and "% of the 802 slots" in page
-    assert "About <b>230</b>, checked" in page
+    assert ">230</p><span class=tag>Checked in simulation" in page
+    assert "720–802</p><span class=tag>720 checked: too few" in result(11.24, True, {"width_pct": 10, "peak_db": 0.5, "sidelobe_db": 1.5})  # 9x9: 720 failed the check
 
 
 # Within a tested range the advisor also gives the interpolated count, rounded up to 10: 4x4 fails at 100 (1.56 dB) and
